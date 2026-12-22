@@ -89,6 +89,18 @@ node --test
 
 已在本机用真实 EDA 工程验证：`R1` 从 `0603WAF1002T5E` 替换为 `C21190`（`0603WAF1001T5E`），2 个引脚映射兼容，原工程指纹不变。
 
+## 项目演示视频
+
+- 视频文件：[docs/demo.mp4](docs/demo.mp4)（约 58 秒，1280×720）
+- 封面帧：[docs/demo-poster.jpg](docs/demo-poster.jpg)
+- 视频简介（含参赛话题）：`#嘉立创EDA AI生态热身赛` lceda-preflight 投板前工程体检与改版工具——演示缺陷工程体检、真实嘉立创EDA工程解析、副本换料改版与复验，以及 `node --test` 全部通过。
+- 视频内容全部来自真实命令输出，由 `demo/make-demo.mjs` 逐帧渲染并合成，可复现：`node demo/make-demo.mjs`（需要本机 Edge 与 ffmpeg，改版步骤需要 `lceda-pro` CLI）。
+
+## 模型接入与兼容性
+
+- Agent Skill：[skills/lceda-preflight/SKILL.md](skills/lceda-preflight/SKILL.md)
+- 实测运行记录：[docs/model-compat.md](docs/model-compat.md)（已实测 DeepSeek-V4.1-Flash-1214，四条样例全部通过；其他厂商按同一版本、同一组样例验证后可补充记录）
+
 ## 立项目标与验收表
 
 见 [ACCEPTANCE.md](ACCEPTANCE.md)。
@@ -99,6 +111,7 @@ node --test
 - 2026-12-22：升级到嘉立创EDA专业版 4.1.128，打通 `lceda-pro` CLI；实现 `.eprj3` 只读解析、19 条体检规则、报告与退出码。
 - 2026-12-22：接入真实 EDA 工程格式（符号引脚、导线、网络标签、网络标识），新增真实工程夹具与测试。
 - 2026-12-22：实现 `revise` 改版工作流（副本 + CLI 替换 + 引脚映射 + 复验对比）。
+- 2026-12-22：补充 Agent Skill、模型兼容运行记录与演示视频（`docs/demo.mp4`）。
 
 ## 许可
 

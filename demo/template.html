@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>lceda-preflight 演示</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0b1220; }
+  body { font-family: Consolas, "Microsoft YaHei", "PingFang SC", monospace; color: #e6edf3; }
+  .stage { width: 1280px; height: 720px; position: relative; overflow: hidden;
+    background: radial-gradient(1200px 600px at 80% -10%, #1b2a4a 0%, #0b1220 60%, #070b14 100%); }
+  .topbar { position: absolute; left: 0; right: 0; top: 0; height: 54px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 36px; font-size: 15px; color: #8fa3bf; letter-spacing: .3px;
+    border-bottom: 1px solid rgba(120,150,200,.14); }
+  .brand { font-weight: 700; color: #7dd3fc; }
+  .tag { color: #fbbf24; }
+  .scene { position: absolute; left: 0; right: 0; top: 54px; bottom: 28px; padding: 26px 48px 0 48px;
+    opacity: 0; }
+  .scene.on { opacity: 1; }
+  h1 { font-size: 52px; margin: 46px 0 10px 0; letter-spacing: .5px; color: #f0f6ff; font-family: "Microsoft YaHei", sans-serif; }
+  h2 { font-size: 30px; margin: 12px 0 18px 0; color: #e6edf3; font-family: "Microsoft YaHei", sans-serif; }
+  .sub { font-size: 21px; color: #9fb3c8; line-height: 1.7; font-family: "Microsoft YaHei", sans-serif; }
+  .pill { display: inline-block; padding: 6px 14px; border: 1px solid #2f4a72; border-radius: 999px;
+    color: #7dd3fc; font-size: 15px; margin-right: 10px; margin-top: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+  .card { background: rgba(16,26,45,.82); border: 1px solid #24395c; border-radius: 14px; padding: 18px 20px; }
+  .card .k { font-size: 16px; color: #7dd3fc; font-weight: 700; margin-bottom: 8px; font-family: "Microsoft YaHei", sans-serif; }
+  .card .v { font-size: 15px; color: #b7c7da; line-height: 1.6; font-family: "Microsoft YaHei", sans-serif; }
+  .term { background: #0a0f1a; border: 1px solid #26364f; border-radius: 14px; padding: 16px 22px;
+    height: 540px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+  .term .line { font-size: 13px; line-height: 1.4; white-space: pre-wrap; word-break: break-all; color: #c9d6e6; }
+  .term .cmd { color: #7ee787; }
+  .term .fail { color: #ff7b72; }
+  .term .warn { color: #e3b341; }
+  .term .pass { color: #7ee787; }
+  .term .dim { color: #8b98a9; }
+  .term .detail { color: #d2a8ff; padding-left: 26px; }
+  .term .head { color: #79c0ff; font-weight: 700; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: rgba(120,150,200,.12); }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #38bdf8, #818cf8); }
+  .end { text-align: center; margin-top: 36px; }
+  .end h1 { margin-top: 0; }
+  .end .url { font-size: 22px; color: #7dd3fc; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="topbar">
+    <div class="brand">lceda-preflight · 投板前工程体检与改版工具</div>
+    <div class="tag">#嘉立创EDA AI生态热身赛</div>
+  </div>
+
+  <div class="scene" id="s1">
+    <div style="margin-top:56px">
+      <div class="pill">工具生态赛道</div><div class="pill">.eprj3 + lceda-pro CLI</div>
+      <h1>lceda-preflight</h1>
+      <div class="sub">嘉立创EDA 投板前工程体检与改版工具<br>只读体检 · 可追溯证据 · 副本改版 · 自动复验</div>
+      <div class="sub" style="margin-top:22px;color:#7dd3fc">#嘉立创EDA AI生态热身赛</div>
+    </div>
+  </div>
+
+  <div class="scene" id="s2">
+    <h2>ERC/DRC 通过 ≠ 可以直接投板</h2>
+    <div class="grid">
+      <div class="card"><div class="k">缺料 / 缺封装</div><div class="v">器件没有立创编号或封装，导出 BOM 才发现买不到、贴不了</div></div>
+      <div class="card"><div class="k">悬空引脚 / 单端网络</div><div class="v">原理图里只连了一个引脚的网络、未连接的引脚、悬空导线</div></div>
+      <div class="card"><div class="k">PCB 越界 / 位号对不上</div><div class="v">器件跑到板框外；原理图与 PCB 位号集合不一致</div></div>
+      <div class="card"><div class="k">改版靠手工</div><div class="v">换料要重新核对引脚、改网络、改 BOM，改完没有回归验证</div></div>
+    </div>
+    <div class="sub" style="margin-top:20px;font-size:18px">目标：投板前把问题拦下来，每条结论都有规则编号和证据位置。</div>
+  </div>
+
+  <div class="scene" id="s3">
+    <h2 style="font-size:24px;margin:4px 0 10px 0">① 缺陷工程体检：命中预期规则</h2>
+    <div class="term" id="term3"></div>
+  </div>
+
+  <div class="scene" id="s4">
+    <h2 style="font-size:24px;margin:4px 0 10px 0">② 真实嘉立创EDA工程：解析符号/引脚/导线/网络</h2>
+    <div class="term" id="term4"></div>
+  </div>
+
+  <div class="scene" id="s5">
+    <h2 style="font-size:24px;margin:4px 0 10px 0">③ 改版工作流：副本替换 + 引脚映射 + 复验</h2>
+    <div class="term" id="term5"></div>
+  </div>
+
+  <div class="scene" id="s6">
+    <div class="end">
+      <h1 style="font-size:44px">可复现 · 可验证</h1>
+      <div class="sub" id="testLine" style="margin-top:6px"></div>
+      <div class="url">github.com/dodvac/lceda-preflight</div>
+      <div class="sub" style="margin-top:14px;font-size:18px">node --test 全部通过 · 源工程只读不变 · 改版只在副本执行</div>
+      <div class="sub" style="margin-top:16px;color:#fbbf24">#嘉立创EDA AI生态热身赛</div>
+    </div>
+  </div>
+
+  <div class="bar"><i id="progress"></i></div>
+</div>
+<script>
+const DATA = __DATA__;
+const scenes = [
+  { id: 's1', dur: 4.5 },
+  { id: 's2', dur: 6.5 },
+  { id: 's3', dur: 13.5 },
+  { id: 's4', dur: 12.5 },
+  { id: 's5', dur: 13.0 },
+  { id: 's6', dur: 8.0 }
+];
+const total = scenes.reduce((a, s) => a + s.dur, 0);
+
+function colorClass(line) {
+  if (/^\[FAIL\]/.test(line) || /^改版前：FAIL/.test(line)) return 'fail';
+  if (/^\[WARN\]/.test(line)) return 'warn';
+  if (/^\[PASS\]/.test(line)) return 'pass';
+  if (/^\s+-\s/.test(line)) return 'detail';
+  if (/^(工程：|索引：|指纹：|解析：|结果：|工程副本：|原工程：|改版对象：|替换料：|厂商\/封装：|引脚映射：|改版前：|改版后：|器件属性：|已消除问题：|  - 引脚)/.test(line)) return 'head';
+  return '';
+}
+
+function buildTerm(elId, cmd, lines) {
+  const el = document.getElementById(elId);
+  const cmdLine = document.createElement('div');
+  cmdLine.className = 'line cmd';
+  cmdLine.dataset.role = 'cmd';
+  cmdLine.dataset.full = '$ ' + cmd;
+  el.appendChild(cmdLine);
+  lines.forEach((text, i) => {
+    const div = document.createElement('div');
+    div.className = 'line ' + colorClass(text);
+    div.dataset.role = 'out';
+    div.dataset.i = String(i);
+    div.textContent = text;
+    div.style.display = 'none';
+    el.appendChild(div);
+  });
+}
+
+buildTerm('term3', DATA.checkDefects.cmd, DATA.checkDefects.lines);
+buildTerm('term4', DATA.checkReal.cmd, DATA.checkReal.lines);
+buildTerm('term5', DATA.revise.cmd, DATA.revise.lines);
+document.getElementById('testLine').textContent = DATA.tests;
+
+function renderAt(t) {
+  let acc = 0;
+  let active = -1;
+  let local = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    if (t >= acc && t < acc + scenes[i].dur) { active = i; local = t - acc; break; }
+    acc += scenes[i].dur;
+  }
+  if (t >= total) { active = scenes.length - 1; local = scenes[active].dur; }
+  for (let i = 0; i < scenes.length; i++) {
+    document.getElementById(scenes[i].id).classList.toggle('on', i === active);
+  }
+  document.getElementById('progress').style.width = Math.min(100, (t / total) * 100) + '%';
+
+  const termMap = { 2: 'term3', 3: 'term4', 4: 'term5' };
+  if (termMap[active]) {
+    const el = document.getElementById(termMap[active]);
+    const cmdEl = el.querySelector('[data-role="cmd"]');
+    const full = cmdEl.dataset.full;
+    const typeDur = 0.7;
+    const chars = Math.floor(Math.max(0, Math.min(1, local / typeDur)) * full.length);
+    cmdEl.textContent = full.slice(0, chars);
+    const outs = el.querySelectorAll('[data-role="out"]');
+    const dur = scenes[active].dur;
+    const start = 0.85;
+    const step = Math.min(0.32, (dur - start - 1.2) / Math.max(1, outs.length));
+    outs.forEach((div, i) => {
+      div.style.display = local >= start + i * step ? 'block' : 'none';
+    });
+  }
+}
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>
