@@ -1,7 +1,7 @@
 {
   "name": "lceda-preflight",
-  "version": "0.1.0",
-  "description": "嘉立创EDA 投板前工程体检与改版工具（.eprj3 离线检查 + lceda-pro CLI 联动） #嘉立创EDA AI生态热身赛",
+  "version": "0.2.0",
+  "description": "嘉立创EDA 投板前工程体检与改版工具（.eprj3 离线检查 + 可视化工作台 + 电气核算 + lceda-pro CLI 联动） #嘉立创EDA AI生态热身赛",
   "type": "module",
   "bin": {
     "lceda-preflight": "bin/lceda-preflight.js"

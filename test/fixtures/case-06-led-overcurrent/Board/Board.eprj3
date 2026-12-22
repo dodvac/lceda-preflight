@@ -1,0 +1,6 @@
+{
+  "name": "Board",
+  "version": "3.0",
+  "schematics": ["Main"],
+  "pcbs": ["Board"]
+}

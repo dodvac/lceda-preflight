@@ -3,7 +3,7 @@
 > **参赛话题：`#嘉立创EDA AI生态热身赛`**
 > 赛道：工具生态赛道（CLI / 脚本 / 转换器，按需接入模型）
 
-`lceda-preflight` 以嘉立创EDA专业版的 `.eprj3` 文件夹工程和内置 `lceda-pro` CLI 为起点，在**不修改源工程**的前提下完成投板前体检，输出可追溯的检查报告；对需要换料/改版的工程，生成改版计划、在工程副本上执行并复验。
+`lceda-preflight` 以嘉立创EDA专业版的 `.eprj3` 文件夹工程和内置 `lceda-pro` CLI 为起点，在**不修改源工程**的前提下完成投板前体检，输出可追溯的检查报告；对需要换料/改版的工程，生成改版计划、在工程副本上执行并复验。除命令行外，还提供一个本地可视化工作台：在浏览器里直接看原理图/PCB 预览、点击规则证据定位器件、核算 LED 限流与电阻功率，并在页面上触发副本改版。
 
 ## 要解决的问题
 
@@ -25,6 +25,8 @@
 
 - **零依赖 Node.js CLI**：只需要 Node.js 22+，不需要 `npm install`。
 - **离线体检**：直接读取 `.eprj3` 文件夹里的工程/原理图/PCB 源文件，只读不写。
+- **本地可视化工作台**：零依赖 HTTP 服务，浏览器中查看原理图/PCB 预览、规则证据定位、电气量化核算与副本改版。
+- **电气量化核算**：基于连通性核算 LED 限流电阻电流与电阻功率余量（E001/E002），给出可执行的改版建议。
 - **CLI 联动改版**：通过 `lceda-pro` CLI 在工程副本上执行改版并复验。
 - **Agent 接入**：提供 Agent Skill 包装，可接入任意支持命令行执行的大模型/Agent 宿主。
 
@@ -56,11 +58,41 @@ node bin/lceda-preflight.js check <工程目录> --json
 # 改版：在工程副本上用 lceda-pro CLI 替换器件并复验（原工程保持不变）
 node bin/lceda-preflight.js revise <工程目录> --ref R1 --to C21190 --out <副本目录>
 
+# 启动可视化工作台（默认自动打开浏览器；可一次传入多个工程切换查看）
+node bin/lceda-preflight.js workbench test/fixtures/case-05-real-eda/PreflightSample test/fixtures/case-06-led-overcurrent/Board test/fixtures/case-02-defects/Board
+
+# 只启动服务、不自动打开浏览器（用于远程/无头环境）
+node bin/lceda-preflight.js workbench test/fixtures/case-06-led-overcurrent/Board --port 4180 --no-open
+
 # 运行全部测试案例（在仓库根目录执行）
 node --test
 ```
 
 > 说明：当前仓库处于开发初期，命令与规则会随提交逐步完善，以仓库内实际代码和 `--help` 输出为准。
+
+## 可视化工作台
+
+```bash
+node bin/lceda-preflight.js workbench <工程目录> [更多工程...] [--port 4173] [--no-open] [--strict]
+```
+
+启动后终端会打印本地地址（默认 `http://127.0.0.1:4173/`，端口被占用时自动换下一个），浏览器打开即可看到：
+
+- **工程概览**：体检结论、失败/警告/通过规则数、解析统计与工程指纹（SHA-256）；
+- **原理图预览**：按真实 `.esch2` 坐标绘制器件、符号引脚、导线、网络标签与网络标识，按网络着色；点击器件查看引脚/网络/关联问题，点击导线或标签查看网络成员；
+- **PCB 预览**：绘制板框与器件，板框外器件（如 P002 命中的 X9）用红色虚线标记并吸附到板边；
+- **规则定位**：21 条规则按 FAIL/WARN/PASS 排序，点击任意证据条目自动切到对应视图并选中相关器件；
+- **电气核算**：展示 LED 限流电流公式、电流/功率仪表条、安全区与改版建议（如 `100Ω → 30mA 超限，建议 ≥200Ω / 1kΩ`）；
+- **改版工作台**：在右侧选择位号与目标料，点击按钮在工程副本上通过 `lceda-pro` CLI 执行替换，并展示引脚映射、改版前后状态、问题差异与原工程只读校验；
+- **报告导出**：一键下载当前工程的 JSON / Markdown 体检报告。
+
+| 原理图与规则定位 | 电气量化核算 |
+| --- | --- |
+| ![原理图预览](docs/workbench-schematic.png) | ![电气核算](docs/workbench-electrical.png) |
+
+| PCB 越界定位 | 副本改版复验 |
+| --- | --- |
+| ![PCB 预览](docs/workbench-pcb.png) | ![改版结果](docs/workbench-revise.png) |
 
 ## 测试案例（至少 3 个）
 
@@ -71,10 +103,11 @@ node --test
 | case-03 异常输入 | 缺少 `.eprj3` 索引文件的目录 | 体检退出码 2，输出 `PROJECT_INDEX_MISSING`，不崩溃 |
 | case-04 记录损坏 | 含非法记录行的 `.esch2` 工程 | 体检退出码 1，命中 S002 并给出文件与行号 |
 | case-05 真实 EDA 工程 | 由嘉立创EDA专业版 4.1.128 通过 CLI 实际生成的 `.eprj3` 工程 | 能解析真实符号/引脚/导线/网络标签格式，连接性规则 W001–W004 全部通过，并命中 B004/P001/X001 |
+| case-06 LED 过流工程 | 5V 经 R1=100Ω 驱动红色 LED1 的 `.eprj3` 示例工程 | 体检退出码 1，命中 E001（30mA > 20mA）与 E002（R1 功耗 90mW 占 0603 额定 100mW 的 90%），`electrical.leds` 给出完整核算结果 |
 
-（案例夹具位于 `test/fixtures/`，预期结果写在 `test/preflight.test.js` 与 `test/revise.test.js`，可用 `node --test` 一条命令复现；没有安装 `lceda-pro` CLI 时改版用例会自动跳过。）
+（案例夹具位于 `test/fixtures/`，预期结果写在 `test/preflight.test.js`、`test/revise.test.js` 与 `test/workbench.test.js`，可用 `node --test` 一条命令复现；没有安装 `lceda-pro` CLI 时改版用例会自动跳过。）
 
-当前共 19 条体检规则：工程结构 S001–S004、器件/BOM B001–B005、PCB P001–P004、一致性 X001–X002、原理图连接 W001–W004，完整清单见 `node bin/lceda-preflight.js rules`。
+当前共 21 条体检规则：工程结构 S001–S004、器件/BOM B001–B005、PCB P001–P004、一致性 X001–X002、原理图连接 W001–W004、电气核算 E001–E002，完整清单见 `node bin/lceda-preflight.js rules`。
 
 ## 改版工作流说明
 
@@ -87,14 +120,23 @@ node --test
 5. 对比替换前后的引脚坐标与引脚编号，生成引脚映射，判断引脚是否兼容；
 6. 关闭会话后重新离线体检副本，输出改版前后的问题差异与器件属性变化。
 
-已在本机用真实 EDA 工程验证：`R1` 从 `0603WAF1002T5E` 替换为 `C21190`（`0603WAF1001T5E`），2 个引脚映射兼容，原工程指纹不变。
+已在本机用真实 EDA 工程验证：`R1` 从 `0603WAF1002T5E` 替换为 `C21190`（`0603WAF1001T5E`），2 个引脚映射兼容，原工程指纹不变。同样的流程也可以在工作台右侧「改版工作台」中点击执行，结果直接显示在页面上（见上方截图）。
+
+## 电气量化核算（E001 / E002）
+
+参考投板前验收工具“不只检查连通、还要核算工况”的思路，在连通性分析之上增加两项量化检查：
+
+- **E001 LED 限流核算**：从原理图连通关系识别 `电源 → 限流电阻 → LED → 地` 回路，按网络名推断电源电压、按 LED 颜色/器件名估算正向压降，计算 `I = (Vs - Vf) / R`；超过 20mA 判 FAIL，低于 0.5mA 判 WARN，LED 直接跨电源与地判 FAIL（缺少限流电阻）。
+- **E002 电阻功率核算**：按 `P = I²R`（串联限流电阻）或 `P = V²/R`（电源对地直通电阻）计算功耗，并按封装推断额定功率（0603=0.1W、0805=0.125W、1206=0.25W 等）；超过额定判 FAIL，超过额定 50% 判 WARN。
+
+以 `case-06-led-overcurrent` 为例：5V 经 `R1=100Ω` 驱动红色 LED1，核算电流 `(5-2)/100 = 30mA`（E001 FAIL），`R1` 功耗 `0.03²×100 = 90mW`，占 0603 额定 100mW 的 90%（E002 WARN）；工作台给出建议：电阻提高到 ≥200Ω（按 15mA），常见取 1kΩ 时电流约 3mA。
 
 ## 项目演示视频
 
-- 视频文件：[docs/demo.mp4](docs/demo.mp4)（约 58 秒，1280×720）
+- 视频文件：[docs/demo.mp4](docs/demo.mp4)（约 68 秒，1280×720）
 - 封面帧：[docs/demo-poster.jpg](docs/demo-poster.jpg)
-- 视频简介（含参赛话题）：`#嘉立创EDA AI生态热身赛` lceda-preflight 投板前工程体检与改版工具——演示缺陷工程体检、真实嘉立创EDA工程解析、副本换料改版与复验，以及 `node --test` 全部通过。
-- 视频内容全部来自真实命令输出，由 `demo/make-demo.mjs` 逐帧渲染并合成，可复现：`node demo/make-demo.mjs`（需要本机 Edge 与 ffmpeg，改版步骤需要 `lceda-pro` CLI）。
+- 视频简介（含参赛话题）：`#嘉立创EDA AI生态热身赛` lceda-preflight 投板前工程体检与改版工具——演示缺陷工程体检、真实嘉立创EDA工程解析、副本换料改版与复验、可视化工作台（原理图/PCB/电气核算/页面内改版），以及 `node --test` 全部通过。
+- 视频内容全部来自真实命令输出与工作台截图，由 `demo/make-demo.mjs` 逐帧渲染并合成，可复现：`node demo/make-demo.mjs`（需要本机 Edge 与 ffmpeg，改版步骤需要 `lceda-pro` CLI）。
 
 ## 模型接入与兼容性
 
@@ -112,6 +154,7 @@ node --test
 - 2026-12-22：接入真实 EDA 工程格式（符号引脚、导线、网络标签、网络标识），新增真实工程夹具与测试。
 - 2026-12-22：实现 `revise` 改版工作流（副本 + CLI 替换 + 引脚映射 + 复验对比）。
 - 2026-12-22：补充 Agent Skill、模型兼容运行记录与演示视频（`docs/demo.mp4`）。
+- 2026-12-22：新增本地可视化工作台（原理图/PCB 预览、规则定位、报告导出、页面内副本改版）与电气量化核算 E001/E002（LED 限流/电阻功率），补充 case-06 夹具、工作台测试与界面截图，演示视频加入工作台场景。
 
 ## 许可
 

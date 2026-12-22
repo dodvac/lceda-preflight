@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lceda-preflight 工作台</title>
+<style>
+  :root {
+    --bg: #070c16;
+    --bg-2: #0b1322;
+    --surface: rgba(17, 27, 46, 0.82);
+    --surface-2: rgba(23, 36, 60, 0.72);
+    --surface-3: rgba(30, 46, 74, 0.55);
+    --text: #e8eef8;
+    --muted: #8ea3bf;
+    --dim: #64748b;
+    --cyan: #67e8f9;
+    --teal: #5eead4;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #fb7185;
+    --violet: #a78bfa;
+    --radius-xl: 22px;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 9px;
+    --shadow-card: 0 20px 48px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+    --mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", monospace;
+    --sans: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      radial-gradient(1100px 520px at 82% -12%, rgba(45, 88, 160, 0.34) 0%, rgba(7, 12, 22, 0) 62%),
+      radial-gradient(900px 460px at -8% 24%, rgba(20, 120, 130, 0.2) 0%, rgba(7, 12, 22, 0) 60%),
+      linear-gradient(180deg, #0a1120 0%, #070c16 55%, #060a12 100%);
+    overflow: hidden;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num, code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  button, select, input { font-family: inherit; color: inherit; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(120, 150, 200, 0.22); border-radius: 999px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .app {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 18px 16px;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar { display: flex; align-items: center; gap: 18px; height: 46px; }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 240px; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(145deg, rgba(103, 232, 249, 0.2), rgba(94, 234, 212, 0.06));
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-text strong { font-size: 15px; letter-spacing: 0.2px; }
+  .brand-text span { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .top-center { flex: 1; display: flex; justify-content: center; min-width: 0; }
+  .project-select-wrap {
+    display: flex; align-items: center; gap: 9px; padding: 6px 8px 6px 14px;
+    background: var(--surface); border-radius: 999px; box-shadow: var(--shadow-card);
+  }
+  .project-select-wrap .mini-label { font-size: 10px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  select {
+    background: rgba(8, 14, 26, 0.85); border: 0; border-radius: 999px; padding: 6px 26px 6px 11px;
+    font-size: 12.5px; color: var(--text); outline: none; cursor: pointer;
+    box-shadow: var(--shadow-inset); appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 13px) 12px, calc(100% - 9px) 12px;
+    background-size: 4px 4px, 4px 4px; background-repeat: no-repeat;
+  }
+  .top-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 240px; }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.4px;
+    background: rgba(52, 211, 153, 0.13); color: var(--green);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .status-badge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+  .status-badge.WARN { background: rgba(251, 191, 36, 0.13); color: var(--amber); }
+  .status-badge.FAIL { background: rgba(251, 113, 133, 0.15); color: var(--red); }
+  .btn {
+    border: 0; cursor: pointer; border-radius: 11px; padding: 8px 13px; font-size: 12px;
+    color: var(--muted); background: var(--surface-2); box-shadow: var(--shadow-inset), 0 8px 18px rgba(0, 0, 0, 0.22);
+    transition: color 0.18s, background 0.18s, transform 0.18s;
+  }
+  .btn:hover { color: var(--text); background: var(--surface-3); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn.icon { padding: 8px 11px; font-size: 14px; line-height: 1; }
+  .btn.primary {
+    background: linear-gradient(135deg, #22d3ee, #34d399); color: #04121a; font-weight: 700;
+    box-shadow: 0 12px 26px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .btn.primary:hover { color: #04121a; filter: brightness(1.06); }
+  .btn.primary:disabled { opacity: 0.55; cursor: progress; filter: grayscale(0.2); transform: none; }
+  .btn.wide { width: 100%; padding: 11px 14px; font-size: 13px; border-radius: 13px; }
+
+  /* ---------- 概览 ---------- */
+  .hero {
+    display: flex; align-items: stretch; gap: 16px;
+    background: linear-gradient(135deg, rgba(20, 33, 58, 0.86), rgba(12, 20, 36, 0.72));
+    border-radius: var(--radius-xl); padding: 14px 20px;
+    box-shadow: var(--shadow-card);
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(520px 180px at 12% 0%, rgba(103, 232, 249, 0.1), transparent 70%);
+  }
+  .hero-status { display: flex; align-items: center; gap: 16px; min-width: 380px; position: relative; z-index: 1; }
+  .ring {
+    --pct: 0; --ring-color: var(--cyan);
+    width: 78px; height: 78px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center;
+    background: conic-gradient(var(--ring-color) calc(var(--pct) * 1%), rgba(255, 255, 255, 0.08) 0);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    position: relative;
+  }
+  .ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #0b1424; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45); }
+  .ring-inner { position: relative; text-align: center; line-height: 1.05; }
+  .ring-inner strong { display: block; font-size: 15px; letter-spacing: 0.5px; }
+  .ring-inner span { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+  .hero-title { font-size: 19px; font-weight: 700; letter-spacing: 0.2px; }
+  .hero-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .fp-row { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+  .fp-row .mini-label { font-size: 10px; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; }
+  .fp-row code {
+    font-size: 10.5px; color: #9fb6d4; background: rgba(8, 14, 26, 0.7); padding: 4px 8px; border-radius: 7px;
+    box-shadow: var(--shadow-inset); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .stat-grid { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; position: relative; z-index: 1; }
+  .stat {
+    background: rgba(8, 15, 28, 0.55); border-radius: 14px; padding: 10px 12px;
+    box-shadow: var(--shadow-inset); display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    min-width: 0;
+  }
+  .stat .k { font-size: 10.5px; color: var(--muted); letter-spacing: 0.3px; white-space: nowrap; }
+  .stat .v { font-size: 20px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; line-height: 1; }
+  .stat .v small { font-size: 11px; color: var(--dim); font-weight: 500; }
+  .stat.fail .v { color: var(--red); }
+  .stat.warn .v { color: var(--amber); }
+  .stat.ok .v { color: var(--green); }
+
+  /* ---------- 工作区 ---------- */
+  .workspace {
+    display: grid; grid-template-columns: 292px minmax(0, 1fr) 336px; gap: 12px; min-height: 0;
+  }
+  .panel {
+    background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-card);
+    min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+  .panel-head h2 { margin: 0; font-size: 13px; letter-spacing: 0.4px; }
+  .panel-sub { display: block; font-size: 10.5px; color: var(--dim); margin-top: 3px; }
+
+  /* 规则面板 */
+  .rules-panel { min-height: 0; }
+  .filter-row { display: flex; gap: 6px; padding: 4px 14px 10px; }
+  .chip {
+    border: 0; cursor: pointer; font-size: 11px; padding: 5px 10px; border-radius: 999px;
+    color: var(--muted); background: rgba(8, 14, 26, 0.6); box-shadow: var(--shadow-inset);
+    transition: all 0.16s;
+  }
+  .chip:hover { color: var(--text); }
+  .chip.on { color: #06121c; background: linear-gradient(135deg, #7dd3fc, #5eead4); font-weight: 700; box-shadow: 0 6px 14px rgba(94, 234, 212, 0.18); }
+  .rule-list { flex: 1; overflow-y: auto; padding: 0 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .rule-item {
+    border-radius: 13px; padding: 9px 11px; background: rgba(9, 16, 30, 0.55);
+    box-shadow: var(--shadow-inset); transition: background 0.16s, transform 0.16s;
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 26ms);
+  }
+  .rule-item:hover { background: rgba(20, 32, 55, 0.75); }
+  .rule-item.pass { padding: 7px 11px; opacity: 0.78; }
+  .rule-item.pass:hover { opacity: 1; }
+  .rule-top { display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
+  .st-FAIL .dot { background: var(--red); box-shadow: 0 0 9px rgba(251, 113, 133, 0.7); }
+  .st-WARN .dot { background: var(--amber); box-shadow: 0 0 9px rgba(251, 191, 36, 0.6); }
+  .st-PASS .dot { background: var(--green); }
+  .rule-id { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .rule-title { font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rule-count { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+  .st-FAIL .rule-count { color: var(--red); }
+  .st-WARN .rule-count { color: var(--amber); }
+  .rule-findings { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; }
+  .finding {
+    font-size: 11px; line-height: 1.45; color: #c3d2e6; padding: 6px 8px; border-radius: 9px;
+    background: rgba(8, 14, 26, 0.55); cursor: pointer; transition: background 0.15s, transform 0.15s;
+    display: flex; gap: 6px; align-items: flex-start;
+  }
+  .finding:hover { background: rgba(38, 60, 96, 0.6); transform: translateX(2px); }
+  .finding.active { background: rgba(251, 113, 133, 0.16); color: #ffe4e6; box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.25); }
+  .finding .sev { font-family: var(--mono); font-size: 9px; padding: 1px 4px; border-radius: 5px; margin-top: 1px; flex: 0 0 auto; }
+  .sev.FAIL { background: rgba(251, 113, 133, 0.2); color: var(--red); }
+  .sev.WARN { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+  .finding .where { display: block; font-size: 10px; color: var(--dim); margin-top: 2px; font-family: var(--mono); }
+
+  /* 舞台 */
+  .stage-panel { min-height: 0; }
+  .stage-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; gap: 12px; }
+  .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 13px; background: rgba(8, 14, 26, 0.65); box-shadow: var(--shadow-inset); }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); font-size: 12px; padding: 6px 14px; border-radius: 10px;
+    cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.on { color: #06121c; background: linear-gradient(135deg, #a5f3fc, #6ee7b7); font-weight: 700; box-shadow: 0 6px 16px rgba(94, 234, 212, 0.16); }
+  .tab-badge { font-family: var(--mono); font-size: 10px; background: rgba(251, 113, 133, 0.22); color: var(--red); padding: 1px 5px; border-radius: 999px; }
+  .tab.on .tab-badge { background: rgba(6, 18, 28, 0.2); color: #06121c; }
+  .stage-meta { font-size: 11px; color: var(--dim); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stage-body { flex: 1; min-height: 0; position: relative; }
+  .view { position: absolute; inset: 0; display: none; flex-direction: column; min-height: 0; }
+  .view.on { display: flex; animation: fadeIn 0.35s ease both; }
+  .page-tabs { display: flex; gap: 6px; padding: 2px 16px 8px; overflow-x: auto; }
+  .page-tab {
+    border: 0; cursor: pointer; font-size: 11px; padding: 5px 10px; border-radius: 9px; color: var(--muted);
+    background: rgba(8, 14, 26, 0.55); box-shadow: var(--shadow-inset); white-space: nowrap; font-family: var(--mono);
+  }
+  .page-tab.on { color: var(--text); background: rgba(56, 189, 248, 0.18); box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.25); }
+  .canvas-wrap { flex: 1; min-height: 0; margin: 0 12px 6px; border-radius: 16px; overflow: hidden; position: relative;
+    background: radial-gradient(600px 320px at 50% 0%, rgba(30, 52, 88, 0.32), rgba(7, 12, 22, 0.55));
+    box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .canvas-wrap svg { width: 100%; height: 100%; display: block; }
+  .stage-foot { padding: 7px 16px 11px; font-size: 11px; color: var(--dim); display: flex; gap: 14px; flex-wrap: wrap; align-items: center; min-height: 30px; }
+  .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .empty-state {
+    height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    color: var(--muted); padding: 24px; text-align: center;
+  }
+  .empty-state .big { font-size: 15px; color: var(--text); font-weight: 700; }
+  .empty-state code { font-size: 11px; background: rgba(8, 14, 26, 0.7); padding: 5px 9px; border-radius: 8px; color: #9fb6d4; }
+
+  /* SVG 元素 */
+  .sch-comp { cursor: pointer; }
+  .sch-comp .body { fill: #101d33; stroke: #3d587f; stroke-width: 1.6; transition: fill 0.16s, stroke 0.16s; }
+  .sch-comp:hover .body { fill: #162844; stroke: #7dd3fc; }
+  .sch-comp.selected .body { fill: #17304f; stroke: #67e8f9; stroke-width: 2.4; filter: drop-shadow(0 0 6px rgba(103, 232, 249, 0.55)); }
+  .sch-comp.st-FAIL .body { stroke: #fb7185; }
+  .sch-comp.st-WARN .body { stroke: #fbbf24; }
+  .sch-comp.selected.st-FAIL .body { stroke: #fda4af; }
+  .sch-comp .des { fill: #e8f2ff; font-family: var(--mono); font-size: 13px; font-weight: 700; }
+  .sch-comp .val { fill: #8ea3bf; font-size: 10px; }
+  .sch-comp .pin-dot { fill: #0b1322; stroke: #7dd3fc; stroke-width: 1.4; }
+  .sch-comp .pin-line { stroke: #7dd3fc; stroke-width: 1.4; opacity: 0.8; }
+  .sch-comp .pin-num { fill: #8ea3bf; font-family: var(--mono); font-size: 8px; }
+  .sch-flag { cursor: pointer; }
+  .sch-flag text { font-family: var(--mono); font-size: 10px; font-weight: 700; }
+  .sch-label { cursor: pointer; }
+  .sch-label rect { fill: rgba(15, 27, 48, 0.92); }
+  .sch-label text { font-family: var(--mono); font-size: 10px; font-weight: 700; }
+  .sch-wire { cursor: pointer; transition: stroke-width 0.15s; }
+  .sch-wire:hover { stroke-width: 4; }
+  .badge-fail circle { fill: #fb7185; }
+  .badge-warn circle { fill: #fbbf24; }
+  .badge-fail text, .badge-warn text { fill: #07111e; font-size: 10px; font-weight: 800; font-family: var(--mono); }
+
+  .pcb-comp { cursor: pointer; }
+  .pcb-comp .body { fill: #13233c; stroke: #4a6b99; stroke-width: 1.6; }
+  .pcb-comp:hover .body { fill: #1a3050; stroke: #7dd3fc; }
+  .pcb-comp.selected .body { fill: #1a3558; stroke: #67e8f9; stroke-width: 2.4; filter: drop-shadow(0 0 6px rgba(103, 232, 249, 0.5)); }
+  .pcb-comp.out .body { fill: rgba(251, 113, 133, 0.16); stroke: #fb7185; stroke-dasharray: 4 3; }
+  .pcb-comp text { fill: #e8f2ff; font-family: var(--mono); font-size: 11px; font-weight: 700; pointer-events: none; }
+  .pcb-comp .oob-tag { fill: #fb7185; font-size: 9px; font-weight: 700; }
+
+  /* 电气核算 */
+  .elec-wrap { flex: 1; overflow-y: auto; padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .elec-card {
+    background: linear-gradient(150deg, rgba(20, 34, 58, 0.82), rgba(11, 19, 34, 0.7));
+    border-radius: 18px; padding: 16px 18px; box-shadow: var(--shadow-card);
+    animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  .elec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .elec-head .ref { font-family: var(--mono); font-size: 17px; font-weight: 800; letter-spacing: 0.4px; }
+  .elec-head .desc { color: var(--muted); font-size: 12px; flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; }
+  .pill.OK { background: rgba(52, 211, 153, 0.14); color: var(--green); }
+  .pill.WARN { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .pill.FAIL { background: rgba(251, 113, 133, 0.16); color: var(--red); }
+  .pill.UNKNOWN { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+  .elec-path { font-family: var(--mono); font-size: 11.5px; color: #9fb6d4; margin-top: 10px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .elec-path .node { padding: 3px 8px; border-radius: 7px; background: rgba(8, 14, 26, 0.6); box-shadow: var(--shadow-inset); }
+  .elec-path .arrow { color: var(--dim); }
+  .elec-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 13px; }
+  .metric { background: rgba(8, 14, 26, 0.5); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-inset); }
+  .metric .k { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .metric .v { font-family: var(--mono); font-size: 24px; font-weight: 800; margin-top: 5px; line-height: 1.1; }
+  .metric .v small { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .metric .formula { font-family: var(--mono); font-size: 10.5px; color: var(--dim); margin-top: 6px; }
+  .gauge { height: 8px; border-radius: 999px; margin-top: 11px; position: relative; background: rgba(255, 255, 255, 0.07); overflow: visible; }
+  .gauge .safe { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(52, 211, 153, 0.35), rgba(52, 211, 153, 0.6)); border-radius: 999px; }
+  .gauge .marker { position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 999px; background: #f8fafc; box-shadow: 0 0 10px rgba(255, 255, 255, 0.7); transform: translateX(-2px); }
+  .gauge-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--dim); margin-top: 5px; }
+  .elec-reco {
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 12px; line-height: 1.55;
+    background: rgba(251, 191, 36, 0.09); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.16);
+  }
+  .elec-reco.ok { background: rgba(52, 211, 153, 0.08); color: #a7f3d0; box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.14); }
+  .elec-note { font-size: 11px; color: var(--dim); line-height: 1.6; padding: 0 4px; }
+  .link-btn { border: 0; background: none; color: var(--cyan); cursor: pointer; font-size: 11px; padding: 0; }
+  .link-btn:hover { text-decoration: underline; }
+
+  /* 检查器 */
+  .inspector-panel { min-height: 0; }
+  .inspector-scroll { flex: 1; overflow-y: auto; padding: 0 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .inspector-body { display: flex; flex-direction: column; gap: 10px; }
+  .insp-card { background: rgba(9, 16, 30, 0.55); border-radius: 14px; padding: 12px 13px; box-shadow: var(--shadow-inset); }
+  .insp-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .insp-title .ref { font-family: var(--mono); font-size: 17px; font-weight: 800; }
+  .insp-title .sub { color: var(--muted); font-size: 11px; flex: 1; word-break: break-all; line-height: 1.4; }
+  .kv { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 5px 8px; font-size: 11.5px; }
+  .kv .k { color: var(--dim); }
+  .kv .v { color: #cfe0f5; word-break: break-all; font-family: var(--mono); font-size: 11px; }
+  .pin-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+  .pin-table th { text-align: left; color: var(--dim); font-weight: 500; padding: 4px 6px; font-size: 10px; }
+  .pin-table td { padding: 5px 6px; background: rgba(8, 14, 26, 0.4); font-family: var(--mono); }
+  .pin-table tr:first-child td:first-child { border-radius: 8px 0 0 8px; }
+  .pin-table tr:first-child td:last-child { border-radius: 0 8px 8px 0; }
+  .net-chip { display: inline-flex; align-items: center; gap: 5px; }
+  .insp-findings { display: flex; flex-direction: column; gap: 5px; margin-top: 9px; }
+  .insp-hint { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+  .net-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .net-row {
+    display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 9px; cursor: pointer;
+    background: rgba(8, 14, 26, 0.45); font-size: 11px; transition: background 0.15s;
+  }
+  .net-row:hover { background: rgba(34, 54, 86, 0.65); }
+  .net-row .name { font-family: var(--mono); flex: 1; color: #dbeafe; }
+  .net-row .pins { color: var(--dim); font-family: var(--mono); font-size: 10px; }
+  .section-label { font-size: 10px; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; margin: 10px 0 2px; }
+
+  /* 改版卡片 */
+  .revise-card {
+    background: linear-gradient(155deg, rgba(24, 42, 72, 0.86), rgba(12, 21, 38, 0.78));
+    border-radius: 18px; padding: 12px 13px 13px; box-shadow: var(--shadow-card);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .revise-head { display: flex; align-items: center; justify-content: space-between; }
+  .revise-head h2 { margin: 0; font-size: 13px; }
+  .tag { font-size: 10px; color: var(--cyan); background: rgba(103, 232, 249, 0.1); padding: 3px 7px; border-radius: 999px; }
+  .revise-desc { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.55; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 10.5px; color: var(--dim); }
+  .field select, .field input {
+    width: 100%; background: rgba(8, 14, 26, 0.8); border: 0; border-radius: 11px; padding: 9px 11px;
+    font-size: 12.5px; outline: none; box-shadow: var(--shadow-inset);
+  }
+  .field input:focus, .field select:focus { box-shadow: var(--shadow-inset), 0 0 0 2px rgba(103, 232, 249, 0.25); }
+  .field select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 14px) 16px, calc(100% - 10px) 16px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; appearance: none; padding-right: 28px; }
+  .revise-result { display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; }
+  .revise-result:empty { display: none; }
+  .rev-status { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 11px; background: rgba(8, 14, 26, 0.55); box-shadow: var(--shadow-inset); line-height: 1.5; }
+  .rev-status.ok { color: #a7f3d0; }
+  .rev-status.bad { color: #fecdd3; }
+  .rev-status.loading { color: #bae6fd; }
+  .spinner { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(125, 211, 252, 0.25); border-top-color: #7dd3fc; animation: spin 0.8s linear infinite; flex: 0 0 auto; }
+  .rev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .rev-cell { background: rgba(8, 14, 26, 0.5); border-radius: 10px; padding: 8px 9px; box-shadow: var(--shadow-inset); }
+  .rev-cell .k { font-size: 10px; color: var(--dim); }
+  .rev-cell .v { font-family: var(--mono); font-size: 12px; margin-top: 3px; color: #dbeafe; word-break: break-all; }
+  .rev-diff { display: flex; flex-direction: column; gap: 4px; }
+  .rev-diff .line { font-size: 11px; padding: 5px 8px; border-radius: 8px; background: rgba(8, 14, 26, 0.5); }
+  .rev-diff .line.add { color: #fda4af; }
+  .rev-diff .line.del { color: #86efac; }
+  .rev-diff .line.more { color: var(--muted); }
+  .rev-copy { font-family: var(--mono); font-size: 10px; color: var(--dim); word-break: break-all; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 1180px) {
+    .workspace { grid-template-columns: 250px minmax(0, 1fr) 300px; }
+    .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hero-status { min-width: 300px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="#67e8f9" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M8 12.4l2.6 2.6L16.4 9" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>lceda-preflight</strong>
+        <span>投板前工程体检工作台</span>
+      </div>
+    </div>
+    <div class="top-center">
+      <div class="project-select-wrap">
+        <span class="mini-label">工程</span>
+        <select id="projectSelect"></select>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="status-badge" id="statusBadge"><i></i><span>分析中</span></div>
+      <button class="btn" id="btnExportMd">导出 Markdown</button>
+      <button class="btn" id="btnExportJson">导出 JSON</button>
+      <button class="btn icon" id="btnReload" title="重新分析工程">↻</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-status">
+      <div class="ring" id="statusRing">
+        <div class="ring-inner"><strong id="heroStatus">—</strong><span id="heroScore">0/0</span></div>
+      </div>
+      <div class="hero-copy">
+        <div class="hero-title" id="heroTitle">正在分析工程…</div>
+        <div class="hero-sub" id="heroSub">只读解析 .eprj3 源文件</div>
+        <div class="fp-row"><span class="mini-label">指纹</span><code id="fpText">—</code></div>
+      </div>
+    </div>
+    <div class="stat-grid" id="statGrid"></div>
+  </section>
+
+  <main class="workspace">
+    <aside class="panel rules-panel">
+      <div class="panel-head">
+        <div><h2>体检规则</h2><span class="panel-sub" id="ruleSub">—</span></div>
+      </div>
+      <div class="filter-row" id="filterRow">
+        <button data-filter="all" class="chip on">全部</button>
+        <button data-filter="FAIL" class="chip">失败</button>
+        <button data-filter="WARN" class="chip">警告</button>
+        <button data-filter="PASS" class="chip">通过</button>
+      </div>
+      <div class="rule-list" id="ruleList"></div>
+    </aside>
+
+    <section class="panel stage-panel">
+      <div class="stage-head">
+        <div class="tabs" id="viewTabs">
+          <button data-view="schematic" class="tab on">原理图</button>
+          <button data-view="pcb" class="tab">PCB</button>
+          <button data-view="electrical" class="tab">电气核算 <span class="tab-badge" id="elecBadge" style="display:none"></span></button>
+        </div>
+        <div class="stage-meta" id="stageMeta"></div>
+      </div>
+      <div class="stage-body">
+        <div class="view on" id="viewSchematic">
+          <div class="page-tabs" id="pageTabs"></div>
+          <div class="canvas-wrap" id="schCanvas"></div>
+        </div>
+        <div class="view" id="viewPcb">
+          <div class="canvas-wrap" id="pcbCanvas" style="margin-top:2px"></div>
+        </div>
+        <div class="view" id="viewElectrical">
+          <div class="elec-wrap" id="elecWrap"></div>
+        </div>
+      </div>
+      <div class="stage-foot" id="stageFoot"></div>
+    </section>
+
+    <aside class="panel inspector-panel">
+      <div class="panel-head">
+        <div><h2>检查器</h2><span class="panel-sub" id="inspectorSub">选择器件或网络</span></div>
+      </div>
+      <div class="inspector-scroll">
+        <div id="inspectorBody" class="inspector-body"></div>
+        <div class="revise-card">
+          <div class="revise-head"><h2>改版工作台</h2><span class="tag">副本执行</span></div>
+          <p class="revise-desc">复制工程副本，通过 lceda-pro CLI 替换器件并自动复验，原工程保持只读。</p>
+          <div class="field"><label>要替换的位号</label><select id="reviseRef"></select></div>
+          <div class="field"><label>目标料（立创编号或器件名）</label><input id="reviseTarget" value="C21190" spellcheck="false" autocomplete="off"></div>
+          <button class="btn primary wide" id="btnRevise">在副本上执行改版</button>
+          <div id="reviseResult" class="revise-result"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const S = { data: null, projectIndex: 0 };
+const ui = { view: 'schematic', pageIndex: 0, filter: 'all', selectedRef: null, selectedNet: null, selectedPcbRef: null, activeFinding: null, activeRule: null };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function state() { return S.data ? S.data.current : null; }
+function fmtStatus(st) { return st === 'PASS' ? '通过' : st === 'WARN' ? '有警告' : st === 'FAIL' ? '存在失败' : st; }
+function shortHash(h) { return h ? h.slice(0, 12) + '…' + h.slice(-4) : '—'; }
+function findingKey(f, i) { return (f.ruleId || '') + '|' + (f.message || '') + '|' + i; }
+
+async function boot() {
+  bindEvents();
+  const params = new URLSearchParams(location.search);
+  const p = Number(params.get('p') || 0);
+  await load(Number.isFinite(p) ? p : 0);
+  if (params.get('view') && ['schematic', 'pcb', 'electrical'].includes(params.get('view'))) {
+    ui.view = params.get('view');
+    renderTabs(); renderSchematic(); renderPcb(); renderElectrical();
+  }
+  if (params.get('ref')) selectComp(params.get('ref'));
+}
+
+function projectName() {
+  const dir = (state() && state().project.dir) || '';
+  const parts = dir.split(/[\\/]/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : dir;
+}
+
+async function load(p) {
+  ui.projectIndex = p;
+  ui.selectedRef = null; ui.selectedNet = null; ui.selectedPcbRef = null; ui.activeFinding = null; ui.activeRule = null;
+  $('schCanvas').innerHTML = '<div class="empty-state"><div class="big">正在分析工程…</div><div>只读解析 .eprj3 源文件、连通性与电气核算</div></div>';
+  try {
+    const res = await fetch('/api/state?p=' + encodeURIComponent(p));
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error ? data.error.message : '分析失败');
+    S.data = data;
+    ui.pageIndex = pickDefaultPage();
+    renderAll();
+  } catch (err) {
+    $('schCanvas').innerHTML = '<div class="empty-state"><div class="big">分析失败</div><div>' + esc(err.message) + '</div></div>';
+  }
+}
+
+function pickDefaultPage() {
+  const pages = state().view.schematic.pages;
+  const idx = pages.findIndex((p) => !p.empty);
+  return idx >= 0 ? idx : 0;
+}
+
+function renderAll() {
+  renderHeader();
+  renderHero();
+  renderRules();
+  renderTabs();
+  renderSchematic();
+  renderPcb();
+  renderElectrical();
+  renderInspector();
+  renderReviseRefs();
+}
+
+/* ---------- 顶栏 / 概览 ---------- */
+function renderHeader() {
+  const cur = state();
+  const sel = $('projectSelect');
+  sel.innerHTML = S.data.projects.map((p) => `<option value="${p.index}" ${p.index === cur.index ? 'selected' : ''}>${esc(p.label || p.name)}</option>`).join('');
+  const badge = $('statusBadge');
+  badge.className = 'status-badge ' + cur.report.summary.status;
+  badge.querySelector('span').textContent = fmtStatus(cur.report.summary.status);
+}
+
+function renderHero() {
+  const cur = state();
+  const r = cur.report;
+  const s = r.summary;
+  const pct = s.totalRules ? Math.round((s.passRules / s.totalRules) * 100) : 0;
+  const ring = $('statusRing');
+  const color = s.status === 'FAIL' ? '#fb7185' : s.status === 'WARN' ? '#fbbf24' : '#34d399';
+  ring.style.setProperty('--pct', pct);
+  ring.style.setProperty('--ring-color', color);
+  $('heroStatus').textContent = s.status;
+  $('heroScore').textContent = `${s.passRules}/${s.totalRules} 规则`;
+  $('heroTitle').textContent = `${projectName()} · ${s.status === 'FAIL' ? `发现 ${s.fail} 项失败` : s.status === 'WARN' ? `发现 ${s.warn} 项警告` : '全部规则通过'}`;
+  $('heroSub').textContent = `${r.stats.schematicPages} 页原理图 · ${r.stats.schematicComponents} 个器件 · ${r.stats.schematicNets} 个网络 · PCB ${r.stats.pcbBoards} 块 / ${r.stats.pcbComponents} 个器件`;
+  $('fpText').textContent = cur.project.fingerprint;
+  $('fpText').title = cur.project.fingerprint;
+  const tiles = [
+    { k: '失败项', v: s.fail, cls: s.fail ? 'fail' : 'ok' },
+    { k: '警告项', v: s.warn, cls: s.warn ? 'warn' : 'ok' },
+    { k: '通过规则', v: `${s.passRules}<small>/${s.totalRules}</small>`, cls: 'ok' },
+    { k: '原理图器件', v: r.stats.schematicComponents, cls: '' },
+    { k: '原理图网络', v: r.stats.schematicNets, cls: '' },
+    { k: 'PCB 器件', v: r.stats.pcbComponents, cls: '' }
+  ];
+  $('statGrid').innerHTML = tiles.map((t, i) => `<div class="stat ${t.cls}" style="animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:${i * 45}ms"><div class="k">${t.k}</div><div class="v">${t.v}</div></div>`).join('');
+}
+
+/* ---------- 规则面板 ---------- */
+function renderRules() {
+  const cur = state();
+  const rules = cur.report.rules;
+  const counts = { FAIL: 0, WARN: 0, PASS: 0 };
+  for (const r of rules) counts[r.status] = (counts[r.status] || 0) + 1;
+  $('ruleSub').textContent = `${rules.length} 条规则 · ${counts.FAIL || 0} 失败 / ${counts.WARN || 0} 警告 / ${counts.PASS || 0} 通过`;
+
+  const order = { FAIL: 0, WARN: 1, PASS: 2 };
+  const filtered = rules.filter((r) => ui.filter === 'all' ? true : r.status === ui.filter)
+    .slice().sort((a, b) => (order[a.status] - order[b.status]));
+  const list = $('ruleList');
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="insp-hint" style="padding:10px 6px">当前筛选下没有规则。</div>';
+    return;
+  }
+  list.innerHTML = filtered.map((rule, idx) => {
+    const findingsHtml = rule.findings.map((f, i) => {
+      const key = `${rule.id}::${i}`;
+      const active = ui.activeFinding === key ? ' active' : '';
+      const where = f.evidence && f.evidence.file ? `<span class="where">${esc(f.evidence.file)}${f.evidence.line ? ':' + f.evidence.line : ''}</span>` : '';
+      return `<div class="finding${active}" data-finding="${esc(key)}" data-rule="${esc(rule.id)}">
+        <span class="sev ${f.severity}">${f.severity}</span>
+        <span>${esc(f.message)}${where}</span>
+      </div>`;
+    }).join('');
+    return `<div class="rule-item st-${rule.status} ${rule.status === 'PASS' ? 'pass' : ''}" style="--i:${idx}" data-rule="${esc(rule.id)}">
+      <div class="rule-top" data-rule-toggle="${esc(rule.id)}">
+        <span class="dot"></span>
+        <span class="rule-id">${esc(rule.id)}</span>
+        <span class="rule-title">${esc(rule.title)}</span>
+        <span class="rule-count">${rule.status === 'PASS' ? 'PASS' : rule.findings.length}</span>
+      </div>
+      ${rule.findings.length ? `<div class="rule-findings">${findingsHtml}</div>` : ''}
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.finding').forEach((el) => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const key = el.dataset.finding;
+      const [ruleId, idxStr] = key.split('::');
+      const rule = rules.find((r) => r.id === ruleId);
+      const f = rule && rule.findings[Number(idxStr)];
+      if (f) locateFinding(f, key);
+    });
+  });
+}
+
+/* ---------- 标签页 ---------- */
+function renderTabs() {
+  const cur = state();
+  document.querySelectorAll('#viewTabs .tab').forEach((b) => b.classList.toggle('on', b.dataset.view === ui.view));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'view' + ui.view[0].toUpperCase() + ui.view.slice(1)));
+  const elec = cur.view.electrical;
+  const elecCount = elec.leds.length + elec.resistors.length;
+  const badge = $('elecBadge');
+  if (elecCount > 0) {
+    badge.style.display = '';
+    badge.textContent = String(elecCount);
+  } else {
+    badge.style.display = 'none';
+  }
+  const meta = {
+    schematic: `${cur.view.schematic.pages.length} 页 · ${cur.report.stats.schematicComponents} 器件 · ${cur.view.nets.length} 网络`,
+    pcb: `${cur.view.pcb.boards.length} 块板 · ${cur.report.stats.pcbComponents} 器件`,
+    electrical: `${elec.leds.length} 个 LED · ${elec.resistors.length} 个电阻核算`
+  }[ui.view];
+  $('stageMeta').textContent = meta;
+}
+
+/* ---------- 原理图 ---------- */
+function renderSchematic() {
+  const cur = state();
+  const pages = cur.view.schematic.pages;
+  const pageTabs = $('pageTabs');
+  if (pages.length > 1) {
+    pageTabs.style.display = '';
+    pageTabs.innerHTML = pages.map((p, i) => `<button class="page-tab ${i === ui.pageIndex ? 'on' : ''}" data-page="${i}">${esc(p.file)}${p.empty ? ' · 空' : ''}</button>`).join('');
+    pageTabs.querySelectorAll('.page-tab').forEach((b) => b.addEventListener('click', () => { ui.pageIndex = Number(b.dataset.page); renderSchematic(); }));
+  } else {
+    pageTabs.style.display = 'none';
+    pageTabs.innerHTML = '';
+  }
+  const page = pages[ui.pageIndex] || pages[0];
+  const canvas = $('schCanvas');
+  if (!page || page.empty) {
+    canvas.innerHTML = `<div class="empty-state"><div class="big">${page ? '该图页为空' : '没有原理图源文件'}</div><div>${page ? esc(page.file) + ' 中没有器件、导线或网络标签' : '工程内没有 .esch2 原理图页'}</div></div>`;
+    $('stageFoot').innerHTML = '';
+    return;
+  }
+  const vb = page.viewBox;
+  const parts = [];
+  parts.push(`<svg viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">`);
+  parts.push(`<defs>
+    <pattern id="dotgrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="rgba(120,150,200,.16)"/>
+    </pattern>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15263f"/><stop offset="1" stop-color="#0d192d"/>
+    </linearGradient>
+  </defs>`);
+  parts.push(`<rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}" fill="url(#dotgrid)"/>`);
+
+  // 导线
+  for (const w of page.wires) {
+    const cls = 'sch-wire';
+    parts.push(`<line class="${cls}" data-net="${esc(w.net)}" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="${w.color}" stroke-width="2.4" stroke-linecap="round" opacity="${w.net ? 0.92 : 0.55}"/>`);
+  }
+  // 网络标识
+  for (const f of page.flags) {
+    const w = Math.max(34, String(f.name).length * 9 + 16);
+    parts.push(`<g class="sch-flag" data-net="${esc(f.name)}">
+      <rect x="${f.x - 6}" y="${f.y - 6}" width="12" height="12" rx="2.5" transform="rotate(45 ${f.x} ${f.y})" fill="${f.color}" opacity="0.9"/>
+      <rect x="${f.x - w / 2}" y="${f.y - 32}" width="${w}" height="18" rx="9" fill="rgba(8,14,26,.9)"/>
+      <text x="${f.x}" y="${f.y - 19}" text-anchor="middle" fill="${f.color}">${esc(f.name)}</text>
+    </g>`);
+  }
+  // 网络标签
+  for (const l of page.labels) {
+    const w = Math.max(34, String(l.value).length * 9 + 18);
+    parts.push(`<g class="sch-label" data-net="${esc(l.value)}">
+      <rect x="${l.x - w / 2}" y="${l.y - 10}" width="${w}" height="20" rx="10" fill="rgba(8,14,26,.92)" stroke="${l.color}" stroke-width="1" opacity="0.96"/>
+      <text x="${l.x}" y="${l.y + 3.5}" text-anchor="middle" fill="${l.color}">${esc(l.value)}</text>
+    </g>`);
+  }
+  // 器件
+  for (const c of page.components) {
+    const sel = ui.selectedRef === c.designator ? ' selected' : '';
+    const sev = c.severity ? ' st-' + c.severity : '';
+    const b = c.body;
+    parts.push(`<g class="sch-comp${sel}${sev}" data-ref="${esc(c.designator)}" data-id="${esc(c.id)}">`);
+    for (const p of c.pins) {
+      const dx = b.cx - p.x, dy = b.cy - p.y;
+      const ex = p.x + dx * 0.42, ey = p.y + dy * 0.42;
+      parts.push(`<line class="pin-line" x1="${p.x}" y1="${p.y}" x2="${ex}" y2="${ey}" stroke="${p.color || '#7dd3fc'}"/>`);
+      parts.push(`<circle class="pin-dot" cx="${p.x}" cy="${p.y}" r="3.2" stroke="${p.color || '#7dd3fc'}"/>`);
+      if (p.number) {
+        const vertical = b.h > b.w;
+        if (vertical) parts.push(`<text class="pin-num" x="${p.x - 11}" y="${p.y + 3}" text-anchor="end">${esc(p.number)}</text>`);
+        else parts.push(`<text class="pin-num" x="${p.x + 5}" y="${p.y - 7}">${esc(p.number)}</text>`);
+      }
+    }
+    parts.push(`<rect class="body" x="${b.cx - b.w / 2}" y="${b.cy - b.h / 2}" width="${b.w}" height="${b.h}" rx="7"/>`);
+    parts.push(`<text class="des" x="${c.labelX}" y="${c.labelY}" text-anchor="${b.w >= b.h ? 'middle' : 'start'}" dominant-baseline="middle">${esc(c.designator)}</text>`);
+    if (c.value) parts.push(`<text class="val" x="${c.labelX}" y="${c.labelY + 14}" text-anchor="${b.w >= b.h ? 'middle' : 'start'}">${esc(c.value)}</text>`);
+    if (c.severity) {
+      const cls = c.severity === 'FAIL' ? 'badge-fail' : 'badge-warn';
+      parts.push(`<g class="${cls}" transform="translate(${b.cx - b.w / 2 - 2} ${b.cy - b.h / 2 - 2})"><circle r="7.5"/><text x="0" y="3.4" text-anchor="middle">!</text></g>`);
+    }
+    parts.push(`</g>`);
+  }
+  parts.push('</svg>');
+  canvas.innerHTML = parts.join('');
+
+  canvas.querySelectorAll('.sch-comp').forEach((el) => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      selectComp(el.dataset.ref);
+    });
+  });
+  canvas.querySelectorAll('.sch-flag, .sch-label, .sch-wire').forEach((el) => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const net = el.dataset.net;
+      if (net) selectNet(net);
+    });
+  });
+
+  // 底部图例
+  const foot = $('stageFoot');
+  const flagList = page.flags.map((f) => `<span><span class="legend-dot" style="background:${f.color}"></span>${esc(f.name)}</span>`).join('');
+  foot.innerHTML = `<span>图页 ${esc(page.file)}</span><span>${page.components.length} 器件 · ${page.wires.length} 导线 · ${page.labels.length} 标签 · ${page.flags.length} 网络标识</span>${flagList}`;
+}
+
+/* ---------- PCB ---------- */
+function renderPcb() {
+  const cur = state();
+  const boards = cur.view.pcb.boards;
+  const canvas = $('pcbCanvas');
+  const board = boards.find((b) => !b.empty) || boards[0];
+  if (!board || board.empty) {
+    canvas.innerHTML = `<div class="empty-state"><div class="big">PCB 尚无板框和器件</div><div>工程里有 ${boards.length} 个 PCB 文档，但未解析到板框（layerId=11 的 POLY）与器件</div><code>node bin/lceda-preflight.js check &lt;工程&gt;</code></div>`;
+    if (ui.view === 'pcb') $('stageFoot').innerHTML = '<span>P001：PCB 缺少板框</span>';
+    return;
+  }
+  const vb = board.viewBox;
+  const parts = [];
+  parts.push(`<svg viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">`);
+  parts.push(`<defs>
+    <pattern id="pcbgrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="rgba(120,150,200,.14)"/>
+    </pattern>
+    <linearGradient id="boardGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="rgba(34,211,238,.16)"/><stop offset="1" stop-color="rgba(52,211,153,.07)"/>
+    </linearGradient>
+  </defs>`);
+  parts.push(`<rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}" fill="url(#pcbgrid)"/>`);
+  if (board.outline.length > 2) {
+    const pts = board.outline.map((p) => p.join(',')).join(' ');
+    parts.push(`<polygon points="${pts}" fill="url(#boardGrad)" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" filter="drop-shadow(0 0 8px rgba(56,189,248,.25))"/>`);
+  }
+  for (const c of board.components) {
+    const sel = ui.selectedPcbRef === c.designator ? ' selected' : '';
+    const out = c.outOfBounds ? ' out' : '';
+    const x = c.displayX, y = c.displayY;
+    parts.push(`<g class="pcb-comp${sel}${out}" data-ref="${esc(c.designator)}" data-id="${esc(c.id)}">`);
+    parts.push(`<rect class="body" x="${x - 26}" y="${y - 17}" width="52" height="34" rx="8"/>`);
+    parts.push(`<text x="${x}" y="${y + 4}" text-anchor="middle">${esc(c.designator)}</text>`);
+    if (c.outOfBounds) parts.push(`<text class="oob-tag" x="${x}" y="${y - 24}" text-anchor="middle">板框外</text>`);
+    parts.push(`</g>`);
+  }
+  parts.push('</svg>');
+  canvas.innerHTML = parts.join('');
+  canvas.querySelectorAll('.pcb-comp').forEach((el) => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ui.selectedPcbRef = el.dataset.ref;
+      ui.selectedRef = null; ui.selectedNet = null; ui.activeFinding = null;
+      renderPcb(); renderInspector();
+    });
+  });
+  if (ui.view === 'pcb') {
+    const oob = board.components.filter((c) => c.outOfBounds).map((c) => c.designator);
+    $('stageFoot').innerHTML = `<span>${esc(board.file)}</span><span>${board.components.length} 器件 · ${board.outline.length} 顶点板框</span>` + (oob.length ? `<span style="color:var(--red)">板框外：${oob.map(esc).join(', ')}</span>` : '') + (board.padNets.length ? `<span>焊盘网络：${[...new Set(board.padNets.map((p) => p.net))].slice(0, 6).map(esc).join(' / ')}</span>` : '');
+  }
+}
+
+/* ---------- 电气核算 ---------- */
+function renderElectrical() {
+  const cur = state();
+  const elec = cur.view.electrical;
+  const wrap = $('elecWrap');
+  const cards = [];
+  elec.leds.forEach((led, i) => {
+    const st = led.status || 'UNKNOWN';
+    const current = led.currentMa;
+    const maxScale = 40;
+    const curPos = current === null ? 0 : Math.min(100, Math.max(0, (current / maxScale) * 100));
+    const safeStart = (0.5 / maxScale) * 100;
+    const safeEnd = (20 / maxScale) * 100;
+    const powerRatio = led.powerRatio === null || led.powerRatio === undefined ? null : led.powerRatio;
+    const powerPos = powerRatio === null ? 0 : Math.min(100, (powerRatio / 1.2) * 100);
+    const reco = buildLedReco(led);
+    cards.push(`<div class="elec-card" style="--i:${i}">
+      <div class="elec-head">
+        <span class="ref">${esc(led.refdes)}</span>
+        <span class="desc">${esc(led.value || 'LED')} · 限流电阻 ${esc(led.resistorRefdes || '未找到')}${led.resistorValue ? '（' + esc(led.resistorValue) + '）' : ''}</span>
+        <span class="pill ${st}">${st === 'OK' ? '安全' : st === 'FAIL' ? '超限' : st === 'WARN' ? '需注意' : '待确认'}</span>
+        <button class="link-btn" data-locate-ref="${esc(led.refdes)}">定位器件 →</button>
+      </div>
+      <div class="elec-path">
+        <span class="node">${esc(led.supplyNet || '电源')}${led.supplyV !== null ? ' · ' + led.supplyV + 'V' : ''}</span>
+        <span class="arrow">→</span>
+        <span class="node">${esc(led.resistorRefdes || 'R?')}${led.resistance ? ' · ' + fmtOhms(led.resistance) : ''}</span>
+        <span class="arrow">→</span>
+        <span class="node">${esc(led.refdes)} · Vf ${led.forwardV !== null ? led.forwardV + 'V' : '—'}</span>
+        <span class="arrow">→</span>
+        <span class="node">GND</span>
+      </div>
+      <div class="elec-metrics">
+        <div class="metric">
+          <div class="k"><span>LED 工作电流</span><span class="pill ${led.currentStatus}">${led.currentStatus === 'OK' ? '≤ 20mA' : led.currentStatus === 'FAIL' ? '> 20mA' : led.currentStatus}</span></div>
+          <div class="v" style="color:${led.currentStatus === 'FAIL' ? 'var(--red)' : led.currentStatus === 'WARN' ? 'var(--amber)' : 'var(--green)'}">${current === null ? '—' : current.toFixed(2)}<small> mA</small></div>
+          <div class="formula">${esc(led.formula || '—')}</div>
+          <div class="gauge"><div class="safe" style="left:${safeStart}%;width:${safeEnd - safeStart}%"></div><div class="marker" style="left:${curPos}%"></div></div>
+          <div class="gauge-labels"><span>0</span><span>安全区 0.5–20mA</span><span>40mA</span></div>
+        </div>
+        <div class="metric">
+          <div class="k"><span>限流电阻功耗</span><span class="pill ${led.powerStatus}">${led.powerStatus === 'OK' ? '余量充足' : led.powerStatus === 'FAIL' ? '超过额定' : led.powerStatus === 'WARN' ? '余量不足' : '待确认'}</span></div>
+          <div class="v" style="color:${led.powerStatus === 'FAIL' ? 'var(--red)' : led.powerStatus === 'WARN' ? 'var(--amber)' : 'var(--green)'}">${led.powerMw === null ? '—' : led.powerMw}<small> mW</small></div>
+          <div class="formula">额定 ${led.ratedPowerW !== null ? led.ratedPowerW * 1000 + 'mW' : '—'}${led.powerPackage ? ' · ' + esc(led.powerPackage) : ''}${powerRatio !== null ? ' · 占 ' + Math.round(powerRatio * 100) + '%' : ''}</div>
+          <div class="gauge"><div class="safe" style="left:0%;width:41.6%"></div><div class="marker" style="left:${powerPos}%"></div></div>
+          <div class="gauge-labels"><span>0</span><span>建议 ≤ 50% 额定</span><span>120%</span></div>
+        </div>
+      </div>
+      <div class="elec-reco ${st === 'OK' ? 'ok' : ''}">${reco}</div>
+    </div>`);
+  });
+
+  const extraResistors = elec.resistors.filter((r) => r.role !== 'series');
+  extraResistors.forEach((r, i) => {
+    const st = r.powerStatus || 'UNKNOWN';
+    const ratio = r.powerRatio === null || r.powerRatio === undefined ? 0 : r.powerRatio;
+    cards.push(`<div class="elec-card" style="--i:${elec.leds.length + i}">
+      <div class="elec-head">
+        <span class="ref">${esc(r.refdes)}</span>
+        <span class="desc">${esc(r.value)} · ${esc(r.supplyNet)} ${r.supplyV}V 直通电阻</span>
+        <span class="pill ${st}">${st === 'OK' ? '余量充足' : st === 'FAIL' ? '超过额定' : st === 'WARN' ? '余量不足' : st}</span>
+      </div>
+      <div class="elec-metrics" style="grid-template-columns:1fr">
+        <div class="metric">
+          <div class="k"><span>电阻功耗</span><span class="pill ${st}">${Math.round(ratio * 100)}% 额定</span></div>
+          <div class="v" style="color:${st === 'FAIL' ? 'var(--red)' : st === 'WARN' ? 'var(--amber)' : 'var(--green)'}">${r.powerMw}<small> mW</small></div>
+          <div class="formula">${r.resistance ? fmtOhms(r.resistance) : '—'} · 额定 ${r.ratedPowerW * 1000}mW · ${esc(r.powerPackage || '')}</div>
+          <div class="gauge"><div class="safe" style="left:0%;width:41.6%"></div><div class="marker" style="left:${Math.min(100, (ratio / 1.2) * 100)}%"></div></div>
+        </div>
+      </div>
+    </div>`);
+  });
+
+  if (cards.length === 0) {
+    wrap.innerHTML = `<div class="empty-state">
+      <div class="big">当前工程没有可核算的 LED 回路</div>
+      <div>电气核算规则 E001 / E002 会基于网络连通关系，核算 LED 限流电阻与电阻功率余量。</div>
+      <div>可切换到含 LED 的示例工程体验：<code>test/fixtures/case-06-led-overcurrent/Board</code></div>
+    </div>`;
+  } else {
+    wrap.innerHTML = cards.join('') + `<div class="elec-note">核算口径：LED 正向压降按颜色/器件名估算（默认 2.0V）；电源电压从网络名（5V / 3V3 / 12V 等）推断，VCC/VDD 未标注时按 5V 估算；电阻额定功率按封装（0603=0.1W、0805=0.125W、1206=0.25W）。以上为投板前快速校核，关键参数请以器件数据手册为准。</div>`;
+    wrap.querySelectorAll('[data-locate-ref]').forEach((b) => b.addEventListener('click', () => selectComp(b.dataset.locateRef)));
+  }
+}
+
+function fmtOhms(r) {
+  if (r === null || r === undefined) return '—';
+  if (r >= 1e6) return (r / 1e6).toFixed(r % 1e6 ? 1 : 0) + 'MΩ';
+  if (r >= 1e3) return (r / 1e3).toFixed(r % 1e3 ? 1 : 0) + 'kΩ';
+  return Math.round(r) + 'Ω';
+}
+
+function buildLedReco(led) {
+  const parts = [];
+  if (led.status === 'OK' && led.currentMa !== null) {
+    parts.push(`电流 ${led.currentMa.toFixed(2)}mA、电阻功耗 ${led.powerMw}mW，均在安全区，无需调整。`);
+  } else if (led.currentStatus === 'FAIL' && led.supplyV !== null && led.forwardV !== null) {
+    const targetA = 0.015;
+    const rMin = Math.ceil((led.supplyV - led.forwardV) / targetA);
+    const pNew = targetA * targetA * rMin * 1000;
+    parts.push(`建议把限流电阻 ${led.resistorRefdes} 从 ${fmtOhms(led.resistance)} 提高到 ≥ ${rMin}Ω（按 15mA 目标），此时电流约 15mA、电阻功耗约 ${pNew.toFixed(1)}mW；常见取 1kΩ 时电流约 ${((led.supplyV - led.forwardV) / 1000 * 1000).toFixed(1)}mA。`);
+    if (led.powerStatus !== 'OK') parts.push(`当前 ${led.powerMw}mW 已达额定 ${led.ratedPowerW * 1000}mW 的 ${Math.round(led.powerRatio * 100)}%，换大阻值后功耗会同步下降。`);
+    parts.push(`建议把 ${led.resistorRefdes} 换为 1kΩ 料（如 C21190）；在真实嘉立创EDA 工程中可直接用右侧「改版工作台」在副本上复验。`);
+  } else if (led.message) {
+    parts.push(led.message);
+  } else {
+    parts.push('请结合器件数据手册确认工作点。');
+  }
+  return parts.map(esc).join(' ');
+}
+
+/* ---------- 交互：选择与定位 ---------- */
+function selectComp(ref) {
+  const cur = state();
+  let found = false;
+  for (let i = 0; i < cur.view.schematic.pages.length; i++) {
+    if (cur.view.schematic.pages[i].components.some((c) => c.designator === ref)) { ui.pageIndex = i; found = true; break; }
+  }
+  ui.selectedRef = ref;
+  ui.selectedNet = null;
+  ui.selectedPcbRef = null;
+  ui.activeFinding = null;
+  if (found) {
+    ui.view = 'schematic';
+    renderTabs(); renderSchematic(); renderPcb(); renderInspector();
+  } else {
+    const pcbBoard = cur.view.pcb.boards.find((b) => b.components.some((c) => c.designator === ref));
+    if (pcbBoard) {
+      ui.selectedRef = null;
+      ui.selectedPcbRef = ref;
+      ui.view = 'pcb';
+      renderTabs(); renderSchematic(); renderPcb(); renderInspector();
+    } else {
+      renderInspector();
+    }
+  }
+}
+
+function selectNet(name) {
+  ui.selectedNet = name;
+  ui.selectedRef = null;
+  ui.selectedPcbRef = null;
+  ui.activeFinding = null;
+  renderSchematic(); renderPcb(); renderInspector();
+}
+
+function locateFinding(f, key) {
+  ui.activeFinding = key || null;
+  const refs = [];
+  if (f.evidence) {
+    if (f.evidence.refdes) refs.push(f.evidence.refdes);
+    if (f.evidence.relatedRefdes) refs.push(f.evidence.relatedRefdes);
+  }
+  const cur = state();
+  // 先找原理图器件
+  for (const ref of refs) {
+    const pageIdx = cur.view.schematic.pages.findIndex((p) => p.components.some((c) => c.designator === ref));
+    if (pageIdx >= 0) {
+      ui.pageIndex = pageIdx;
+      ui.selectedRef = ref;
+      ui.selectedNet = null;
+      ui.selectedPcbRef = null;
+      ui.view = 'schematic';
+      renderTabs(); renderSchematic(); renderPcb(); renderInspector(f, key);
+      return;
+    }
+  }
+  // 再找 PCB 器件
+  for (const ref of refs) {
+    const board = cur.view.pcb.boards.find((b) => b.components.some((c) => c.designator === ref));
+    if (board) {
+      ui.selectedPcbRef = ref;
+      ui.selectedRef = null;
+      ui.selectedNet = null;
+      ui.view = 'pcb';
+      renderTabs(); renderSchematic(); renderPcb(); renderInspector(f, key);
+      return;
+    }
+  }
+  // 没有可定位器件：如果证据指向某页原理图，切到那一页
+  if (f.evidence && f.evidence.file) {
+    const pageIdx = cur.view.schematic.pages.findIndex((p) => p.file === f.evidence.file);
+    if (pageIdx >= 0) { ui.pageIndex = pageIdx; ui.view = 'schematic'; }
+    else if (f.evidence.file.startsWith('pcb/')) ui.view = 'pcb';
+  }
+  ui.selectedRef = null; ui.selectedPcbRef = null; ui.selectedNet = null;
+  renderTabs(); renderSchematic(); renderPcb(); renderInspector(f, key);
+}
+
+/* ---------- 检查器 ---------- */
+function renderInspector(finding, key) {
+  const cur = state();
+  const body = $('inspectorBody');
+  const sub = $('inspectorSub');
+  if (ui.selectedRef) {
+    const comp = findSchComp(ui.selectedRef);
+    if (comp) {
+      sub.textContent = '原理图器件';
+      body.innerHTML = renderSchCompInspector(comp, cur);
+      bindInspectorClicks();
+      return;
+    }
+  }
+  if (ui.selectedNet) {
+    const net = cur.view.nets.find((n) => n.name === ui.selectedNet);
+    if (net) {
+      sub.textContent = '网络';
+      body.innerHTML = renderNetInspector(net, cur);
+      bindInspectorClicks();
+      return;
+    }
+  }
+  if (ui.selectedPcbRef) {
+    const board = cur.view.pcb.boards.find((b) => b.components.some((c) => c.designator === ui.selectedPcbRef));
+    const comp = board && board.components.find((c) => c.designator === ui.selectedPcbRef);
+    if (comp) {
+      sub.textContent = 'PCB 器件';
+      body.innerHTML = renderPcbCompInspector(comp, board, cur);
+      bindInspectorClicks();
+      return;
+    }
+  }
+  if (finding) {
+    sub.textContent = '规则证据';
+    const rule = cur.report.rules.find((r) => r.id === finding.ruleId);
+    const ev = finding.evidence || {};
+    body.innerHTML = `<div class="insp-card">
+      <div class="insp-title"><span class="sev ${finding.severity}">${finding.severity}</span><span class="ref" style="font-size:14px">${esc(finding.ruleId)}</span><span class="sub">${esc(rule ? rule.title : '')}</span></div>
+      <div class="insp-hint" style="color:#dbeafe;margin-bottom:8px">${esc(finding.message)}</div>
+      <div class="kv">
+        ${ev.file ? `<div class="k">证据文件</div><div class="v">${esc(ev.file)}${ev.line ? ':' + ev.line : ''}</div>` : ''}
+        ${ev.refdes ? `<div class="k">相关位号</div><div class="v">${esc(ev.refdes)}</div>` : ''}
+        ${ev.relatedRefdes ? `<div class="k">关联位号</div><div class="v">${esc(ev.relatedRefdes)}</div>` : ''}
+      </div>
+      ${ev.refdes || ev.relatedRefdes ? `<div style="margin-top:9px"><button class="link-btn" data-locate-ref="${esc(ev.refdes || ev.relatedRefdes)}">在图纸中定位 →</button></div>` : ''}
+    </div>`;
+    bindInspectorClicks();
+    return;
+  }
+  // 默认：工程概览 + 网络列表
+  sub.textContent = '选择器件或网络';
+  const nets = cur.view.nets;
+  body.innerHTML = `<div class="insp-card">
+    <div class="insp-title"><span class="ref" style="font-size:15px">${esc(projectName())}</span><span class="sub">${esc(cur.project.dir)}</span></div>
+    <div class="insp-hint">点击原理图中的器件/网络标签、PCB 器件，或左侧规则证据，即可在这里查看引脚连接、网络成员与问题证据。</div>
+    <div class="section-label">网络列表（${nets.length}）</div>
+    <div class="net-list">${nets.length ? nets.map((n) => `<div class="net-row" data-net-select="${esc(n.name)}"><span class="legend-dot" style="background:${n.color}"></span><span class="name">${esc(n.name || '(未命名网络)')}</span><span class="pins">${n.pins.map((p) => esc(p.designator + '.' + p.pinNumber)).join(' ')}</span></div>`).join('') : '<div class="insp-hint">没有解析到网络连接，可直接在图纸上选择器件。</div>'}</div>
+  </div>`;
+  bindInspectorClicks();
+}
+
+function findSchComp(ref) {
+  const cur = state();
+  for (let i = 0; i < cur.view.schematic.pages.length; i++) {
+    const c = cur.view.schematic.pages[i].components.find((x) => x.designator === ref);
+    if (c) return c;
+  }
+  return null;
+}
+
+function renderSchCompInspector(c, cur) {
+  const pinsHtml = c.pins.length ? `<table class="pin-table"><thead><tr><th>引脚</th><th>名称</th><th>网络</th></tr></thead><tbody>${c.pins.map((p) => `<tr><td>${esc(p.number)}</td><td>${esc(p.name || '—')}</td><td>${p.net ? `<span class="net-chip"><span class="legend-dot" style="background:${p.color}"></span><button class="link-btn" data-net-select="${esc(p.net)}">${esc(p.net)}</button></span>` : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="insp-hint" style="margin-top:6px">该器件没有解析到符号引脚定义（可检查符号库引用）。</div>';
+  return `<div class="insp-card">
+    <div class="insp-title"><span class="ref">${esc(c.designator)}</span><span class="sub">${esc(c.deviceName || c.value || '器件')}</span>${c.severity ? `<span class="pill ${c.severity}">${c.severity}</span>` : ''}</div>
+    <div class="kv">
+      <div class="k">器件值</div><div class="v">${esc(c.value || '—')}</div>
+      <div class="k">立创编号</div><div class="v">${esc(c.lcsc || '—')}</div>
+      <div class="k">封装</div><div class="v">${esc(c.footprint || '—')}</div>
+      <div class="k">器件名</div><div class="v">${esc(c.deviceName || '—')}</div>
+      <div class="k">坐标 / 旋转</div><div class="v">(${Math.round(c.x)}, ${Math.round(-c.y)}) · ${c.rotation}°${c.isMirror ? ' · 镜像' : ''}</div>
+      <div class="k">内部 ID</div><div class="v">${esc(c.id)}</div>
+    </div>
+    <div class="section-label">引脚与网络（${c.pins.length}）</div>
+    ${pinsHtml}
+    ${c.findings.length ? `<div class="section-label">关联问题（${c.findings.length}）</div><div class="insp-findings">${c.findings.map((f) => `<div class="finding"><span class="sev ${f.severity}">${f.severity}</span><span>${esc(f.ruleId)} ${esc(f.message)}</span></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function renderNetInspector(net, cur) {
+  return `<div class="insp-card">
+    <div class="insp-title"><span class="legend-dot" style="background:${net.color};width:11px;height:11px"></span><span class="ref" style="font-size:16px">${esc(net.name || '(未命名网络)')}</span><span class="sub">${net.pins.length} 引脚</span></div>
+    <div class="kv">
+      <div class="k">所在图页</div><div class="v">${esc(net.pageFile)}</div>
+      <div class="k">标识 / 标签</div><div class="v">${esc([...(net.flags || []), ...(net.labels || [])].join(' / ') || '—')}</div>
+    </div>
+    <div class="section-label">连接引脚（${net.pins.length}）</div>
+    <div class="net-list">${net.pins.map((p) => `<div class="net-row" data-comp-select="${esc(p.designator)}"><span class="name">${esc(p.designator)}</span><span class="pins">引脚 ${esc(p.pinNumber)} @ (${Math.round(p.x)}, ${Math.round(p.y)})</span></div>`).join('')}</div>
+  </div>`;
+}
+
+function renderPcbCompInspector(c, board, cur) {
+  return `<div class="insp-card">
+    <div class="insp-title"><span class="ref">${esc(c.designator)}</span><span class="sub">${esc(board.file)}</span>${c.severity ? `<span class="pill ${c.severity}">${c.severity}</span>` : ''}</div>
+    <div class="kv">
+      <div class="k">坐标</div><div class="v">(${Math.round(c.x)}, ${Math.round(-c.y)})</div>
+      <div class="k">板框内</div><div class="v" style="color:${c.outOfBounds ? 'var(--red)' : c.inside === true ? 'var(--green)' : 'var(--muted)'}">${c.outOfBounds ? '否（越界）' : c.inside === true ? '是' : '未知（无板框）'}</div>
+      <div class="k">角度 / 层</div><div class="v">${c.angle}° · layer ${c.layerId}</div>
+      <div class="k">内部 ID</div><div class="v">${esc(c.id)}</div>
+    </div>
+    ${c.findings.length ? `<div class="section-label">关联问题（${c.findings.length}）</div><div class="insp-findings">${c.findings.map((f) => `<div class="finding"><span class="sev ${f.severity}">${f.severity}</span><span>${esc(f.ruleId)} ${esc(f.message)}</span></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function bindInspectorClicks() {
+  document.querySelectorAll('#inspectorBody [data-net-select]').forEach((el) => el.addEventListener('click', () => {
+    ui.selectedRef = null; ui.selectedPcbRef = null;
+    selectNet(el.dataset.netSelect);
+  }));
+  document.querySelectorAll('#inspectorBody [data-comp-select]').forEach((el) => el.addEventListener('click', () => selectComp(el.dataset.compSelect)));
+  document.querySelectorAll('#inspectorBody [data-page-select]').forEach((el) => el.addEventListener('click', () => {
+    ui.pageIndex = Number(el.dataset.pageSelect); ui.view = 'schematic';
+    renderTabs(); renderSchematic();
+  }));
+  document.querySelectorAll('#inspectorBody [data-locate-ref]').forEach((el) => el.addEventListener('click', () => selectComp(el.dataset.locateRef)));
+}
+
+/* ---------- 改版工作台 ---------- */
+function renderReviseRefs() {
+  const cur = state();
+  const sel = $('reviseRef');
+  const refs = [];
+  for (const page of cur.view.schematic.pages) {
+    for (const c of page.components) {
+      if (!refs.some((r) => r.ref === c.designator)) refs.push({ ref: c.designator, value: c.value || c.deviceName || '', lcsc: c.lcsc || '' });
+    }
+  }
+  if (refs.length === 0) {
+    sel.innerHTML = '<option value="">（无可用器件）</option>';
+    return;
+  }
+  sel.innerHTML = refs.map((r) => `<option value="${esc(r.ref)}">${esc(r.ref)}${r.value ? ' · ' + esc(r.value) : ''}${r.lcsc ? ' · ' + esc(r.lcsc) : ''}</option>`).join('');
+  const preferred = refs.find((r) => r.ref === 'R1') || refs[0];
+  sel.value = preferred.ref;
+}
+
+async function runRevise() {
+  const cur = state();
+  const refdes = $('reviseRef').value;
+  const target = $('reviseTarget').value.trim();
+  const btn = $('btnRevise');
+  const box = $('reviseResult');
+  if (!refdes) { box.innerHTML = '<div class="rev-status bad">请选择要替换的位号</div>'; return; }
+  if (!target) { box.innerHTML = '<div class="rev-status bad">请输入目标料（立创编号或器件名）</div>'; return; }
+  btn.disabled = true;
+  box.innerHTML = `<div class="rev-status loading"><span class="spinner"></span><span>正在复制工程副本，并通过 lceda-pro CLI 替换 ${esc(refdes)} → ${esc(target)} 并复验…</span></div>`;
+  try {
+    const res = await fetch('/api/revise', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project: cur.index, refdes, target })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      box.innerHTML = `<div class="rev-status bad"><span>✕ 改版未完成</span></div><div class="rev-copy">${esc(data.error ? data.error.code + '：' + data.error.message : '未知错误')}</div>`;
+      return;
+    }
+    renderReviseResult(data.result, data.exitCode);
+  } catch (err) {
+    box.innerHTML = `<div class="rev-status bad"><span>✕ 请求失败：${esc(err.message)}</span></div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderReviseResult(r, exitCode) {
+  const box = $('reviseResult');
+  const ok = exitCode === 0;
+  const diff = r.diff || {};
+  const removed = diff.removedFindings || [];
+  const added = diff.addedFindings || [];
+  const pins = (r.plan && r.plan.pinMapping) || [];
+  box.innerHTML = `
+    <div class="rev-status ${ok ? 'ok' : 'bad'}"><span>${ok ? '✓' : '✕'} 改版${ok ? '完成' : '完成但复验未通过'}（退出码 ${exitCode}）</span></div>
+    <div class="rev-grid">
+      <div class="rev-cell"><div class="k">目标器件</div><div class="v">${esc(r.target.name)}${r.target.lcsc ? '<br>' + esc(r.target.lcsc) : ''}</div></div>
+      <div class="rev-cell"><div class="k">引脚兼容</div><div class="v" style="color:${r.plan.pinCompatible ? 'var(--green)' : 'var(--red)'}">${r.plan.pinCompatible ? '是' : '否'}（${pins.length} 引脚）</div></div>
+      <div class="rev-cell"><div class="k">改版前</div><div class="v" style="color:${statusColor(r.before.status)}">${esc(r.before.status)} · F${r.before.fail} / W${r.before.warn}</div></div>
+      <div class="rev-cell"><div class="k">改版后</div><div class="v" style="color:${statusColor(r.after.status)}">${esc(r.after.status)} · F${r.after.fail} / W${r.after.warn}</div></div>
+    </div>
+    ${pins.length ? `<div class="rev-diff">${pins.map((p) => `<div class="line ${p.mappedTo === null ? 'add' : ''}">引脚 ${esc(p.pinNumber)}${p.pinName ? '(' + esc(p.pinName) + ')' : ''} → ${p.mappedTo === null ? '无对应引脚' : '引脚 ' + esc(p.mappedTo)}</div>`).join('')}</div>` : ''}
+    ${(removed.length || added.length) ? `<div class="rev-diff">
+      ${removed.slice(0, 4).map((f) => `<div class="line del">- [${esc(f.severity)}] ${esc(f.ruleId)} ${esc(f.message)}</div>`).join('')}
+      ${added.slice(0, 4).map((f) => `<div class="line add">+ [${esc(f.severity)}] ${esc(f.ruleId)} ${esc(f.message)}</div>`).join('')}
+      ${removed.length + added.length > 8 ? `<div class="line more">… 共消除 ${removed.length} 条、新增 ${added.length} 条</div>` : ''}
+    </div>` : ''}
+    <div class="rev-grid">
+      <div class="rev-cell"><div class="k">原工程只读</div><div class="v" style="color:${r.original.unchanged ? 'var(--green)' : 'var(--red)'}">${r.original.unchanged ? '指纹未变 ✓' : '已变化 ✕'}</div></div>
+      <div class="rev-cell"><div class="k">器件属性</div><div class="v">${esc((r.diff.componentBefore && (r.diff.componentBefore.value || r.diff.componentBefore.deviceName || r.diff.componentBefore.partId)) || '—')} → ${esc((r.diff.componentAfter && (r.diff.componentAfter.value || r.diff.componentAfter.deviceName || r.diff.componentAfter.partId)) || '—')}</div></div>
+    </div>
+    <div class="rev-copy">副本：${esc(r.copyDir)}</div>`;
+  setTimeout(() => { try { box.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch {} }, 60);
+}
+
+function statusColor(st) { return st === 'PASS' ? 'var(--green)' : st === 'WARN' ? 'var(--amber)' : 'var(--red)'; }
+
+/* ---------- 事件绑定 ---------- */
+function bindEvents() {
+  $('projectSelect').addEventListener('change', (e) => load(Number(e.target.value)));
+  $('btnReload').addEventListener('click', () => load(ui.projectIndex));
+  $('btnExportMd').addEventListener('click', () => { window.location.href = `/api/report?p=${ui.projectIndex}&format=md`; });
+  $('btnExportJson').addEventListener('click', () => { window.location.href = `/api/report?p=${ui.projectIndex}&format=json`; });
+  $('viewTabs').querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+    ui.view = b.dataset.view;
+    renderTabs(); renderSchematic(); renderPcb(); renderElectrical();
+  }));
+  $('filterRow').querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
+    ui.filter = b.dataset.filter;
+    $('filterRow').querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === b));
+    renderRules();
+  }));
+  $('btnRevise').addEventListener('click', runRevise);
+  $('reviseTarget').addEventListener('keydown', (e) => { if (e.key === 'Enter') runRevise(); });
+}
+
+boot();
+</script>
+</body>
+</html>

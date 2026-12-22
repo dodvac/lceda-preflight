@@ -1,38 +1,43 @@
 // 命令行调度：解析参数、执行命令、返回退出码（0=通过，1=存在失败项，2=输入/运行异常）。
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadProject, InputError } from './project.js';
-import { extractSchematic, extractPcb } from './extract.js';
-import { runRules, RULES } from './rules.js';
-import { buildConnectivity } from './connectivity.js';
-import { buildReport, formatHuman } from './report.js';
+import { InputError } from './project.js';
+import { analyzeProject } from './analyze.js';
+import { RULES } from './rules.js';
+import { formatHuman } from './report.js';
 import { reviseProject, formatReviseHuman } from './revise.js';
 import { CliError } from './cli-client.js';
+import { startWorkbench } from './workbench.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 function helpText() {
   return `lceda-preflight ${VERSION} — 嘉立创EDA 投板前工程体检与改版工具
 
 用法：
   lceda-preflight check <工程目录或.eprj3文件> [--json] [--out <文件>] [--strict]
+  lceda-preflight workbench <工程目录或.eprj3文件> [更多工程...] [--port 4173] [--no-open] [--strict]
   lceda-preflight revise <工程目录或.eprj3文件> --ref <位号> --to <C编号或器件名> [--out <副本目录>] [--json] [--strict]
   lceda-preflight rules
   lceda-preflight version
   lceda-preflight help
 
 命令：
-  check    体检一个 .eprj3 工程（只读，不修改源文件）
-           --json     输出 JSON 报告
-           --out FILE 把报告写入指定文件
-           --strict   把 WARN 也当作失败（退出码 1）
-  revise   在工程副本上通过 lceda-pro CLI 替换器件并复验（原工程保持不变）
-           --ref REF  要替换的器件位号，例如 R1
-           --to TARGET 替换料：立创编号（如 C21190）或库内器件名
-           --out DIR  副本输出目录（默认 <工程名>-revised）
-  rules    列出全部体检规则
-  version  显示版本
-  help     显示本帮助
+  check     体检一个 .eprj3 工程（只读，不修改源文件）
+            --json     输出 JSON 报告
+            --out FILE 把报告写入指定文件
+            --strict   把 WARN 也当作失败（退出码 1）
+  workbench 启动本地可视化工作台（浏览器查看原理图/PCB 预览、规则定位、电气核算与改版）
+            --port N   监听端口（默认 4173，被占用时自动换下一个）
+            --no-open  不自动打开浏览器
+            --strict   把 WARN 也当作失败
+  revise    在工程副本上通过 lceda-pro CLI 替换器件并复验（原工程保持不变）
+            --ref REF  要替换的器件位号，例如 R1
+            --to TARGET 替换料：立创编号（如 C21190）或库内器件名
+            --out DIR  副本输出目录（默认 <工程名>-revised）
+  rules     列出全部体检规则
+  version   显示版本
+  help      显示本帮助
 
 退出码：
   0  体检通过 / 改版成功且引脚兼容、未引入新失败
@@ -42,7 +47,7 @@ function helpText() {
 }
 
 function parseArgs(argv) {
-  const opts = { command: '', positional: [], json: false, strict: false, out: null, ref: null, to: null };
+  const opts = { command: '', positional: [], json: false, strict: false, out: null, ref: null, to: null, port: null, noOpen: false };
   const rest = [...argv];
   if (rest.length === 0) {
     opts.command = 'help';
@@ -53,9 +58,11 @@ function parseArgs(argv) {
     const a = rest.shift();
     if (a === '--json') opts.json = true;
     else if (a === '--strict') opts.strict = true;
+    else if (a === '--no-open') opts.noOpen = true;
     else if (a === '--out') opts.out = rest.shift() || '';
     else if (a === '--ref') opts.ref = rest.shift() || '';
     else if (a === '--to') opts.to = rest.shift() || '';
+    else if (a === '--port') opts.port = Number(rest.shift() || 0);
     else if (a === '--help' || a === '-h') opts.command = 'help';
     else if (a.startsWith('--')) {
       throw new InputError('UNKNOWN_OPTION', '未知选项：' + a);
@@ -67,12 +74,7 @@ function parseArgs(argv) {
 }
 
 function runCheck(target, opts) {
-  const project = loadProject(target);
-  const sch = extractSchematic(project);
-  const pcb = extractPcb(project);
-  const connectivity = buildConnectivity(sch);
-  const ruleRun = runRules({ project, sch, pcb, connectivity }, { strict: opts.strict });
-  const report = buildReport({ project, sch, pcb, connectivity, ruleRun, strict: opts.strict });
+  const { report } = analyzeProject(target, { strict: opts.strict });
   const text = opts.json ? JSON.stringify(report, null, 2) : formatHuman(report);
   if (opts.out) {
     fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
@@ -110,6 +112,20 @@ export async function main(argv) {
           return 2;
         }
         return runCheck(opts.positional[0], opts);
+      }
+      case 'workbench': {
+        if (opts.positional.length === 0) {
+          process.stderr.write('[输入错误] workbench 需要提供至少一个工程路径\n');
+          return 2;
+        }
+        const wb = await startWorkbench({
+          projects: opts.positional,
+          port: opts.port || undefined,
+          open: !opts.noOpen,
+          strict: opts.strict
+        });
+        process.stdout.write(wb.url + '\n');
+        return await wb.waitForClose();
       }
       case 'revise': {
         if (opts.positional.length === 0) {

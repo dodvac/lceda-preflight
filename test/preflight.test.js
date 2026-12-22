@@ -95,6 +95,28 @@ test('case-05 真实嘉立创EDA工程：能解析真实格式并命中预期规
   }
 });
 
+test('case-06 LED 过流工程：命中 E001/E002 并给出电流与功耗核算', () => {
+  const dir = path.join(fixtures, 'case-06-led-overcurrent', 'Board');
+  const res = runCli(['check', dir, '--json']);
+  assert.equal(res.status, 1, res.stderr);
+  const report = JSON.parse(res.stdout);
+  const ids = new Set(report.findings.map((f) => f.ruleId));
+  assert.ok(ids.has('E001'), '应命中 E001 LED 限流核算');
+  assert.ok(ids.has('E002'), '应命中 E002 电阻功率核算');
+  assert.equal(report.electrical.leds.length, 1);
+  const led = report.electrical.leds[0];
+  assert.equal(led.refdes, 'LED1');
+  assert.equal(led.resistorRefdes, 'R1');
+  assert.equal(led.supplyV, 5);
+  assert.equal(led.forwardV, 2);
+  assert.equal(led.resistance, 100);
+  assert.equal(led.currentMa, 30);
+  assert.equal(led.currentStatus, 'FAIL');
+  assert.equal(led.powerMw, 90);
+  assert.equal(led.ratedPowerW, 0.1);
+  assert.equal(led.powerStatus, 'WARN');
+});
+
 test('体检只读：运行前后工程目录哈希一致', () => {
   const dir = path.join(fixtures, 'case-02-defects', 'Board');
   const before = hashDir(dir);

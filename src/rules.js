@@ -1,6 +1,7 @@
 // 体检规则引擎：每条规则返回若干 finding（含规则编号、级别、证据位置）。
 import { isPlacedComponent } from './extract.js';
 import { buildConnectivity } from './connectivity.js';
+import { analyzeElectrical } from './electrical.js';
 
 const LCSC_PART_RE = /^C\d+$/i;
 
@@ -391,6 +392,26 @@ export const RULES = [
         finding('W004', 'WARN', m.message, { file: m.file, line: m.line, refdes: m.refdes })
       );
     }
+  },
+  {
+    id: 'E001',
+    title: 'LED 限流电阻与电流核算',
+    severity: 'FAIL',
+    category: '电气核算',
+    run(ctx) {
+      const electrical = ctx.electrical || analyzeElectrical({ sch: ctx.sch, connectivity: ctx.connectivity });
+      return electrical.findings.filter((f) => f.ruleId === 'E001');
+    }
+  },
+  {
+    id: 'E002',
+    title: '电阻功率余量核算',
+    severity: 'WARN',
+    category: '电气核算',
+    run(ctx) {
+      const electrical = ctx.electrical || analyzeElectrical({ sch: ctx.sch, connectivity: ctx.connectivity });
+      return electrical.findings.filter((f) => f.ruleId === 'E002');
+    }
   }
 ];
 
@@ -401,7 +422,9 @@ export const RULE_MAP = new Map(RULES.map((r) => [r.id, r]));
  * strict=true 时 WARN 也按 FAIL 处理（退出码 1）。
  */
 export function runRules(ctx, { strict = false } = {}) {
-  const enriched = ctx.connectivity ? ctx : { ...ctx, connectivity: buildConnectivity(ctx.sch) };
+  const connectivity = ctx.connectivity || buildConnectivity(ctx.sch);
+  const electrical = ctx.electrical || analyzeElectrical({ sch: ctx.sch, connectivity });
+  const enriched = { ...ctx, connectivity, electrical };
   const findings = [];
   const ruleResults = [];
   for (const rule of RULES) {

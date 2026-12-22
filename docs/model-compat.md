@@ -11,7 +11,7 @@
 | --- | --- |
 | 模型名称与版本 | DeepSeek-V4.1-Flash-1214 |
 | 接入方式 | Agent 宿主（Trae CN）执行仓库内 Agent Skill 与命令行 |
-| 作品版本 | commit `790ca5b`（`revise` 改版工作流完成后的版本） |
+| 作品版本 | v0.2.0（可视化工作台 + 电气量化核算版本，`package.json` / `--help` 版本号一致） |
 | 操作系统 | Windows 11 x64 |
 | 运行环境 | Node.js v24.19.0；嘉立创EDA专业版 4.1.128（`lceda-pro` CLI）；Git Bash（`D:\Git\cmd\git.exe`） |
 | 测试时间 | 2026-12-22 |
@@ -64,15 +64,40 @@ node --test
 ```
 
 - 预期结果：全部通过（没有 `lceda-pro` CLI 时改版用例自动跳过）。
-- 实测结果：8 项通过、0 项失败（含 5 个体检案例、只读校验、严格模式、改版用例）。
+- 实测结果：10 项通过、0 项失败（含 6 个体检案例、只读校验、严格模式、改版用例、工作台接口测试）。
+- 结论：通过。
+
+#### 测试样例 5：LED 过流量化核算
+
+- 输入：`test/fixtures/case-06-led-overcurrent/Board`
+- 运行命令：
+
+```bash
+node bin/lceda-preflight.js check test/fixtures/case-06-led-overcurrent/Board --json
+```
+
+- 预期结果：退出码 1；命中 `E001`（LED1 电流 30mA > 20mA）与 `E002`（R1 功耗 90mW 占 0603 额定 100mW 的 90%）；`electrical.leds[0]` 含 `currentMa=30`、`powerMw=90`。
+- 实测结果：退出码 1，命中 E001/E002，`electrical.leds[0]` 字段与预期一致（由 `test/preflight.test.js` 的 case-06 用例断言）。
+- 结论：通过。
+
+#### 测试样例 6：可视化工作台服务
+
+- 运行命令：
+
+```bash
+node bin/lceda-preflight.js workbench test/fixtures/case-05-real-eda/PreflightSample test/fixtures/case-06-led-overcurrent/Board --port 4180
+```
+
+- 预期结果：终端打印 `http://127.0.0.1:4180/`；`/api/state` 返回原理图几何与网络；`/api/report?format=md` 返回 Markdown 报告；浏览器中点击规则证据可定位器件，点击「在副本上执行改版」返回改版结果。
+- 实测结果：在桌面 Edge 与无头 Edge 中验证：点击 B004 证据选中 R1、点击 LED 定位切换到原理图并选中 LED1、点击 PCB 越界器件显示 P002、页面内改版 R1→C21190 返回 `0603WAF1001T5E` 且原工程指纹不变；`test/workbench.test.js` 断言状态/导出/参数校验接口。
 - 结论：通过。
 
 ## 如何验证其他厂商
 
 使用同一作品版本与上面同一组测试样例，在对应模型/Agent 宿主中加载 `skills/lceda-preflight/SKILL.md`，依次执行四条运行命令并核对退出码与断言结果；通过后按下表补充一行：
 
-| 厂商 | 模型名称与版本 | 接入方式 | 样例 1 | 样例 2 | 样例 3 | 样例 4 | 结论 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| DeepSeek | DeepSeek-V4.1-Flash-1214 | Trae CN Agent 宿主 | 通过 | 通过 | 通过 | 通过 | 通过 |
+| 厂商 | 模型名称与版本 | 接入方式 | 样例 1 | 样例 2 | 样例 3 | 样例 4 | 样例 5 | 样例 6 | 结论 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DeepSeek | DeepSeek-V4.1-Flash-1214 | Trae CN Agent 宿主 | 通过 | 通过 | 通过 | 通过 | 通过 | 通过 | 通过 |
 
 > 说明：同一家厂商只计一次；未实测的厂商不预先填写，避免虚构兼容性。

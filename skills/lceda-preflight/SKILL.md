@@ -27,10 +27,17 @@ node bin/lceda-preflight.js check <工程目录> --json --out reports/check.json
    - FAIL 必须修复或明确说明风险；
    - WARN 是可接受的提醒，投板前应人工确认。
 4. 需要更严格的门禁时加 `--strict`。
+5. 需要给用户直观展示时，启动本地可视化工作台（零依赖，默认打开浏览器）：
+
+```bash
+node bin/lceda-preflight.js workbench <工程目录> [更多工程...] --port 4173
+```
+
+工作台里可以查看原理图/PCB 预览、点击规则证据定位器件、查看 LED 限流/电阻功率核算，并在页面右侧触发副本改版；导出 JSON/Markdown 报告走 `/api/report`。
 
 ## 规则速查
 
-运行 `node bin/lceda-preflight.js rules` 获取当前完整规则清单。
+运行 `node bin/lceda-preflight.js rules` 获取当前完整规则清单。电气核算规则：E001（LED 限流电流核算）、E002（电阻功率余量核算），核算结果同时出现在报告 `electrical` 字段与工作台「电气核算」页。
 
 ## 改版流程（在副本上操作）
 

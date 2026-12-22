@@ -138,12 +138,19 @@ export function buildConnectivity(sch) {
     const groups = new Map();
     for (const p of points.values()) {
       const root = uf.find(p.key);
-      if (!groups.has(root)) groups.set(root, { root, pins: [], flags: [], labels: [], wireEnds: 0 });
+      if (!groups.has(root)) groups.set(root, { root, pins: [], flags: [], labels: [], wireEnds: 0, segments: [] });
       const g = groups.get(root);
       g.pins.push(...p.pins);
       g.flags.push(...p.flags);
       g.labels.push(...p.labels);
       g.wireEnds += p.wireEnds;
+    }
+    // 把导线线段挂到所属网络，供可视化按网络着色
+    for (const l of page.lines) {
+      if ([l.startX, l.startY, l.endX, l.endY].some((v) => typeof v !== 'number')) continue;
+      const root = uf.find(pointKey(l.startX, l.startY));
+      const g = groups.get(root);
+      if (g) g.segments.push({ x1: l.startX, y1: l.startY, x2: l.endX, y2: l.endY });
     }
 
     for (const g of groups.values()) {
@@ -159,7 +166,8 @@ export function buildConnectivity(sch) {
         hasLabel: labelNames.length > 0,
         pins: g.pins,
         flags: flagNames,
-        labels: labelNames
+        labels: labelNames,
+        segments: g.segments
       };
       nets.push(net);
       if (g.pins.length === 1 && !name) {

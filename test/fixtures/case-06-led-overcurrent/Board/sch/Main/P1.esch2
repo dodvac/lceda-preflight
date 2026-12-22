@@ -1,0 +1,43 @@
+{"type":"DOCHEAD","ticket":1,"id":"h1"}||{"docType":"SYMBOL","uuid":"symR"}|
+{"type":"PART","ticket":2,"id":"R.1"}||{"BBOX":[-20,-8,20,8],"title":""}|
+{"type":"PIN","ticket":3,"id":"e1"}||{"partId":"R.1","x":-20,"y":0,"length":10,"rotation":0,"pinShape":"NONE","yAxisDirection":"up"}|
+{"type":"ATTR","ticket":4,"id":"e1n"}||{"parentId":"e1","key":"Pin Number","value":"1"}|
+{"type":"PIN","ticket":5,"id":"e2"}||{"partId":"R.1","x":20,"y":0,"length":10,"rotation":180,"pinShape":"NONE","yAxisDirection":"up"}|
+{"type":"ATTR","ticket":6,"id":"e2n"}||{"parentId":"e2","key":"Pin Number","value":"2"}|
+{"type":"DOCHEAD","ticket":7,"id":"h2"}||{"docType":"SYMBOL","uuid":"symLED"}|
+{"type":"PART","ticket":8,"id":"LED.1"}||{"BBOX":[-20,-10,20,10],"title":""}|
+{"type":"PIN","ticket":9,"id":"e3"}||{"partId":"LED.1","x":-20,"y":0,"length":10,"rotation":0,"pinShape":"NONE","yAxisDirection":"up"}|
+{"type":"ATTR","ticket":10,"id":"e3n"}||{"parentId":"e3","key":"Pin Number","value":"1"}|
+{"type":"PIN","ticket":11,"id":"e4"}||{"partId":"LED.1","x":20,"y":0,"length":10,"rotation":180,"pinShape":"NONE","yAxisDirection":"up"}|
+{"type":"ATTR","ticket":12,"id":"e4n"}||{"parentId":"e4","key":"Pin Number","value":"2"}|
+{"type":"DOCHEAD","ticket":13,"id":"h3"}||{"docType":"SYMBOL","uuid":"symFlag"}|
+{"type":"PART","ticket":14,"id":"pidflag"}||{"BBOX":[-5,10,5,5],"title":""}|
+{"type":"PIN","ticket":15,"id":"e11"}||{"partId":"pidflag","x":0,"y":0,"length":5,"rotation":90,"pinShape":"NONE","yAxisDirection":"up"}|
+{"type":"DOCHEAD","ticket":16,"id":"h4"}||{"docType":"SCH_PAGE","uuid":"page1"}|
+{"type":"COMPONENT","ticket":17,"id":"c1"}||{"partId":"R.1","x":400,"y":500,"rotation":90,"isMirror":false,"attrs":{"DeviceName":"RES-100R","FootprintName":"R0603"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":18,"id":"a1"}||{"parentId":"c1","key":"Designator","value":"R1"}|
+{"type":"ATTR","ticket":19,"id":"a2"}||{"parentId":"c1","key":"Supplier Part","value":"C22775"}|
+{"type":"ATTR","ticket":20,"id":"a3"}||{"parentId":"c1","key":"Value","value":"100R"}|
+{"type":"ATTR","ticket":21,"id":"a4"}||{"parentId":"c1","key":"FootprintName","value":"R0603"}|
+{"type":"ATTR","ticket":22,"id":"a5"}||{"parentId":"c1","key":"Symbol","value":"symR"}|
+{"type":"COMPONENT","ticket":23,"id":"c2"}||{"partId":"LED.1","x":400,"y":380,"rotation":90,"isMirror":false,"attrs":{"DeviceName":"LED-0603-RED","FootprintName":"LED0603"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":24,"id":"a6"}||{"parentId":"c2","key":"Designator","value":"LED1"}|
+{"type":"ATTR","ticket":25,"id":"a7"}||{"parentId":"c2","key":"Supplier Part","value":"C2286"}|
+{"type":"ATTR","ticket":26,"id":"a8"}||{"parentId":"c2","key":"Value","value":"Red LED"}|
+{"type":"ATTR","ticket":27,"id":"a9"}||{"parentId":"c2","key":"FootprintName","value":"LED0603"}|
+{"type":"ATTR","ticket":28,"id":"a10"}||{"parentId":"c2","key":"Symbol","value":"symLED"}|
+{"type":"COMPONENT","ticket":29,"id":"f1"}||{"partId":"pid5v","x":400,"y":580,"rotation":0,"isMirror":false,"attrs":{},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":30,"id":"fa1"}||{"parentId":"f1","key":"Global Net Name","value":"5V"}|
+{"type":"ATTR","ticket":31,"id":"fa2"}||{"parentId":"f1","key":"Symbol","value":"symFlag"}|
+{"type":"COMPONENT","ticket":32,"id":"f2"}||{"partId":"pidgnd","x":400,"y":300,"rotation":0,"isMirror":false,"attrs":{},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":33,"id":"fa3"}||{"parentId":"f2","key":"Global Net Name","value":"GND"}|
+{"type":"ATTR","ticket":34,"id":"fa4"}||{"parentId":"f2","key":"Symbol","value":"symFlag"}|
+{"type":"WIRE","ticket":35,"id":"w1"}||{}|
+{"type":"LINE","ticket":36,"id":"l1"}||{"lineGroup":"w1","startX":400,"startY":580,"endX":400,"endY":520}|
+{"type":"WIRE","ticket":37,"id":"w2"}||{}|
+{"type":"LINE","ticket":38,"id":"l2"}||{"lineGroup":"w2","startX":400,"startY":480,"endX":400,"endY":440}|
+{"type":"ATTR","ticket":39,"id":"nl1"}||{"key":"NET","value":"MID","x":400,"y":440}|
+{"type":"WIRE","ticket":40,"id":"w3"}||{}|
+{"type":"LINE","ticket":41,"id":"l3"}||{"lineGroup":"w3","startX":400,"startY":440,"endX":400,"endY":400}|
+{"type":"WIRE","ticket":42,"id":"w4"}||{}|
+{"type":"LINE","ticket":43,"id":"l4"}||{"lineGroup":"w4","startX":400,"startY":360,"endX":400,"endY":300}|

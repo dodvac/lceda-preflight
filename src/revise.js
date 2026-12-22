@@ -2,22 +2,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadProject, InputError } from './project.js';
-import { extractSchematic, extractPcb, isPlacedComponent } from './extract.js';
-import { buildConnectivity } from './connectivity.js';
-import { runRules } from './rules.js';
-import { buildReport, formatHuman } from './report.js';
+import { isPlacedComponent } from './extract.js';
+import { analyzeProject } from './analyze.js';
 import { LcedaCli, CliError } from './cli-client.js';
 
 const LCSC_RE = /^C\d+$/i;
 
 function analyze(projectInput, strict) {
-  const project = loadProject(projectInput);
-  const sch = extractSchematic(project);
-  const pcb = extractPcb(project);
-  const connectivity = buildConnectivity(sch);
-  const ruleRun = runRules({ project, sch, pcb, connectivity }, { strict });
-  const report = buildReport({ project, sch, pcb, connectivity, ruleRun, strict });
-  return { project, sch, pcb, connectivity, report };
+  return analyzeProject(projectInput, { strict });
 }
 
 function uniqueCopyDir(baseDir) {
@@ -174,7 +166,7 @@ export function reviseProject({ projectInput, refdes, target, outDir, strict = f
 
   const result = {
     tool: 'lceda-preflight',
-    version: '0.1.0',
+    version: '0.2.0',
     action: 'revise',
     refdes,
     target: invoked.target,
