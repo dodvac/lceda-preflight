@@ -16,6 +16,7 @@ description: "对嘉立创EDA专业版 .eprj3 工程做投板前体检，输出�
 
 ## 体检流程
 
+0. 如果用户就在嘉立创EDA专业版里画板、希望直接在 EDA 内看体检结果：安装扩展 `release/lceda-preflight-1.0.6.eext`（EDA 顶部菜单 **高级 → 扩展管理器 → 导入**），然后通过 **高级 → 投板前体检 → 打开体检面板** 使用。面板读取当前打开工程，点击规则证据会在真实原理图/PCB 中选中定位并自动收起面板。扩展源码在 `extension/`，可用 `powershell -NoProfile -ExecutionPolicy Bypass -File extension/pack.ps1` 重新打包。
 1. 先运行只读体检，不修改用户工程：
 
 ```bash
