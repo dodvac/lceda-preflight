@@ -1,0 +1,7 @@
+# 设计源文件必须保持 LF 换行，避免 CRLF 破坏记录行格式
+*.esch2 -text
+*.epcb2 -text
+*.epan2 -text
+*.eprj3 -text
+# 其余文本文件统一 LF
+* text=auto eol=lf
