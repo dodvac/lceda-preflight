@@ -1,6 +1,8 @@
 # 依赖与构建产物
 node_modules/
 dist/
+!extension/dist/
+!extension/dist/index.js
 *.log
 
 # 本地临时文件
