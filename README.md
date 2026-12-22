@@ -53,8 +53,8 @@ node bin/lceda-preflight.js check <工程目录>
 # 体检并输出 JSON 报告
 node bin/lceda-preflight.js check <工程目录> --json
 
-# 运行全部测试案例
-node --test test/
+# 运行全部测试案例（在仓库根目录执行）
+node --test
 ```
 
 > 说明：当前仓库处于开发初期，命令与规则会随提交逐步完善，以仓库内实际代码和 `--help` 输出为准。

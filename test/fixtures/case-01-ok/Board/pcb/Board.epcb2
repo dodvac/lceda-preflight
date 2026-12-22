@@ -1,0 +1,6 @@
+{"type":"DOCHEAD","ticket":1,"id":"h1"}||{"docType":"PCB","uuid":"pcb1"}|
+{"type":"COMPONENT","ticket":10,"id":"pc1"}||{"x":200,"y":-200,"angle":0,"layerId":1,"attrs":{},"zIndex":-1}|
+{"type":"ATTR","ticket":11,"id":"pa1"}||{"parentId":"pc1","key":"Designator","value":"R1"}|
+{"type":"POLY","ticket":12,"id":"poly1"}||{"layerId":11,"width":10,"path":[40,-340,"L",400,-340,400,-120,40,-120,40,-340]}|
+{"type":"PAD_NET","ticket":13,"id":"[\"PAD_NET\",\"pc1\",\"1\",\"e7\"]"}||{"padNet":"VCC"}|
+{"type":"NET","ticket":14,"id":"[\"NET\",\"VCC\"]"}||{"netType":null}|

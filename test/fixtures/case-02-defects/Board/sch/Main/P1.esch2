@@ -1,0 +1,23 @@
+{"type":"DOCHEAD","ticket":1,"id":"h1"}||{"docType":"SCH_PAGE","uuid":"page1"}|
+{"type":"COMPONENT","ticket":10,"id":"c1"}||{"partId":"R0603.1","x":100,"y":100,"rotation":0,"isMirror":false,"attrs":{"DeviceName":"R","FootprintName":"R0603"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":11,"id":"a1"}||{"parentId":"c1","key":"Designator","value":"R1"}|
+{"type":"ATTR","ticket":12,"id":"a2"}||{"parentId":"c1","key":"Supplier Part","value":"C21190"}|
+{"type":"ATTR","ticket":13,"id":"a3"}||{"parentId":"c1","key":"Value","value":"1k"}|
+{"type":"ATTR","ticket":14,"id":"a4"}||{"parentId":"c1","key":"FootprintName","value":"R0603"}|
+{"type":"COMPONENT","ticket":20,"id":"c2"}||{"partId":"R0603.2","x":140,"y":100,"rotation":0,"isMirror":false,"attrs":{"DeviceName":"R","FootprintName":"R0603"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":21,"id":"a5"}||{"parentId":"c2","key":"Designator","value":"R1"}|
+{"type":"ATTR","ticket":22,"id":"a6"}||{"parentId":"c2","key":"Supplier Part","value":"C21191"}|
+{"type":"ATTR","ticket":23,"id":"a7"}||{"parentId":"c2","key":"Value","value":"2k"}|
+{"type":"ATTR","ticket":24,"id":"a8"}||{"parentId":"c2","key":"FootprintName","value":"R0603"}|
+{"type":"COMPONENT","ticket":30,"id":"c3"}||{"partId":"C0603.1","x":180,"y":100,"rotation":0,"isMirror":false,"attrs":{"DeviceName":"C","FootprintName":"C0603"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":31,"id":"a9"}||{"parentId":"c3","key":"Designator","value":"C1"}|
+{"type":"ATTR","ticket":32,"id":"a10"}||{"parentId":"c3","key":"Value","value":"100nF"}|
+{"type":"ATTR","ticket":33,"id":"a11"}||{"parentId":"c3","key":"FootprintName","value":"C0603"}|
+{"type":"COMPONENT","ticket":40,"id":"c4"}||{"partId":"U1.1","x":220,"y":100,"rotation":0,"isMirror":false,"attrs":{"DeviceName":"STM32"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":41,"id":"a12"}||{"parentId":"c4","key":"Designator","value":"U1"}|
+{"type":"ATTR","ticket":42,"id":"a13"}||{"parentId":"c4","key":"Supplier Part","value":"C12345"}|
+{"type":"ATTR","ticket":43,"id":"a14"}||{"parentId":"c4","key":"Value","value":"STM32"}|
+{"type":"COMPONENT","ticket":50,"id":"c5"}||{"partId":"LED.1","x":260,"y":100,"rotation":0,"isMirror":false,"attrs":{"DeviceName":"LED","FootprintName":"LED0603"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":51,"id":"a15"}||{"parentId":"c5","key":"Supplier Part","value":"C99999"}|
+{"type":"ATTR","ticket":52,"id":"a16"}||{"parentId":"c5","key":"Value","value":"LED"}|
+{"type":"ATTR","ticket":53,"id":"a17"}||{"parentId":"c5","key":"FootprintName","value":"LED0603"}|

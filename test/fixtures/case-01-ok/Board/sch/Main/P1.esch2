@@ -1,0 +1,6 @@
+{"type":"DOCHEAD","ticket":1,"id":"h1"}||{"docType":"SCH_PAGE","uuid":"page1"}|
+{"type":"COMPONENT","ticket":10,"id":"c1"}||{"partId":"R0603.1","x":100,"y":100,"rotation":0,"isMirror":false,"attrs":{"DeviceName":"R","FootprintName":"R0603","SymbolName":"R","Devices":"[]","Footprints":"[]","Symbols":"[]"},"zIndex":1,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":11,"id":"a1"}||{"parentId":"c1","key":"Designator","value":"R1","x":100,"y":110,"rotation":0,"zIndex":2,"yAxisDirection":"up"}|
+{"type":"ATTR","ticket":12,"id":"a2"}||{"parentId":"c1","key":"Supplier Part","value":"C21190"}|
+{"type":"ATTR","ticket":13,"id":"a3"}||{"parentId":"c1","key":"Value","value":"1k"}|
+{"type":"ATTR","ticket":14,"id":"a4"}||{"parentId":"c1","key":"FootprintName","value":"R0603"}|
