@@ -4,6 +4,7 @@ import path from 'node:path';
 import { loadProject, InputError } from './project.js';
 import { extractSchematic, extractPcb } from './extract.js';
 import { runRules, RULES } from './rules.js';
+import { buildConnectivity } from './connectivity.js';
 import { buildReport, formatHuman } from './report.js';
 
 const VERSION = '0.1.0';
@@ -60,8 +61,9 @@ function runCheck(target, opts) {
   const project = loadProject(target);
   const sch = extractSchematic(project);
   const pcb = extractPcb(project);
-  const ruleRun = runRules({ project, sch, pcb }, { strict: opts.strict });
-  const report = buildReport({ project, sch, pcb, ruleRun, strict: opts.strict });
+  const connectivity = buildConnectivity(sch);
+  const ruleRun = runRules({ project, sch, pcb, connectivity }, { strict: opts.strict });
+  const report = buildReport({ project, sch, pcb, connectivity, ruleRun, strict: opts.strict });
   const text = opts.json ? JSON.stringify(report, null, 2) : formatHuman(report);
   if (opts.out) {
     fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });

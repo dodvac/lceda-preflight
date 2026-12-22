@@ -27,8 +27,33 @@ function pickAttr(attrs, keys) {
   return '';
 }
 
+function parseDeviceName(raw) {
+  if (!raw) return '';
+  if (typeof raw !== 'string') return '';
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.name) return String(parsed.name);
+  } catch {
+    // 不是 JSON 时按原字符串处理
+  }
+  return raw;
+}
+
 function isSchPageDoc(doc) {
   return upper(doc.docType) === 'SCH_PAGE';
+}
+
+/**
+ * 判断一个原理图 COMPONENT 是否是实际放置的器件。
+ * 真实工程里图框、网络标识（VCC/GND 等）的 partId 以 pid 开头，且网络标识带 Global Net Name 属性。
+ */
+export function isPlacedComponent(comp) {
+  if (!comp) return false;
+  if (comp.isNetFlag) return false;
+  if (comp.partId && /^pid/i.test(String(comp.partId))) return false;
+  if (String(comp.deviceName || '').includes('Drawing-Symbol')) return false;
+  if (comp.designator) return true;
+  return Boolean(comp.supplierPart || comp.value || comp.name || comp.footprint || comp.deviceName);
 }
 
 function isPcbDoc(doc) {
@@ -38,29 +63,74 @@ function isPcbDoc(doc) {
   return doc.records.some((r) => r.type === 'PAD_NET' || r.type === 'NET');
 }
 
-/** 提取原理图数据：图页、器件实例、连线、网络标签 */
+/**
+ * 提取原理图数据：图页、器件实例、符号引脚、连线、网络标签与网络标识。
+ * 真实 .esch2 里器件属性存放在 ATTR 记录（parentId = 器件 id），网络标签是 key=NET 的 ATTR。
+ */
 export function extractSchematic(project) {
   const pages = [];
   const components = [];
   const wires = [];
   const lines = [];
   const netLabels = [];
+  const netFlags = [];
+  const symbols = {};
 
   for (const file of project.schFiles) {
     for (const doc of file.docs) {
+      const docType = upper(doc.docType);
+      if (docType === 'SYMBOL') {
+        const pins = [];
+        const parts = {};
+        for (const rec of doc.records) {
+          const body = rec.body || {};
+          if (rec.type === 'PART') {
+            parts[rec.id] = { id: rec.id, bbox: body.BBOX };
+          } else if (rec.type === 'PIN') {
+            pins.push({
+              id: rec.id,
+              partId: body.partId,
+              x: body.x,
+              y: body.y,
+              length: body.length,
+              rotation: body.rotation
+            });
+          }
+        }
+        // 引脚编号/名称存放在 PIN 的 ATTR 上（parentId = 引脚 id）
+        for (const pin of pins) {
+          const attrs = attrMapFromRecords(doc.records, pin.id);
+          pin.number = pickAttr(attrs, ['Pin Number', 'PinNumber']);
+          pin.name = pickAttr(attrs, ['Pin Name', 'PinName']);
+          pin.type = pickAttr(attrs, ['Pin Type', 'PinType']);
+        }
+        symbols[doc.uuid] = { uuid: doc.uuid, parts, pins };
+        continue;
+      }
       if (!isSchPageDoc(doc)) continue;
+
       const page = {
         file: file.rel,
         uuid: doc.uuid,
         components: [],
         wires: [],
         lines: [],
-        netLabels: []
+        netLabels: [],
+        netFlags: []
       };
+
+      // 先收集本页器件 id，便于区分器件属性与网络标签
+      const compIds = new Set();
+      for (const rec of doc.records) {
+        if (rec.type === 'COMPONENT') compIds.add(rec.id);
+      }
+
       for (const rec of doc.records) {
         const body = rec.body || {};
         if (rec.type === 'COMPONENT') {
           const attrs = attrMapFromRecords(doc.records, rec.id);
+          const deviceName = parseDeviceName(attrs.DeviceName) || parseDeviceName(body.attrs && body.attrs.DeviceName);
+          const globalNetName = pickAttr(attrs, ['Global Net Name']);
           const comp = {
             kind: 'sch',
             file: file.rel,
@@ -79,34 +149,67 @@ export function extractSchematic(project) {
             supplierPart: pickAttr(attrs, ['Supplier Part', 'SupplierPart', 'LCSC Part', 'LCSC']),
             supplier: pickAttr(attrs, ['Supplier']),
             footprint: pickAttr(attrs, ['FootprintName', 'Footprint']) || pickAttr(body.attrs || {}, ['FootprintName', 'Footprint']),
-            deviceName: pickAttr(attrs, ['DeviceName']) || pickAttr(body.attrs || {}, ['DeviceName']),
+            deviceName,
             symbolUuid: pickAttr(attrs, ['Symbol']),
-            deviceUuid: pickAttr(attrs, ['Device'])
+            deviceUuid: pickAttr(attrs, ['Device']),
+            globalNetName,
+            isNetFlag: Boolean(globalNetName) || /^pid/i.test(String(body.partId || ''))
           };
           page.components.push(comp);
           components.push(comp);
+          if (comp.isNetFlag && globalNetName) {
+            const flag = { file: file.rel, pageUuid: doc.uuid, id: comp.id, line: rec.line, name: globalNetName, x: comp.x, y: comp.y };
+            page.netFlags.push(flag);
+            netFlags.push(flag);
+          }
         } else if (rec.type === 'WIRE') {
-          const w = { file: file.rel, pageUuid: doc.uuid, id: rec.id, line: rec.line, body };
+          const w = { file: file.rel, pageUuid: doc.uuid, id: rec.id, line: rec.line, body, lines: [] };
           page.wires.push(w);
           wires.push(w);
         } else if (rec.type === 'LINE') {
-          const l = { file: file.rel, pageUuid: doc.uuid, id: rec.id, line: rec.line, body };
+          const l = {
+            file: file.rel,
+            pageUuid: doc.uuid,
+            id: rec.id,
+            line: rec.line,
+            wireId: body.lineGroup,
+            startX: body.startX,
+            startY: body.startY,
+            endX: body.endX,
+            endY: body.endY
+          };
           page.lines.push(l);
           lines.push(l);
         } else if (rec.type === 'ATTR') {
           const key = String(body.key || '');
-          if (/netlabel|net label|网络标签/i.test(key)) {
-            const nl = { file: file.rel, pageUuid: doc.uuid, id: rec.id, line: rec.line, key, value: body.value, x: body.x, y: body.y };
+          const isNetLabelKey = /^net$/i.test(key) || /net\s*label/i.test(key);
+          const parentIsComp = compIds.has(body.parentId);
+          if (isNetLabelKey && !parentIsComp && body.value !== undefined && body.value !== null && String(body.value).trim() !== '') {
+            const nl = {
+              file: file.rel,
+              pageUuid: doc.uuid,
+              id: rec.id,
+              line: rec.line,
+              key,
+              value: String(body.value).trim(),
+              x: body.x,
+              y: body.y
+            };
             page.netLabels.push(nl);
             netLabels.push(nl);
           }
         }
       }
+
+      // 把 LINE 挂到所属 WIRE 上
+      for (const w of page.wires) {
+        w.lines = page.lines.filter((l) => l.wireId === w.id);
+      }
       pages.push(page);
     }
   }
 
-  return { pages, components, wires, lines, netLabels };
+  return { pages, components, wires, lines, netLabels, netFlags, symbols };
 }
 
 /** 提取 PCB 数据：器件、板框、焊盘网络、网络表 */
@@ -133,15 +236,6 @@ export function extractPcb(project) {
         if (rec.type === 'COMPONENT') {
           const attrs = attrMapFromRecords(doc.records, rec.id);
           const deviceRaw = attrs.DeviceName || (body.attrs && body.attrs.DeviceName);
-          let deviceName = '';
-          if (typeof deviceRaw === 'string') {
-            try {
-              const parsed = JSON.parse(deviceRaw);
-              deviceName = parsed && parsed.name ? String(parsed.name) : deviceRaw;
-            } catch {
-              deviceName = deviceRaw;
-            }
-          }
           const comp = {
             kind: 'pcb',
             file: file.rel,
@@ -155,7 +249,7 @@ export function extractPcb(project) {
             attrs,
             designator: pickAttr(attrs, ['Designator']),
             footprintUuid: pickAttr(attrs, ['Footprint']),
-            deviceName
+            deviceName: parseDeviceName(deviceRaw)
           };
           board.components.push(comp);
           components.push(comp);

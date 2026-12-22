@@ -1,6 +1,7 @@
 // 报告生成：统一输出 JSON 报告与人类可读文本报告。
+import { isPlacedComponent } from './extract.js';
 
-export function buildReport({ project, sch, pcb, ruleRun, strict }) {
+export function buildReport({ project, sch, pcb, connectivity, ruleRun, strict }) {
   const findings = ruleRun.findings;
   const failFindings = findings.filter((f) => f.severity === 'FAIL' || (strict && f.severity === 'WARN'));
   const warnFindings = findings.filter((f) => f.severity === 'WARN' && !strict);
@@ -25,10 +26,13 @@ export function buildReport({ project, sch, pcb, ruleRun, strict }) {
     },
     stats: {
       schematicPages: sch.pages.length,
-      schematicComponents: sch.components.length,
+      schematicComponents: sch.components.filter(isPlacedComponent).length,
+      schematicNetFlags: sch.netFlags.length,
+      schematicNetLabels: sch.netLabels.length,
       pcbBoards: pcb.boards.length,
       pcbComponents: pcb.components.length,
       padNets: pcb.padNets.length,
+      schematicNets: connectivity ? connectivity.nets.length : 0,
       parseErrors: project.parseErrors.length
     },
     findings,
@@ -50,7 +54,7 @@ export function formatHuman(report) {
   lines.push('索引：' + report.project.index);
   lines.push('指纹：' + report.project.fingerprint);
   lines.push(
-    `解析：原理图 ${report.stats.schematicPages} 页 / 器件 ${report.stats.schematicComponents} 个 / PCB ${report.stats.pcbBoards} 块 / PCB 器件 ${report.stats.pcbComponents} 个 / 解析错误 ${report.stats.parseErrors} 条`
+    `解析：原理图 ${report.stats.schematicPages} 页 / 器件 ${report.stats.schematicComponents} 个 / 网络 ${report.stats.schematicNets} 个 / PCB ${report.stats.pcbBoards} 块 / PCB 器件 ${report.stats.pcbComponents} 个 / 解析错误 ${report.stats.parseErrors} 条`
   );
   lines.push(
     `结果：${report.summary.status}（失败 ${report.summary.fail}，警告 ${report.summary.warn}，通过规则 ${report.summary.passRules}/${report.summary.totalRules}）`

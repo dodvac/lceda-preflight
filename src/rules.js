@@ -1,17 +1,8 @@
 // 体检规则引擎：每条规则返回若干 finding（含规则编号、级别、证据位置）。
+import { isPlacedComponent } from './extract.js';
+import { buildConnectivity } from './connectivity.js';
 
 const LCSC_PART_RE = /^C\d+$/i;
-
-/** 判断一个原理图 COMPONENT 是否是实际放置的器件（排除图框、网络标识等辅助图元） */
-function isPlacedComponent(comp) {
-  if (!comp) return false;
-  if (comp.supplierPart || comp.value || comp.deviceName || comp.footprint) return true;
-  const attrs = comp.attrs || {};
-  const keys = Object.keys(attrs);
-  if (keys.includes('Supplier Part') || keys.includes('Value') || keys.includes('FootprintName')) return true;
-  if (comp.designator && /^[A-Za-z]+[0-9]+/.test(comp.designator)) return true;
-  return false;
-}
 
 function finding(ruleId, severity, message, evidence = {}) {
   return { ruleId, severity, message, evidence };
@@ -348,6 +339,58 @@ export const RULES = [
       }
       return out;
     }
+  },
+  {
+    id: 'W001',
+    title: '导线端点已连接',
+    severity: 'WARN',
+    category: '原理图连接',
+    run(ctx) {
+      return ctx.connectivity.danglingWireEndpoints.map((d) =>
+        finding('W001', 'WARN', `导线端点悬空（x=${d.x}, y=${d.y}），未连接任何引脚、标签或其它导线端点`, {
+          file: d.file
+        })
+      );
+    }
+  },
+  {
+    id: 'W002',
+    title: '器件引脚已连接',
+    severity: 'WARN',
+    category: '原理图连接',
+    run(ctx) {
+      return ctx.connectivity.unconnectedPins.map((p) =>
+        finding('W002', 'WARN', `器件 ${p.designator || '(无位号)'} 的引脚 ${p.pinNumber} 未连接（x=${p.x}, y=${p.y}）`, {
+          file: p.file,
+          refdes: p.designator
+        })
+      );
+    }
+  },
+  {
+    id: 'W003',
+    title: '不存在无名单端网络',
+    severity: 'WARN',
+    category: '原理图连接',
+    run(ctx) {
+      return ctx.connectivity.singlePinNets.map((n) =>
+        finding('W003', 'WARN', `器件 ${n.designator || '(无位号)'} 的引脚 ${n.pinNumber} 所在网络只连接了一个引脚且没有网络标签`, {
+          file: n.file,
+          refdes: n.designator
+        })
+      );
+    }
+  },
+  {
+    id: 'W004',
+    title: '器件符号定义存在',
+    severity: 'WARN',
+    category: '原理图连接',
+    run(ctx) {
+      return ctx.connectivity.missingSymbols.map((m) =>
+        finding('W004', 'WARN', m.message, { file: m.file, line: m.line, refdes: m.refdes })
+      );
+    }
   }
 ];
 
@@ -358,12 +401,13 @@ export const RULE_MAP = new Map(RULES.map((r) => [r.id, r]));
  * strict=true 时 WARN 也按 FAIL 处理（退出码 1）。
  */
 export function runRules(ctx, { strict = false } = {}) {
+  const enriched = ctx.connectivity ? ctx : { ...ctx, connectivity: buildConnectivity(ctx.sch) };
   const findings = [];
   const ruleResults = [];
   for (const rule of RULES) {
     let results = [];
     try {
-      results = rule.run(ctx) || [];
+      results = rule.run(enriched) || [];
     } catch (err) {
       results = [finding(rule.id, 'FAIL', `规则执行异常：${err.message}`, { file: ctx.project.indexRel })];
     }

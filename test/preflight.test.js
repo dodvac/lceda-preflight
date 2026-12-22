@@ -78,6 +78,23 @@ test('case-04 记录损坏：退出码 1，命中 S002', () => {
   assert.ok(ids.has('S002'));
 });
 
+test('case-05 真实嘉立创EDA工程：能解析真实格式并命中预期规则', () => {
+  const dir = path.join(fixtures, 'case-05-real-eda', 'PreflightSample');
+  const res = runCli(['check', dir, '--json']);
+  assert.equal(res.status, 1, res.stderr);
+  const report = JSON.parse(res.stdout);
+  assert.equal(report.stats.schematicPages, 2);
+  assert.equal(report.stats.schematicComponents, 2);
+  assert.ok(report.stats.schematicNets >= 2, '应识别出原理图网络');
+  const ids = new Set(report.findings.map((f) => f.ruleId));
+  for (const expected of ['B004', 'P001', 'X001']) {
+    assert.ok(ids.has(expected), `应命中规则 ${expected}，实际：${[...ids].join(',')}`);
+  }
+  for (const id of ['W001', 'W002', 'W003', 'W004']) {
+    assert.ok(!ids.has(id), `连接性规则 ${id} 不应命中`);
+  }
+});
+
 test('体检只读：运行前后工程目录哈希一致', () => {
   const dir = path.join(fixtures, 'case-02-defects', 'Board');
   const before = hashDir(dir);
