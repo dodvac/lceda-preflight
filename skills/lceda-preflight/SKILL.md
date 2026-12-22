@@ -34,10 +34,18 @@ node bin/lceda-preflight.js check <工程目录> --json --out reports/check.json
 
 ## 改版流程（在副本上操作）
 
-1. 复制工程目录到临时目录，原始工程保持不动。
-2. 使用 `lceda-pro` CLI 打开副本并读取目标器件与替换料引脚。
-3. 生成引脚映射与改版计划，确认无引脚冲突后再写入。
-4. 保存并重新运行体检，输出改版前后对比报告。
+直接运行封装好的改版命令（内部会复制工程副本、通过 `lceda-pro` CLI 替换器件、对比引脚并复验）：
+
+```bash
+node bin/lceda-preflight.js revise <工程目录> --ref R1 --to C21190 --out <副本目录> --json
+```
+
+- `--ref`：要替换的位号；`--to`：立创编号（如 `C21190`）或库内器件名；
+- `--out`：副本目录（默认 `<工程名>-revised`），原工程保持不变；
+- 退出码 0 表示替换成功、引脚兼容且未引入新的 FAIL；1 表示引脚不兼容或引入新失败；2 表示输入/CLI 异常。
+- 报告中的 `plan.pinMapping` 给出每个引脚的坐标与映射结果，`diff` 给出改版前后问题差异。
+
+需要单独操作时，也可以自己用 `lceda-pro open --path <副本.eprj3> --headless true` 开会话，再通过 `SCH_SourcePrimitiveComponent.replace` 执行替换。
 
 ## 边界
 

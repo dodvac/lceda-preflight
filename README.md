@@ -53,6 +53,9 @@ node bin/lceda-preflight.js check <工程目录>
 # 体检并输出 JSON 报告
 node bin/lceda-preflight.js check <工程目录> --json
 
+# 改版：在工程副本上用 lceda-pro CLI 替换器件并复验（原工程保持不变）
+node bin/lceda-preflight.js revise <工程目录> --ref R1 --to C21190 --out <副本目录>
+
 # 运行全部测试案例（在仓库根目录执行）
 node --test
 ```
@@ -69,9 +72,22 @@ node --test
 | case-04 记录损坏 | 含非法记录行的 `.esch2` 工程 | 体检退出码 1，命中 S002 并给出文件与行号 |
 | case-05 真实 EDA 工程 | 由嘉立创EDA专业版 4.1.128 通过 CLI 实际生成的 `.eprj3` 工程 | 能解析真实符号/引脚/导线/网络标签格式，连接性规则 W001–W004 全部通过，并命中 B004/P001/X001 |
 
-（案例夹具位于 `test/fixtures/`，预期结果写在 `test/preflight.test.js`，可用 `node --test` 一条命令复现。）
+（案例夹具位于 `test/fixtures/`，预期结果写在 `test/preflight.test.js` 与 `test/revise.test.js`，可用 `node --test` 一条命令复现；没有安装 `lceda-pro` CLI 时改版用例会自动跳过。）
 
 当前共 19 条体检规则：工程结构 S001–S004、器件/BOM B001–B005、PCB P001–P004、一致性 X001–X002、原理图连接 W001–W004，完整清单见 `node bin/lceda-preflight.js rules`。
+
+## 改版工作流说明
+
+`revise` 命令的执行步骤：
+
+1. 离线体检原工程并记录指纹；
+2. 复制工程到副本目录（默认 `<工程名>-revised`），原工程只读不动；
+3. 通过 `lceda-pro open --path <副本.eprj3> --headless true` 打开副本会话；
+4. 通过 `SCH_SourcePrimitiveComponent.replace` 把指定位号替换为目标器件（支持立创编号或器件名）；
+5. 对比替换前后的引脚坐标与引脚编号，生成引脚映射，判断引脚是否兼容；
+6. 关闭会话后重新离线体检副本，输出改版前后的问题差异与器件属性变化。
+
+已在本机用真实 EDA 工程验证：`R1` 从 `0603WAF1002T5E` 替换为 `C21190`（`0603WAF1001T5E`），2 个引脚映射兼容，原工程指纹不变。
 
 ## 立项目标与验收表
 
@@ -80,6 +96,9 @@ node --test
 ## 开发记录
 
 - 2026-12-22：项目初始化，建立仓库、中文 README 与目标验收表。
+- 2026-12-22：升级到嘉立创EDA专业版 4.1.128，打通 `lceda-pro` CLI；实现 `.eprj3` 只读解析、19 条体检规则、报告与退出码。
+- 2026-12-22：接入真实 EDA 工程格式（符号引脚、导线、网络标签、网络标识），新增真实工程夹具与测试。
+- 2026-12-22：实现 `revise` 改版工作流（副本 + CLI 替换 + 引脚映射 + 复验对比）。
 
 ## 许可
 
