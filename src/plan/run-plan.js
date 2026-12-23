@@ -184,6 +184,7 @@ export function evaluatePlan(input) {
     summary,
     status: overallFail ? 'FAIL' : overallWarn ? 'WARN' : 'OK'
   };
+  const compare = C.compareStackupOptions ? C.compareStackupOptions({ targetSingleZ0: targetSingle, targetDiffZ0: targetDiff, process, boardMm: 1.6 }) : null;
   const markdown = [
     C.buildMarkdownReport({
       projectName: report.name,
@@ -191,6 +192,7 @@ export function evaluatePlan(input) {
       processName: `${process.name}（minTrace=${process.minTraceMm}mm，standardTrace=${process.standardTraceMm}mm）`,
       stackup,
       plans,
+      compare,
       targetSingle,
       targetDiff,
       analysis,

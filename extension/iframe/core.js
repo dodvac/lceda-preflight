@@ -739,6 +739,254 @@
     return out;
   }
 
+  /* ---------- 2 / 4 / 6 层横向对比（纯本地计算，无需大模型） ---------- */
+
+  function routabilityLabel(pl) {
+    if (!pl || !pl.singleW || !pl.singleW.mm) return '阻抗无解';
+    var w = pl.singleW.mm;
+    if (pl.singleW.status === 'FAIL') return w > 1.0 ? '线宽过宽难布' : '低于工艺下限';
+    if (w > 0.8) return '线宽偏宽';
+    if (pl.status === 'WARN' || pl.singleW.status === 'WARN') return '细线档可布';
+    return '常规好布';
+  }
+
+  /**
+   * 把 2/4/6 层（各层不同 PP/介质厚度代表方案）按同一目标阻抗与工艺档并排对比。
+   * @returns {{rows:Array, bestByLayers:object, recommendation:{suggestedLayers:number|null, summary:string}, targetSingle:number, targetDiff:number}}
+   */
+  function compareStackupOptions(params) {
+    params = params || {};
+    var ts = num(params.targetSingleZ0, 50);
+    var td = num(params.targetDiffZ0, 90);
+    var bestByLayers = {};
+    var rows = [];
+    [2, 4, 6].forEach(function (n) {
+      var list = planStackups({
+        layers: n, targetSingleZ0: ts, targetDiffZ0: td,
+        process: params.process || DEFAULT_PROCESS, boardMm: num(params.boardMm, 1.6), copperOz: num(params.copperOz, 1)
+      });
+      var best = list[0] || null;
+      bestByLayers[n] = best;
+      if (!best) return;
+      var picks = [{ pl: best, tag: '该层最优' }];
+      var seenH = [best.hMm];
+      for (var i = 1; i < list.length && picks.length < 3; i++) {
+        var cand = list[i];
+        if (!seenH.some(function (h) { return Math.abs(h - cand.hMm) < 0.005; })) {
+          seenH.push(cand.hMm);
+          picks.push({ pl: cand, tag: cand.hMm < best.hMm ? '更薄表层介质' : '更厚表层介质' });
+        }
+      }
+      picks.forEach(function (pk) {
+        rows.push({
+          layers: n, tag: pk.tag, isBest: pk.tag === '该层最优',
+          name: pk.pl.name, hMm: pk.pl.hMm, er: pk.pl.er, totalMm: pk.pl.totalMm,
+          singleMm: pk.pl.singleW.mm, singleMil: pk.pl.singleW.mil, singleStatus: pk.pl.singleW.status,
+          diffWMil: pk.pl.diff.wMil || null, diffSMil: pk.pl.diff.sMil || null, diffStatus: pk.pl.diff.status,
+          status: pk.pl.status, routeLabel: routabilityLabel(pk.pl),
+          pros: pk.pl.pros, cons: pk.pl.cons
+        });
+      });
+    });
+
+    var b2 = bestByLayers[2], b4 = bestByLayers[4], b6 = bestByLayers[6];
+    var b2Easy = !!(b2 && b2.status === 'OK' && b2.singleW.mm && b2.singleW.mm <= 0.6);
+    var b4Ok = !!(b4 && b4.status === 'OK');
+    var b4NotFail = !!(b4 && b4.status !== 'FAIL');
+    var b6NotFail = !!(b6 && b6.status !== 'FAIL');
+    var summary = '', suggested = null;
+    function milTxt(pl) { return pl && pl.singleW.mil ? pl.singleW.mil + ' mil（' + pl.singleW.mm + ' mm）' : '无解'; }
+
+    if (!b2OkEnough(b2) && b4NotFail) {
+      suggested = 4;
+      summary = '2 层控 ' + ts + 'Ω 需线宽约 ' + milTxt(b2) + '（介质厚导致线宽偏宽或低于细线标准档，BGA/密脚器件周边难布）；' +
+        '4 层「' + (b4 && b4.name) + '」单端 ' + milTxt(b4) + '、差分 ' + (b4 && b4.diff.wMil ? b4.diff.wMil + '/' + b4.diff.sMil + ' mil' : '无解') +
+        ' 即可满足目标。结论：4 层已够用，不用为了阻抗单独上 6 层（6 层只在需要更多地平面/电源分割或布线密度确实不够时再考虑，打样费更高）。';
+    } else if (b2Easy) {
+      suggested = 2;
+      summary = '当前目标与板厚下，2 层薄板方案也能用标准工艺做到 ' + milTxt(b2) + '。普通低速、对成本敏感的板子选 2 层最省；' +
+        '若板上有 USB/以太网等高速差分且需要完整参考地平面，建议直接上 4 层（单端 ' + milTxt(b4) + '），6 层一般没必要。';
+    } else if (!b4NotFail && b6NotFail) {
+      suggested = 6;
+      summary = '2 层与 4 层候选在当前目标阻抗（' + ts + 'Ω/' + td + 'Ω）与工艺档下都难以同时达标；' +
+        '6 层有可行方案（如「' + b6.name + '」，单端 ' + milTxt(b6) + '）。可评估 6 层，或改用更薄 PP 定制叠层 / 调整目标阻抗与线宽公差后再比较。';
+    } else if (b2OkEnough(b2) && !b4Ok && b4NotFail) {
+      suggested = 4;
+      summary = '2 层虽可勉强满足但线宽/间距裕量偏小；4 层「' + (b4 && b4.name) + '」介质更薄、参考地更完整，单端 ' + milTxt(b4) + '。综合可布性与抗干扰建议优先 4 层，6 层非必需。';
+    } else {
+      summary = '当前工艺档与目标阻抗下 2/4/6 层标准候选均未全部落入标准档，建议先检查：①阻抗目标是否偏离板厂常规（单端常用 50Ω）②铜厚档是否选对 ③板厂最小线宽/间距微调是否过严，或在下方微调工艺参数后重算。';
+    }
+
+    return {
+      rows: rows, bestByLayers: bestByLayers, targetSingle: ts, targetDiff: td,
+      recommendation: { suggestedLayers: suggested, summary: summary }
+    };
+  }
+
+  function b2OkEnough(pl) {
+    return !!(pl && pl.status === 'OK' && pl.singleW.mm && pl.singleW.mm <= 0.6);
+  }
+
+  /* ---------- 一键生成 EDA 设计规则（导线 Track + 差分 Differential Pair） ---------- */
+
+  function mmTag(mm) { return String(mm).replace('.', 'p'); }
+
+  /**
+   * 根据建议线宽分组生成规则计划（纯函数，不访问 EDA）。
+   * 相同建议线宽合并成一条导线规则，避免规则表爆炸；差分额外生成 w/s 差分规则，并把正负网络导线宽度一并绑定到 Track 规则保证立即生效。
+   */
+  function planRuleGeneration(groups, process) {
+    var p = process || DEFAULT_PROCESS;
+    var tol = p.impedanceTolerance > 0 ? p.impedanceTolerance : 0.1;
+    var trackMap = {}, diffMap = {};
+    var list = Array.isArray(groups) ? groups : [];
+
+    list.forEach(function (g) {
+      if (!g || !g.net || !(g.suggestMm > 0)) return;
+      var wMm = round(g.suggestMm, 3);
+      var tKey = 'Plan_W_' + mmTag(wMm) + 'mm';
+      if (!trackMap[tKey]) {
+        var minMm = round(Math.max(0.03, wMm * (1 - tol)), 4);
+        var maxMm = round(Math.max(wMm, wMm * (1 + tol)), 4);
+        trackMap[tKey] = { key: tKey, kind: 'track', wMm: wMm, minMm: Math.min(minMm, wMm), defMm: wMm, maxMm: Math.max(maxMm, wMm), nets: [] };
+      }
+      if (trackMap[tKey].nets.indexOf(g.net) < 0) trackMap[tKey].nets.push(g.net);
+
+      if (g.kind === 'diff' && g.diffBest && g.diffBest.wMm > 0) {
+        var dw = round(g.diffBest.wMm, 3), ds = round(g.diffBest.sMm, 4);
+        var zDiff = g.targetDiff || 90;
+        var dKey = 'Plan_Diff_' + zDiff + 'R_' + mmTag(dw);
+        if (!diffMap[dKey]) {
+          var sMin = round(Math.max(0.05, ds * (1 - tol)), 4);
+          var dwMin = round(Math.max(0.03, dw * (1 - tol)), 4);
+          var dwMax = round(Math.max(dw, dw * (1 + tol)), 4);
+          diffMap[dKey] = {
+            key: dKey, kind: 'diff', zDiff: zDiff, wMm: dw, sMm: ds,
+            wMinMm: Math.min(dwMin, dw), wDefMm: dw, wMaxMm: Math.max(dwMax, dw),
+            sMinMm: Math.min(sMin, ds), sDefMm: ds, nets: []
+          };
+        }
+        if (diffMap[dKey].nets.indexOf(g.net) < 0) diffMap[dKey].nets.push(g.net);
+      }
+    });
+
+    function byName(a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; }
+    var tracks = Object.keys(trackMap).map(function (k) { return trackMap[k]; }).sort(byName);
+    var diffs = Object.keys(diffMap).map(function (k) { return diffMap[k]; }).sort(byName);
+    var netToTrack = {};
+    tracks.forEach(function (t) { t.nets.forEach(function (n) { netToTrack[n] = t.key; }); });
+    return { tracks: tracks, diffs: diffs, netToTrack: netToTrack, tolerance: tol };
+  }
+
+  /**
+   * 把规则计划写入 EDA getCurrentRuleConfiguration().config 与 getNetRules() 的深拷贝（纯函数）。
+   * 保持现有默认规则 isSetDefault 不变，新增规则一律 isSetDefault=false（满足 EDA setDesignRulers 唯一默认校验）。
+   * 单位跟随 getCurrentRuleConfiguration() 当前 unit（通常为 mil 或 mm），确保写回后原单位读回一致。
+   */
+  function buildEdaRulePayload(currentConfig, currentNetRules, plan, opts) {
+    opts = opts || {};
+    var cfg = JSON.parse(JSON.stringify(currentConfig));
+    var nr = JSON.parse(JSON.stringify(Array.isArray(currentNetRules) ? currentNetRules : []));
+    var trackPhys = cfg.Physics && cfg.Physics.Track ? cfg.Physics.Track : {};
+    var tKeys = Object.keys(trackPhys);
+    var tplKey = trackPhys.copperThickness1oz ? 'copperThickness1oz' : tKeys[0];
+    var tpl = tplKey ? trackPhys[tplKey] : null;
+    var trackUnit = (tpl && tpl.unit) || 'mm';
+    function toU(mmVal) {
+      if (trackUnit === 'mm') return round(mmVal, 4);
+      if (trackUnit === 'mil') return round(mmVal / MIL_TO_MM, 4);
+      if (trackUnit === 'inch') return round(mmVal / 25.4, 4);
+      return round(mmVal, 4);
+    }
+    var tplData = (tpl && tpl.form && tpl.form.data) || {};
+    var layerKeys = Object.keys(tplData);
+    if (!layerKeys.length) layerKeys = ['1', '2'];
+    var tplStatus = (tpl && tpl.form && tpl.form.status != null) ? tpl.form.status : 1;
+    var expectedTrackDefaults = {};
+    var trackDefaultByKey = {};
+
+    (plan.tracks || []).forEach(function (t) {
+      var existed = trackPhys[t.key];
+      var data = {};
+      layerKeys.forEach(function (lk) {
+        data[lk] = { minValue: toU(t.minMm), defaultValue: toU(t.defMm), maxValue: toU(t.maxMm) };
+      });
+      trackPhys[t.key] = {
+        editName: t.key, unit: trackUnit,
+        isSetDefault: existed ? !!existed.isSetDefault : false,
+        form: { status: tplStatus, data: data }
+      };
+      expectedTrackDefaults[t.key] = toU(t.defMm);
+      trackDefaultByKey[t.key] = t;
+    });
+
+    // 差分规则
+    if (!cfg.Physics['Differential Pair']) cfg.Physics['Differential Pair'] = {};
+    var diffPhys = cfg.Physics['Differential Pair'];
+    var dKeys = Object.keys(diffPhys);
+    var defDiffKey = dKeys.find(function (k) { return diffPhys[k] && diffPhys[k].isSetDefault; }) || dKeys[0];
+    var dtpl = defDiffKey ? diffPhys[defDiffKey] : null;
+    var dtplForm = (dtpl && dtpl.form) || {};
+    var dLayerKeys = Object.keys((dtplForm.strokeWidthTables && dtplForm.strokeWidthTables.data) || {});
+    if (!dLayerKeys.length) dLayerKeys = layerKeys.slice();
+
+    (plan.diffs || []).forEach(function (d) {
+      var existed = diffPhys[d.key];
+      var swData = {}, spData = {};
+      dLayerKeys.forEach(function (lk) {
+        swData[lk] = { minValue: toU(d.wMinMm), defaultValue: toU(d.wDefMm), maxValue: toU(d.wMaxMm) };
+        spData[lk] = { minValue: toU(d.sMinMm), defaultValue: toU(d.sDefMm), maxValue: null };
+      });
+      var form = JSON.parse(JSON.stringify(dtplForm));
+      delete form.strokeWidthDefault; delete form.strokeWidthMin; delete form.strokeWidthMax;
+      delete form.differentailPairSpacingDefault; delete form.differentailPairSpacingMin;
+      form.strokeWidthTables = { status: 1, data: swData };
+      form.diffPairSpacingTables = { status: 1, data: spData };
+      diffPhys[d.key] = {
+        editName: d.key, unit: dtpl && dtpl.unit ? dtpl.unit : trackUnit,
+        isSetDefault: existed ? !!existed.isSetDefault : false,
+        form: form
+      };
+    });
+
+    var updatedDefaultDiffKey = null;
+    if (opts.updateDefaultDiff && (plan.diffs || []).length && defDiffKey) {
+      var d0 = plan.diffs[0];
+      var defForm = diffPhys[defDiffKey].form;
+      if (defForm.strokeWidthTables && defForm.strokeWidthTables.data) {
+        Object.keys(defForm.strokeWidthTables.data).forEach(function (lk) {
+          defForm.strokeWidthTables.data[lk] = { minValue: toU(d0.wMinMm), defaultValue: toU(d0.wDefMm), maxValue: toU(d0.wMaxMm) };
+        });
+      }
+      if (defForm.diffPairSpacingTables && defForm.diffPairSpacingTables.data) {
+        Object.keys(defForm.diffPairSpacingTables.data).forEach(function (lk) {
+          defForm.diffPairSpacingTables.data[lk] = { minValue: toU(d0.sMinMm), defaultValue: toU(d0.sDefMm), maxValue: null };
+        });
+      }
+      updatedDefaultDiffKey = defDiffKey;
+    }
+
+    // 绑定网络到导线规则：同时处理顶层 net 行与 netClass/equalLengthGroup 的 sub 行
+    var netToTrack = plan.netToTrack || {};
+    var expectedBindings = {};
+    function applyRow(row) {
+      if (row && row.name && netToTrack[row.name]) {
+        row.Track = netToTrack[row.name];
+        expectedBindings[row.name] = row.Track;
+      }
+      if (row && Array.isArray(row.sub)) row.sub.forEach(applyRow);
+    }
+    nr.forEach(applyRow);
+    var missingNets = Object.keys(netToTrack).filter(function (n) { return !expectedBindings[n]; });
+
+    return {
+      config: cfg, netRules: nr,
+      trackUnit: trackUnit, expectedTrackDefaults: expectedTrackDefaults,
+      expectedBindings: expectedBindings, missingNets: missingNets,
+      updatedDefaultDiffKey: updatedDefaultDiffKey
+    };
+  }
+
   /* ---------- 工艺对账 ---------- */
 
   function processChecks(model, analysis, vias, scale, process) {
@@ -859,6 +1107,16 @@
         lines.push('| ' + pl.name + ' | ' + pl.hMm + ' | ' + (pl.singleW.mil ? pl.singleW.mil + ' mil (' + pl.singleW.mm + 'mm)' : '不可解') + ' | ' + (pl.diff.wMil ? pl.diff.wMil + ' / ' + pl.diff.sMil + ' mil' : '不可解') + ' | ' + pl.status + ' |');
       });
       lines.push('');
+      if (data.compare && data.compare.rows) {
+        lines.push('### 2/4/6 层代表方案横向对比（同目标阻抗与工艺档）');
+        lines.push('| 层数 | 代表方案 | 表层 h mm | 单端线宽 | 差分 w/s | 板厚 mm | 可布性 | 结论 |');
+        lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+        data.compare.rows.forEach(function (r) {
+          lines.push('| ' + r.layers + ' | ' + r.name + '（' + r.tag + '） | ' + r.hMm + ' | ' + (r.singleMil ? r.singleMil + ' mil' : '无解') + ' | ' + (r.diffWMil ? r.diffWMil + ' / ' + r.diffSMil + ' mil' : '—') + ' | ' + r.totalMm + ' | ' + r.routeLabel + ' | ' + r.status + ' |');
+        });
+        if (data.compare.recommendation) lines.push('- **决策建议**：' + data.compare.recommendation.summary);
+        lines.push('');
+      }
     }
     if (data.analysis) {
       lines.push('## 3. 走线阻抗与线宽规划');
@@ -893,6 +1151,8 @@
     z0For: z0For, widthForZ0: widthForZ0,
     classifyNet: classifyNet, overrideClassify: overrideClassify,
     analyze: analyze, processChecks: processChecks, pickBoardThickness: pickBoardThickness,
-    planStackups: planStackups, buildMarkdownReport: buildMarkdownReport
+    planStackups: planStackups, compareStackupOptions: compareStackupOptions,
+    planRuleGeneration: planRuleGeneration, buildEdaRulePayload: buildEdaRulePayload,
+    buildMarkdownReport: buildMarkdownReport
   };
 })(typeof window !== 'undefined' ? window : this);

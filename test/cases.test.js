@@ -113,7 +113,7 @@ test('原有 help/version/rules 命令不受新增 plan 子命令影响', () => 
 
   const version = runCli(['version']);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), '1.2.8');
+  assert.equal(version.stdout.trim(), '1.3.1');
 
   const rules = runCli(['rules']);
   assert.equal(rules.status, 0);
