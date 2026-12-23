@@ -396,6 +396,7 @@
     renderProcessSelect();
     renderStackPanel();
     renderTabs();
+    $('globalNotice').innerHTML = noticeHtml();
     renderPlanView();
     renderImpedanceView();
     renderProcessView();
@@ -512,7 +513,7 @@
     '</div>';
 
     var cards = S.plans.slice(0, 6).map(function (pl, i) { return planCardHtml(pl, i); }).join('');
-    $('planWrap').innerHTML = noticeHtml() + head + cards + (curMicro ? '' : '');
+    $('planWrap').innerHTML = head + cards + (curMicro ? '' : '');
     $('planWrap').querySelectorAll('[data-plan-layers]').forEach(function (btn) {
       btn.addEventListener('click', function () { applyStackPlanToCopy(Number(btn.dataset.planLayers)); });
     });
@@ -608,7 +609,7 @@
     var table = '<div class="card"><div class="card-head"><h3>全部走线分组（' + a.groups.length + '）</h3><span class="hint">点击行在右侧查看详情与设置目标</span></div>' +
       '<div class="table-scroll"><table class="data-table"><thead><tr><th>网络</th><th>层</th><th class="num">线宽 mil</th><th class="num">阻抗 Ω</th><th class="num">目标</th><th class="num">建议 mil</th><th>状态</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
 
-    $('impWrap').innerHTML = noticeHtml() + setBar + applyBar + lastApplyHtml +
+    $('impWrap').innerHTML = setBar + applyBar + lastApplyHtml +
       (cards ? '<div class="section-label">按目标核算的网络分组</div>' + cards : '') + table;
 
     var sel = $('targetNetSel');
@@ -839,6 +840,7 @@
       if (!f) return;
       try {
         var obj = JSON.parse(await f.text());
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('根节点必须是包含工艺字段的 JSON 对象');
         var allowed = ['minTraceMm', 'standardTraceMm', 'maxTraceMm', 'minGapMm', 'minDiffGapMm', 'minHoleMm', 'minOuterMm', 'impedanceTolerance', 'minDielectricMm'];
         var ov = {};
         allowed.forEach(function (k) { if (obj[k] != null && isFinite(Number(obj[k]))) ov[k] = Number(obj[k]); });

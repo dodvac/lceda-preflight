@@ -10,7 +10,7 @@ import { CliError } from './cli-client.js';
 import { startWorkbench } from './workbench.js';
 import { loadPlanInput, evaluatePlan, formatPlanHuman } from './plan/run-plan.js';
 
-const VERSION = '1.2.6';
+const VERSION = '1.2.8';
 
 function helpText() {
   return `lceda-preflight ${VERSION} — 嘉立创EDA 叠层与阻抗规划助手（附离线工程体检与副本改版联动）

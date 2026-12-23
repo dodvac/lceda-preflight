@@ -3,7 +3,7 @@
 var FRAME_ID = 'lceda-plan-panel';
 
 async function openPreflightPanel() {
-  var w = 1440, h = 860;
+  var w = 1300, h = 820;
   try {
     var opened = await eda.sys_IFrame.openIFrame('/iframe/index.html', w, h, FRAME_ID, {
       title: '叠层与阻抗规划 · lceda-preflight',
