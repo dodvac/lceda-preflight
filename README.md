@@ -1,12 +1,12 @@
 # 叠层与阻抗规划助手（v1.4.8）
 
-> 嘉立创EDA AI 生态热身赛 · **工具生态赛道** · 话题 `#嘉立创EDA AI生态热身赛`  
+> 参赛话题：#嘉立创EDA AI生态热身赛 · **工具生态赛道**（EDA 插件 / 叠层与阻抗规划助手）  
 > 形态：嘉立创EDA 专业版扩展（`.eext` 浮窗面板，适配 V4.1.128 **全在线 / 半离线 / 离线**桌面 APP）+ 共用同一计算核心的零依赖 Node.js CLI（`plan`）。  
 > **不接大模型 100% 完整可用、零联网；接大模型只是可选的「自然语言下指令」增强。**
 
 ![叠层与阻抗规划助手封面](docs/demo-cover.png)
 
-- 演示视频：[`docs/demo.mp4`](docs/demo.mp4)（**4 分 43.7 秒**，1280×800，**录制版本 v1.4.6**；v1.4.8 新增的「板子体检」页签未包含在该视频中，请看 [1.3 节](#13-新加的板子体检只查嘉立创-drc-不查的那一件事) 与截图 `17`/`18`）
+- 演示视频：[`docs/demo.mp4`](docs/demo.mp4)（**4 分 43.7 秒**，1280×800，**录制版本 v1.4.6**；已压至 7.8MB，可直接在 GitHub 网页在线播放：[点这里在线观看](https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4)。v1.4.8 新增的「板子体检」页签未包含在该视频中，请看 [1.3 节](#13-新加的板子体检只查嘉立创-drc-不查的那一件事) 与截图 `17`/`18`）
 - 一键安装包：[`release/lceda-preflight-1.4.8.eext`](release/lceda-preflight-1.4.8.eext)（`dist/` 下同步一份）
 - 逐项目标验收与真机核验表：[`ACCEPTANCE.md`](ACCEPTANCE.md)
 
@@ -181,27 +181,33 @@
 
 ### 7.1 跑自动化测试（Node.js 22+，零第三方依赖）
 
+评委复现只需 clone 公开仓库后直接运行（无需 `npm install`，无任何第三方 npm 依赖）：
+
 ```powershell
-cd D:\lceda-preflight
-node --test                    # 44 项单元测试（含真实 6 套嘉立创规则表解析、电源排除、目标板厚、差分间距下限等）
-node cases/run-cases.mjs        # 3/3 可运行测试案例（17 + 16 + 19 项断言全部符合预期）
+git clone https://github.com/dodvac/lceda-preflight.git
+cd lceda-preflight
+node --test                    # 预期：51 项单元测试全部通过（pass 51, fail 0）
+node cases/run-cases.mjs       # 预期：3/3 个案例与预期匹配，退出码 0（17 + 16 + 19 项断言全部符合预期）
 ```
 
 ### 7.2 CLI `plan`（与插件面板共用同一个 `extension/iframe/core.js`）
 
-CLI 与插件用的是**同一个** `planStackups` / `solveSingle` / `solveDiffOptions` 计算核心，保证面板里算出的线宽和命令行算出来的完全一致：
+CLI 与插件用的是**同一个** `planStackups` / `solveSingle` / `solveDiffOptions` 计算核心，保证面板里算出的线宽和命令行算出来的完全一致。下面 3 个测试案例的预期结果均已实机核对：
 
 ```powershell
-# 案例 1：4 层板 USB 差分与 50MHz 时钟控阻抗（预期 OK，退出码 0）
+# 案例 1：4 层板 USB 差分与 50MHz 时钟控阻抗
+# 预期结果：整体结论 OK，退出码 0（50MHz 时钟 50Ω、USB 90Ω 差分均达标，板厚 1.54mm）
 node bin/lceda-preflight.js plan cases/case-1-4layer-usb
 
-# 案例 2：2 层 1.6mm 板直接跑 10mil USB 差分（预期 FAIL：差分阻抗超标、2 层布不下推荐改 4 层；加 --strict 退出码 1）
+# 案例 2：2 层 1.6mm 板直接跑 USB 差分（典型误规划）
+# 预期结果：整体结论 FAIL，本命令因加 --strict 退出码 1（USB_DP/USB_DM 差分阻抗 130.1Ω 远超 90Ω 目标，2 层布不下建议改 4 层）
 node bin/lceda-preflight.js plan cases/case-2-2layer-mismatch --strict
 
-# 案例 3：更换更严板厂工艺下限叠加孤立无参考铜层（预期 FAIL：P04/P08/P09 不通过）
+# 案例 3：更换更严板厂工艺下限（1.5mm）叠加孤立无参考铜层
+# 预期结果：整体结论 FAIL，不加 --strict 默认退出码 0（P04 最小线宽、P08 阻抗参考平面、P09 建议线宽工艺可实现性三项均 FAIL）
 node bin/lceda-preflight.js plan cases/case-3-process-change
 
-# 导出 JSON 报告
+# 导出 JSON 报告（退出码 0）
 node bin/lceda-preflight.js plan cases/case-1-4layer-usb --json > report.json
 ```
 
