@@ -74,25 +74,96 @@
     return out;
   }
 
-  function pickFormRange(groupObj, itemName) {
-    var g = groupObj && groupObj[itemName];
+  function unitScaleToMm(unit, sampleVal) {
+    var u = String(unit || '').toLowerCase().trim();
+    if (u === 'mm') return 1;
+    if (u === 'mil') return MIL_TO_MM;
+    if (u === 'inch' || u === 'in') return 25.4;
+    var v = Math.abs(num(sampleVal, 0));
+    if (v > 1.5 && v < 1000) return MIL_TO_MM;
+    return 1;
+  }
+
+  function pickFormRange(groupObj, itemNames, allowFallback) {
+    var names = Array.isArray(itemNames) ? itemNames : [itemNames];
+    var g = null;
+    for (var ni = 0; ni < names.length; ni++) {
+      if (groupObj && groupObj[names[ni]] && groupObj[names[ni]].form) { g = groupObj[names[ni]]; break; }
+    }
+    if (!g && groupObj && allowFallback !== false) {
+      var ks = Object.keys(groupObj);
+      for (var ki = 0; ki < ks.length; ki++) {
+        if (groupObj[ks[ki]] && groupObj[ks[ki]].form) { g = groupObj[ks[ki]]; break; }
+      }
+    }
     if (!g || !g.form) return null;
     var f = g.form;
-    var ent = deepEntries(f, '', []);
-    function first(keys) {
-      for (var i = 0; i < ent.length; i++) if (keys.indexOf(ent[i].key) >= 0 && typeof ent[i].value === 'number') return ent[i].value;
-      return null;
+    var u = g.unit || f.unit || null;
+    var min = null, def = null, max = null;
+    var fm = f.minValue != null ? f.minValue : (f.strokeWidthMin != null ? f.strokeWidthMin : (f.viaInnerdiameterMin != null ? f.viaInnerdiameterMin : f.strokeSpacingMin));
+    var fd = f.defaultValue != null ? f.defaultValue : (f.strokeWidthDefault != null ? f.strokeWidthDefault : (f.viaInnerdiameterDefault != null ? f.viaInnerdiameterDefault : f.strokeSpacingDefault));
+    var fx = f.maxValue != null ? f.maxValue : (f.strokeWidthMax != null ? f.strokeWidthMax : (f.viaInnerdiameterMax != null ? f.viaInnerdiameterMax : f.strokeSpacingMax));
+    if (typeof fm === 'number') min = fm;
+    if (typeof fd === 'number') def = fd;
+    if (typeof fx === 'number') max = fx;
+    if (min == null && f.data && typeof f.data === 'object') {
+      var dks = Object.keys(f.data).sort(function (a, b) { return Number(a) - Number(b); });
+      for (var di = 0; di < dks.length; di++) {
+        var row = f.data[dks[di]];
+        if (row && typeof row.minValue === 'number') {
+          min = row.minValue;
+          def = typeof row.defaultValue === 'number' ? row.defaultValue : null;
+          max = typeof row.maxValue === 'number' ? row.maxValue : null;
+          break;
+        }
+      }
     }
+    if (min == null) {
+      var ent = deepEntries(f, '', []);
+      for (var ei = 0; ei < ent.length; ei++) {
+        var k = ent[ei].key, v = ent[ei].value;
+        if (typeof v !== 'number') continue;
+        if (min == null && (k === 'minValue' || k === 'strokeWidthMin' || k === 'viaInnerdiameterMin')) min = v;
+        if (def == null && (k === 'defaultValue' || k === 'strokeWidthDefault' || k === 'viaInnerdiameterDefault')) def = v;
+        if (max == null && (k === 'maxValue' || k === 'strokeWidthMax' || k === 'viaInnerdiameterMax')) max = v;
+      }
+    }
+    var sc = unitScaleToMm(u, min != null ? min : def);
     return {
-      min: first(['minValue', 'strokeWidthMin', 'viaInnerdiameterMin']),
-      def: first(['defaultValue', 'strokeWidthDefault', 'viaInnerdiameterDefault']),
-      max: first(['maxValue', 'strokeWidthMax', 'viaInnerdiameterMax'])
+      min: min != null ? min * sc : null,
+      def: def != null ? def * sc : null,
+      max: max != null ? max * sc : null
     };
   }
 
+  function pickSafeSpacingGap(safeSp, preferRe) {
+    if (!safeSp || typeof safeSp !== 'object') return null;
+    var keys = Object.keys(safeSp);
+    var pickKey = null;
+    for (var i = 0; i < keys.length; i++) { if (preferRe.test(keys[i])) { pickKey = keys[i]; break; } }
+    if (!pickKey && keys.length) pickKey = keys[0];
+    if (!pickKey) return null;
+    var g = safeSp[pickKey] || {};
+    var rowIdx = 0;
+    if (Array.isArray(g.row) && g.row.indexOf('Track') >= 0) rowIdx = g.row.indexOf('Track');
+    var raw = null;
+    if (Array.isArray(g.table) && g.table[rowIdx]) raw = Number(g.table[rowIdx][0]);
+    if (!(raw > 0) && g.tables && typeof g.tables === 'object') {
+      var tks = Object.keys(g.tables).sort(function (a, b) { return Number(a) - Number(b); });
+      for (var ti = 0; ti < tks.length; ti++) {
+        var t = g.tables[tks[ti]];
+        if (t && Array.isArray(t.content) && t.content[rowIdx] && Number(t.content[rowIdx][0]) > 0) { raw = Number(t.content[rowIdx][0]); break; }
+      }
+    }
+    if (!(raw > 0)) return null;
+    return round(raw * unitScaleToMm(g.unit, raw), 4);
+  }
+
   /**
-   * 把 EDA 内置规则配置（pcb_Drc.getRuleConfiguration）解析成工艺参数。
-   * 不同层数板型的 form 结构有差异（有的用 data["1"].minValue，有的用 strokeWidthMin），统一兼容。
+   * 把 EDA 内置规则配置（pcb_Drc.getAllRuleConfigurations）解析成工艺参数（统一换算为 mm）。
+   * 兼容三种实测结构：① JLC 扁平 mm（copperThickness1oz 或 trackWidth 键，strokeWidthMin / differentailPairSpacingMin）
+   * ② 工程自定义配置 form.data["1"].minValue + unit='mil'（含过孔外径/间距 mil 单位换算）
+   * ③ Safe Spacing 下三角矩阵（g.table 或 g.tables[*].content），同时记录各铜厚档的最小间距。
    */
   function parseJlcRuleConfig(ruleConf, overrides) {
     if (!ruleConf || !ruleConf.config) return mergeProcess(DEFAULT_PROCESS, overrides || {});
@@ -100,43 +171,65 @@
     var phys = c.Physics || {};
     var spacing = c.Spacing || {};
 
-    var t1 = pickFormRange(phys.Track || {}, 'copperThickness1oz') || {};
-    var t2 = pickFormRange(phys.Track || {}, 'copperThickness2oz') || {};
-    var t05 = pickFormRange(phys.Track || {}, 'copperThickness0.5oz') || {};
+    var t1 = pickFormRange(phys.Track || {}, ['copperThickness1oz', 'trackWidth'], true) || {};
+    var t2 = pickFormRange(phys.Track || {}, ['copperThickness2oz'], false) || {};
+    var t05 = pickFormRange(phys.Track || {}, ['copperThickness0.5oz'], false) || {};
 
     var dp = (phys['Differential Pair'] || {}).differentialPair;
+    if (!dp && phys['Differential Pair']) { var dpks = Object.keys(phys['Differential Pair']); if (dpks.length) dp = phys['Differential Pair'][dpks[0]]; }
     var dpWidth = null, dpGap = null;
     if (dp && dp.form) {
-      var e = deepEntries(dp.form, '', []);
-      e.forEach(function (it) {
-        if (it.path.indexOf('strokeWidthTables') === 0) {
-          if (it.key === 'minValue' && dpWidth == null) dpWidth = it.value;
-        }
-        if (it.path.indexOf('diffPairSpacingTables') === 0) {
-          if (it.key === 'minValue' && dpGap == null) dpGap = it.value;
-          if (it.key === 'defaultValue' && dpGap == null) dpGap = it.value;
-        }
-      });
+      var df = dp.form;
+      var du = dp.unit || df.unit || df.toleranceUnit || null;
+      if (df.strokeWidthTables) {
+        var rsw = pickFormRange({ k: { unit: du, form: df.strokeWidthTables } }, ['k'], false);
+        if (rsw) dpWidth = rsw.min != null ? rsw.min : rsw.def;
+      } else if (typeof df.strokeWidthMin === 'number') {
+        dpWidth = df.strokeWidthMin * unitScaleToMm(du, df.strokeWidthMin);
+      }
+      if (df.diffPairSpacingTables) {
+        var rsp = pickFormRange({ k: { unit: du, form: df.diffPairSpacingTables } }, ['k'], false);
+        if (rsp) dpGap = rsp.min != null ? rsp.min : rsp.def;
+      } else {
+        var spMin = df.differentailPairSpacingMin != null ? df.differentailPairSpacingMin : (df.differentialPairSpacingMin != null ? df.differentialPairSpacingMin : (df.differentailPairSpacingDefault != null ? df.differentailPairSpacingDefault : null));
+        if (typeof spMin === 'number') dpGap = spMin * unitScaleToMm(du, spMin);
+      }
     }
 
-    var vs = pickFormRange(phys['Via Size'] || {}, 'viaSize') || {};
-    // 过孔外径单独取
+    var vsItem = (phys['Via Size'] || {}).viaSize || (phys['Via Size'] ? phys['Via Size'][Object.keys(phys['Via Size'])[0]] : null);
+    var vs = pickFormRange(phys['Via Size'] || {}, ['viaSize'], true) || {};
     var outerMin = null, outerDef = null, innerMin = null, innerDef = null;
-    if (phys['Via Size'] && phys['Via Size'].viaSize && phys['Via Size'].viaSize.form) {
-      var vf = phys['Via Size'].viaSize.form;
-      outerMin = vf.viaOuterdiameterMin != null ? vf.viaOuterdiameterMin : null;
-      outerDef = vf.viaOuterdiameterDefault != null ? vf.viaOuterdiameterDefault : null;
-      innerMin = vf.viaInnerdiameterMin != null ? vf.viaInnerdiameterMin : null;
-      innerDef = vf.viaInnerdiameterDefault != null ? vf.viaInnerdiameterDefault : null;
+    if (vsItem && vsItem.form) {
+      var vf = vsItem.form, vu = vsItem.unit || vf.unit || null;
+      if (typeof vf.viaOuterdiameterMin === 'number') outerMin = vf.viaOuterdiameterMin * unitScaleToMm(vu, vf.viaOuterdiameterMin);
+      if (typeof vf.viaOuterdiameterDefault === 'number') outerDef = vf.viaOuterdiameterDefault * unitScaleToMm(vu, vf.viaOuterdiameterDefault);
+      if (typeof vf.viaInnerdiameterMin === 'number') innerMin = vf.viaInnerdiameterMin * unitScaleToMm(vu, vf.viaInnerdiameterMin);
+      if (typeof vf.viaInnerdiameterDefault === 'number') innerDef = vf.viaInnerdiameterDefault * unitScaleToMm(vu, vf.viaInnerdiameterDefault);
     }
     if (innerMin == null) innerMin = vs.min;
     if (innerDef == null) innerDef = vs.def;
 
-    // 安全间距（1oz 铜档的 Track 间距最小值）
-    var gapMin = null;
-    var spEnt = deepEntries(spacing, '', []);
-    for (var i = 0; i < spEnt.length; i++) {
-      if (/copperThickness1oz/.test(spEnt[i].path) && /track|Trace|Track/i.test(spEnt[i].path) && typeof spEnt[i].value === 'number') { gapMin = spEnt[i].value; break; }
+    // 安全间距：优先读 Safe Spacing 矩阵（Track-Track），回退兼容旧式 Spacing.Track
+    var safeSp = spacing['Safe Spacing'] || null;
+    var gapMin = pickSafeSpacingGap(safeSp, /copperThickness1oz|^1oz|safeClearance/i);
+    var gap2 = pickSafeSpacingGap(safeSp, /copperThickness2oz|^2oz/i);
+    var gap05 = pickSafeSpacingGap(safeSp, /0\.5oz/i);
+    if (gapMin == null) {
+      var spTrackRange = pickFormRange(spacing.Track || {}, ['copperThickness1oz', 'trackWidth'], false);
+      if (spTrackRange && spTrackRange.min != null) gapMin = round(spTrackRange.min, 4);
+    }
+    if (gapMin == null) {
+      var spEnt = deepEntries(spacing, '', []);
+      for (var i = 0; i < spEnt.length; i++) {
+        if (/copperThickness1oz/.test(spEnt[i].path) && /track/i.test(spEnt[i].path) && typeof spEnt[i].value === 'number') { gapMin = spEnt[i].value * unitScaleToMm(null, spEnt[i].value); break; }
+      }
+    }
+
+    function profOf(tr, g) {
+      if (!tr || tr.min == null) return null;
+      var o = { minMm: round(tr.min, 4), defMm: tr.def != null ? round(tr.def, 4) : round(tr.min, 4), maxMm: tr.max != null ? round(tr.max, 4) : round(tr.min, 4) };
+      if (g != null) o.minGapMm = round(g, 4);
+      return o;
     }
 
     var base = {
@@ -153,9 +246,9 @@
       minOuterMm: outerMin != null ? round(outerMin, 4) : DEFAULT_PROCESS.minOuterMm,
       defaultOuterMm: outerDef != null ? round(outerDef, 4) : DEFAULT_PROCESS.defaultOuterMm,
       copperProfiles: {
-        '1oz': t1.min != null ? { minMm: round(t1.min, 4), defMm: round(t1.def, 4), maxMm: round(t1.max, 4) } : null,
-        '2oz': t2.min != null ? { minMm: round(t2.min, 4), defMm: round(t2.def, 4), maxMm: round(t2.max, 4) } : null,
-        '0.5oz': t05.min != null ? { minMm: round(t05.min, 4), defMm: round(t05.def, 4), maxMm: round(t05.max, 4) } : null
+        '1oz': profOf(t1, gapMin),
+        '2oz': profOf(t2, gap2 != null ? gap2 : undefined),
+        '0.5oz': profOf(t05, gap05 != null ? gap05 : undefined)
       },
       minDiffTraceMm: dpWidth != null ? round(dpWidth, 4) : null
     };
@@ -180,6 +273,7 @@
       p.minTraceMm = cp.minMm;
       if (cp.defMm != null) p.standardTraceMm = cp.defMm;
       if (cp.maxMm != null) p.maxTraceMm = cp.maxMm;
+      if (cp.minGapMm != null) p.minGapMm = cp.minGapMm;
       p.activeCopperOz = oz;
     } else {
       p.activeCopperOz = oz;
@@ -449,8 +543,9 @@
         if (z(mid) > targetDiffZ0) lo = mid; else hi = mid;
       }
       var w = (lo + hi) / 2;
-      var feasible = w >= p.minTraceMm && s >= (p.minGapMm || 0) && w <= (p.maxTraceMm || 10);
-      var standardOk = w >= p.standardTraceMm && s >= (p.minGapMm || 0) * 1.2;
+      var minS = Math.max(p.minGapMm || 0, p.minDiffGapMm || 0);
+      var feasible = w >= p.minTraceMm && s >= minS - 1e-6 && w <= (p.maxTraceMm || 10);
+      var standardOk = w >= p.standardTraceMm && s >= minS - 1e-6;
       var score = (feasible ? 0 : 1000) + (standardOk ? 0 : 50) + w * 10 + s * 2;
       out.push({
         wMm: round(w, 4), wMil: round(w / MIL_TO_MM, 1),
@@ -510,6 +605,8 @@
     var raw = String(name == null ? '' : name).trim();
     var n = raw.toUpperCase().replace(/\s+/g, '');
     if (!n) return null;
+    // 电源/地网络优先排除：避免 USB+5V、VDD_3V3、12V 等被 USB+/RF 等关键字误判为高速信号
+    if (/[+-]?\d+(\.\d+)?V$/.test(n) || /^(VCC|VDD|VSS|GND|PGND|AGND|DGND|3V3|1V8|1V2|5V|12V|24V|VBUS|VREF|AVCC|DVCC)([_-].*)?$/.test(n)) return null;
     for (var i = 0; i < SIGNAL_RULES.length; i++) {
       var rule = SIGNAL_RULES[i];
       if (!rule.re.test(n)) continue;
@@ -667,28 +764,50 @@
     var copperOz = num(params && params.copperOz, 1);
     var procForCu = applyCopperProfile(p, copperOz);
     var copperMm = round(copperOz * 0.035, 4);
+    var targetBoardMm = Math.min(3.0, Math.max(0.5, num(params && params.boardMm, 1.6)));
+    var isDefaultBoard = Math.abs(targetBoardMm - 1.6) < 0.01;
     var templates = STACK_TEMPLATES[layers] || [];
     var extraThicknesses = layers > 2 ? [0.12, 0.18, 0.25] : [0.8, 1.2];
-    var candidates = templates.map(function (t) { return { name: t.name, boardMm: t.boardMm, diel: t.dielectrics, copperMm: t.copperMm || copperMm }; });
+    var candidates = templates.map(function (t) {
+      var cuMm = t.copperMm || copperMm;
+      if (isDefaultBoard) return { name: t.name, boardMm: t.boardMm, diel: t.dielectrics, copperMm: cuMm };
+      // 非默认目标板厚：保持表层 PP/介质厚度不变，调整中间芯板厚度使总板厚接近目标板厚
+      var diel = t.dielectrics.map(function (d) { return { mm: d.mm, er: d.er, material: d.material }; });
+      var curDielSum = diel.reduce(function (s, d) { return s + d.mm; }, 0);
+      var wantDielSum = targetBoardMm - cuMm * (diel.length + 1);
+      if (diel.length === 1) {
+        diel[0].mm = Math.max(0.1, round(wantDielSum, 3));
+      } else {
+        var coreIdx = [];
+        for (var ci = 1; ci < diel.length - 1; ci++) coreIdx.push(ci);
+        var addEach = coreIdx.length ? (wantDielSum - curDielSum) / coreIdx.length : 0;
+        coreIdx.forEach(function (idx) { diel[idx].mm = Math.max(0.08, round(diel[idx].mm + addEach, 3)); });
+      }
+      return { name: t.name + '（调至 ' + targetBoardMm + 'mm 板厚）', boardMm: targetBoardMm, diel: diel, copperMm: cuMm };
+    });
 
     // 额外合成一些不同介质厚度的候选，保证不同目标下都有解
     if (layers === 2) {
-      [1.2, 1.0].forEach(function (b) {
-        if (!candidates.some(function (c) { return Math.abs(c.boardMm - b) < 0.01; })) {
-          candidates.push({ name: '2 层 ' + b + 'mm', boardMm: b, copperMm: copperMm, diel: [{ mm: round(b - 0.09, 3), er: num(params && params.er, 4.5), material: 'FR4 芯板' }] });
+      var bList = isDefaultBoard ? [1.2, 1.0] : [targetBoardMm];
+      bList.forEach(function (b) {
+        if (!candidates.some(function (c) { return Math.abs(c.boardMm - b) < 0.01 && isDefaultBoard; })) {
+          if (!isDefaultBoard && candidates.some(function (c) { return Math.abs(c.boardMm - b) < 0.01 && c.diel[0].mm === round(b - 2 * copperMm, 3); })) return;
+          candidates.push({ name: '2 层 ' + b + 'mm（芯板调厚）', boardMm: b, copperMm: copperMm, diel: [{ mm: round(b - 2 * copperMm, 3), er: num(params && params.er, 4.5), material: 'FR4 芯板' }] });
         }
       });
     } else {
       var innerN = layers - 1;
       extraThicknesses.forEach(function (h) {
-        var rest = round((1.6 - 6 * copperMm - 2 * h) / Math.max(1, innerN - 1), 3);
+        var rest = isDefaultBoard
+          ? round((1.6 - 6 * copperMm - 2 * h) / Math.max(1, innerN - 1), 3)
+          : round((targetBoardMm - (innerN + 1) * copperMm - 2 * h) / Math.max(1, innerN - 1), 3);
         if (rest < 0.1) rest = 0.1;
         var diels = [];
         for (var i = 0; i < innerN; i++) {
           var isOuterGap = i === 0 || i === innerN - 1;
           diels.push({ mm: isOuterGap ? h : rest, er: isOuterGap ? 4.2 : num(params && params.er, 4.5), material: isOuterGap ? 'PP' : 'FR4 芯板' });
         }
-        candidates.push({ name: layers + ' 层（表层介质 ' + h + 'mm）', boardMm: 1.6, copperMm: copperMm, diel: diels });
+        candidates.push({ name: isDefaultBoard ? (layers + ' 层（表层介质 ' + h + 'mm）') : (layers + ' 层 ' + targetBoardMm + 'mm（表层介质 ' + h + 'mm）'), boardMm: isDefaultBoard ? 1.6 : targetBoardMm, copperMm: copperMm, diel: diels });
       });
     }
 

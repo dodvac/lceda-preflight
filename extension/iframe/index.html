@@ -59,6 +59,7 @@
           <label>常规线宽 mm <input id="ovStdTrace" type="number" step="0.01" min="0.05"></label>
           <label>阻抗公差 % <input id="ovTol" type="number" step="1" min="1" max="50"></label>
           <button class="btn small primary" id="btnApplyProc">应用工艺参数</button>
+          <button class="btn small" id="btnResetProc" title="清除所有自定义微调与导入的覆盖参数，恢复当前工艺来源默认值">恢复默认</button>
         </div>
       </div>
     </aside>
@@ -75,6 +76,7 @@
         <div class="stage-meta" id="stageMeta"></div>
       </div>
       <div class="global-notice" id="globalNotice"></div>
+      <div class="top-extra" id="topExtraBar"></div>
       <div class="stage-body">
         <div class="view on" id="view-plan"><div class="scroll-wrap" id="planWrap"></div></div>
         <div class="view" id="view-impedance"><div class="scroll-wrap" id="impWrap"></div></div>
@@ -98,7 +100,7 @@
 
   <footer class="footbar">
     <span id="footStatus">就绪</span>
-    <span class="foot-tip">写线宽与改层数只在自动创建的「规划副本」上执行，原 PCB 不会被修改</span>
+    <span class="foot-tip">走线改宽与改层数只在「规划副本」上进行；写规则不改走线、自动备份可一键还原；本工具绝不替你 Ctrl+S 保存在线工程</span>
   </footer>
 </div>
 
