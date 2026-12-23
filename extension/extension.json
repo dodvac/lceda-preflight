@@ -1,9 +1,9 @@
 {
   "name": "lceda-preflight",
   "uuid": "6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c",
-  "displayName": "投板前体检",
-  "description": "在嘉立创EDA 内直接对当前工程做投板前体检：规则证据、电气核算、点击定位并高亮到原理图/PCB。",
-  "version": "1.0.6",
+  "displayName": "叠层与阻抗规划",
+  "description": "读取当前 PCB 的真实叠层、走线与过孔，按嘉立创板厂工艺能力反算阻抗、给出建议线宽并逐项对账，可一键定位到具体图元。",
+  "version": "1.1.4",
   "publisher": "dodvac",
   "engines": {
     "eda": "^4.1.0"
@@ -13,8 +13,8 @@
     "type": "github",
     "url": "https://github.com/dodvac/lceda-preflight"
   },
-  "categories": ["Schematic", "PCB", "Project", "Other"],
-  "keywords": ["preflight", "check", "bom", "led", "电气核算"],
+  "categories": ["PCB", "Project", "Other"],
+  "keywords": ["stackup", "impedance", "叠层", "阻抗", "线宽", "工艺"],
   "images": {},
   "activationEvents": {},
   "entry": "./dist/index",
@@ -22,39 +22,39 @@
   "headerMenus": {
     "home": [
       {
-        "id": "lceda-preflight",
-        "title": "投板前体检",
+        "id": "lceda-plan",
+        "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开体检面板", "registerFn": "openPreflightPanel" }
+          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" }
         ]
       }
     ],
     "blank": [
       {
-        "id": "lceda-preflight",
-        "title": "投板前体检",
+        "id": "lceda-plan",
+        "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开体检面板", "registerFn": "openPreflightPanel" }
+          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" }
         ]
       }
     ],
     "sch": [
       {
-        "id": "lceda-preflight",
-        "title": "投板前体检",
+        "id": "lceda-plan",
+        "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开体检面板", "registerFn": "openPreflightPanel" },
-          { "id": "close-panel", "title": "关闭体检面板", "registerFn": "closePreflightPanel" }
+          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" },
+          { "id": "close-panel", "title": "关闭规划面板", "registerFn": "closePreflightPanel" }
         ]
       }
     ],
     "pcb": [
       {
-        "id": "lceda-preflight",
-        "title": "投板前体检",
+        "id": "lceda-plan",
+        "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开体检面板", "registerFn": "openPreflightPanel" },
-          { "id": "close-panel", "title": "关闭体检面板", "registerFn": "closePreflightPanel" }
+          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" },
+          { "id": "close-panel", "title": "关闭规划面板", "registerFn": "closePreflightPanel" }
         ]
       }
     ]

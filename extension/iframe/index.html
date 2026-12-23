@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>投板前体检 · lceda-preflight</title>
+<title>叠层与阻抗规划 · lceda-preflight</title>
 <link rel="stylesheet" href="/iframe/style.css">
 </head>
 <body>
@@ -12,67 +12,47 @@
     <div class="brand">
       <div class="mark">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="#67e8f9" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M8 12.4l2.6 2.6L16.4 9" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 6h18M3 12h18M3 18h18" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M7 3.5v5M12 9v6M16.5 15.5v5" stroke="#5eead4" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
       </div>
       <div class="brand-text">
-        <strong>投板前体检</strong>
-        <span id="projectName">正在读取当前工程…</span>
+        <strong>叠层与阻抗规划</strong>
+        <span id="projectName">正在读取当前 PCB…</span>
       </div>
     </div>
     <div class="top-actions">
-      <span class="status-pill" id="statusPill"><i></i><span>分析中</span></span>
-      <button class="btn" id="btnRecheck">重新体检</button>
+      <span class="status-pill" id="planPill"><i></i><span>分析中</span></span>
+      <button class="btn" id="btnReplan">重新规划</button>
       <button class="btn" id="btnClose">关闭</button>
     </div>
   </header>
 
   <main class="workspace">
-    <aside class="panel rules-panel">
+    <aside class="panel stack-panel">
       <div class="panel-head">
         <div>
-          <h2>体检规则</h2>
-          <span class="panel-sub" id="ruleSub">—</span>
+          <h2>叠层结构</h2>
+          <span class="panel-sub" id="stackSub">—</span>
         </div>
       </div>
-      <div class="filters" id="filters">
-        <button class="chip on" data-filter="all">全部</button>
-        <button class="chip" data-filter="FAIL">失败</button>
-        <button class="chip" data-filter="WARN">警告</button>
-        <button class="chip" data-filter="PASS">通过</button>
-      </div>
-      <div class="rule-list" id="ruleList"></div>
+      <div class="stack-meta" id="stackMeta"></div>
+      <div class="stack-list" id="stackList"></div>
     </aside>
 
     <section class="panel stage-panel">
       <div class="stage-head">
         <div class="tabs" id="tabs">
-          <button class="tab on" data-view="schematic">原理图</button>
-          <button class="tab" data-view="pcb">PCB</button>
-          <button class="tab" data-view="electrical">电气核算 <span class="tab-badge" id="elecBadge" hidden></span></button>
+          <button class="tab on" data-view="stackup">叠层剖面</button>
+          <button class="tab" data-view="impedance">阻抗规划 <span class="tab-badge" id="impBadge" hidden></span></button>
+          <button class="tab" data-view="process">工艺对账 <span class="tab-badge" id="procBadge" hidden></span></button>
         </div>
         <div class="stage-meta" id="stageMeta"></div>
       </div>
       <div class="stage-body">
-        <div class="view on" id="view-schematic">
-          <div class="svg-tools">
-            <button class="mini-btn" id="zoomOut">−</button>
-            <span class="zoom-val" id="zoomVal">100%</span>
-            <button class="mini-btn" id="zoomIn">+</button>
-            <button class="mini-btn" id="zoomFit">适应宽度</button>
-            <span class="svg-hint">当前图页（嘉立创EDA 导出 SVG）</span>
-          </div>
-          <div class="svg-scroll" id="svgScroll">
-            <img id="schSvg" alt="原理图预览">
-          </div>
-        </div>
-        <div class="view" id="view-pcb">
-          <div class="pcb-wrap" id="pcbWrap"></div>
-        </div>
-        <div class="view" id="view-electrical">
-          <div class="elec-wrap" id="elecWrap"></div>
-        </div>
+        <div class="view on" id="view-stackup"><div class="scroll-wrap" id="stackWrap"></div></div>
+        <div class="view" id="view-impedance"><div class="scroll-wrap" id="impWrap"></div></div>
+        <div class="view" id="view-process"><div class="scroll-wrap" id="procWrap"></div></div>
       </div>
       <div class="stage-foot" id="stageFoot"></div>
     </section>
@@ -81,7 +61,7 @@
       <div class="panel-head">
         <div>
           <h2>检查器</h2>
-          <span class="panel-sub" id="inspectorSub">选择器件或规则证据</span>
+          <span class="panel-sub" id="inspectorSub">叠层与工程概况</span>
         </div>
       </div>
       <div class="inspector-scroll" id="inspector"></div>
@@ -90,18 +70,19 @@
 
   <footer class="footbar">
     <span id="footStatus">就绪</span>
-    <span class="foot-tip">点击规则证据或「定位」会在嘉立创EDA 中选中并定位，随后自动收起面板</span>
+    <span class="foot-tip">点击阻抗卡片或工艺项的「PCB 中定位」会在嘉立创EDA 中缩放到该图元，随后自动收起面板</span>
   </footer>
 </div>
 <div class="loading-mask" id="loadingMask">
   <div class="loading-card">
     <span class="spinner"></span>
     <div>
-      <strong id="loadingTitle">正在读取当前工程…</strong>
-      <span id="loadingSub">解析原理图网表、图纸预览与 PCB 器件</span>
+      <strong id="loadingTitle">正在读取当前 PCB…</strong>
+      <span id="loadingSub">叠层结构、走线线宽、过孔尺寸</span>
     </div>
   </div>
 </div>
+<script src="/iframe/core.js"></script>
 <script src="/iframe/app.js"></script>
 </body>
 </html>
