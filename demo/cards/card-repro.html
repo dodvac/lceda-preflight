@@ -25,10 +25,10 @@
     <h3>方式 A：EDA 真机复现（约 3 分钟）</h3>
     <ol>
       <li>嘉立创EDA 专业版（4.1.x，实测 4.1.128）打开任意 PCB</li>
-      <li><b>高级 → 扩展管理器</b> → 导入 <code>release/lceda-preflight-1.2.8.eext</code></li>
-      <li><b>高级 → 叠层与阻抗规划 → 打开叠层与阻抗规划</b></li>
-      <li>线宽规划：给网络设目标（如 BO1=50Ω）→ 点「在副本应用建议线宽并复验」</li>
-      <li>工艺对账：点「收紧到 15mil」看 P04 变不通过，再恢复默认</li>
+      <li><b>高级 → 扩展管理器</b> → 导入 <code>release/lceda-preflight-1.4.6.eext</code></li>
+      <li><b>高级 → 叠层与阻抗规划 → 打开叠层与阻抗规划</b>（首屏有三步引导与「当前建议下一步」）</li>
+      <li>板层规划看 2/4/6 对比；线宽规划给网络（如 OSCL2）设 50Ω → 在副本复验或一键写规则</li>
+      <li>工艺对账：点「收紧到 15mil」看 P04 变不通过，再点恢复默认</li>
     </ol>
   </div>
   <div class="col">
@@ -37,7 +37,7 @@
 git clone https://github.com/dodvac/lceda-preflight.git
 cd lceda-preflight
 
-# 31 项单元测试
+# 44 项单元测试
 node --test
 
 # 3 个可运行案例 + 预期自动核对
@@ -46,7 +46,7 @@ node cases/run-cases.mjs
 # 单跑案例并导出 Markdown 规划报告
 node bin/lceda-preflight.js plan \
   cases/case-2-2layer-mismatch --markdown</pre>
-    <div style="font-size:21px;color:#99f6e4">预期：31/31 通过；3/3 案例符合预期（案例 1 OK，案例 2/3 FAIL 且支持 --strict 退出码 1，非法输入退出码 2）</div>
+    <div style="font-size:21px;color:#99f6e4">预期：44/44 通过；3/3 案例符合预期（案例 1 OK，案例 2/3 FAIL 且支持 --strict 退出码 1，非法输入退出码 2）</div>
   </div>
 </div>
 <div class="repo">

@@ -18,6 +18,7 @@ fs.writeFileSync(badJsonPath, '{ "targetSingleZ0": 50, invalid json ', 'utf8');
 
 const edge = spawn(edgeExe, [
   '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+  '--user-data-dir=' + (OUT_DIR + '/edge-profile-cli').replace(/\\/g, '/'),
   '--remote-debugging-port=9333', '--window-size=1280,800', 'about:blank'
 ], { stdio: 'ignore' });
 
@@ -125,26 +126,26 @@ await snap('cli-1', '离线 CLI 可运行案例与异常验证', 'plan 子命令
   <div>3. <b>案例 3（工艺变化 + 异常）</b>：最小线宽工艺收紧到 1.5mm + 孤立无参考平面铜层 → 预期 <b>工艺 FAIL</b></div>
   <div>4. <b>非法输入</b>：路径不存在 / JSON 语法损坏 → 预期输出中文错误，<b>退出码 2</b></div>
   <div>5. <b>测试套件</b>：cases/run-cases.mjs 与 node --test 全量自动断言核对</div>
-</div>`, 8, '【离线 CLI 验证】与插件共用同一份计算核心。下面真实执行 3 个测试案例和异常输入，看条件变化时结论如何改变。');
+</div>`, 6, '【离线 CLI 验证】与插件共用同一份计算核心 core.js。下面真实执行 3 个测试案例和异常输入，看条件变化时结论如何改变。');
 
 const c1 = runCli(['plan', 'cases/case-1-4layer-usb']);
 const c1s = runCli(['plan', 'cases/case-1-4layer-usb', '--strict']);
 await snap('cli-2', '案例 1：4 层板 USB 差分 + 50MHz 时钟（正常合规 → OK）', '运行：node bin/lceda-preflight.js plan cases/case-1-4layer-usb [--strict]', `
 ${blockHtml('node bin/lceda-preflight.js plan cases/case-1-4layer-usb', c1)}
 <div class="exit" style="color:#34d399">再执行加 --strict 版本：实际退出码 = ${c1s.status}（结论 OK，严格模式同样通过）</div>
-`, 11, '案例 1（正常情况）：4 层板时钟 50Ω、USB 差分约 91Ω 全部达标，工艺对账 OK，默认与 --strict 退出码都为 0。');
+`, 8, '案例 1（正常情况）：4 层板时钟 50Ω、USB 差分达标，工艺对账 OK，默认与 --strict 退出码都为 0。');
 
 const c2 = runCli(['plan', 'cases/case-2-2layer-mismatch']);
 const c2s = runCli(['plan', 'cases/case-2-2layer-mismatch', '--strict']);
 await snap('cli-3', '案例 2：同样的 10mil USB 线换到 2 层 1.6mm 板（误规划 → FAIL）', '运行：node bin/lceda-preflight.js plan cases/case-2-2layer-mismatch [--strict]', `
 ${blockHtml('node bin/lceda-preflight.js plan cases/case-2-2layer-mismatch', c2)}
 <div class="exit" style="color:#f87171">再执行加 --strict 版本：实际退出码 = ${c2s.status}（结论 FAIL，严格模式返回 1 供 CI 拦截）</div>
-`, 12, '案例 2（叠层条件变化）：同样 10mil USB 线，在 2 层 1.6mm 板上差分阻抗升到 146.8Ω 判 FAIL；工具推荐改 4 层方案，--strict 退出码为 1。');
+`, 9, '案例 2（叠层条件变化）：同样 10mil USB 线，在 2 层 1.6mm 板上差分阻抗升到 146.8Ω 判 FAIL；工具推荐改 4 层方案，--strict 退出码为 1。');
 
 const c3 = runCli(['plan', 'cases/case-3-process-change']);
 await snap('cli-4', '案例 3：工艺最小线宽收紧到 1.5mm + 孤立无参考铜层（FAIL）', '运行：node bin/lceda-preflight.js plan cases/case-3-process-change', `
 ${blockHtml('node bin/lceda-preflight.js plan cases/case-3-process-change', c3)}
-`, 12, '案例 3（工艺参数变化与异常结构）：最小线宽工艺收紧到 1.5mm 后 P04 和 P09 判不通过；孤立无参考平面走线触发 P08 FAIL，不会被误判全过。');
+`, 8, '案例 3（工艺参数变化与异常结构）：最小线宽工艺收紧到 1.5mm 后 P04 和 P09 判不通过；孤立无参考平面走线触发 P08 FAIL，不会被误判全过。');
 
 const badPath = runCli(['plan', 'cases/not-exist-dir']);
 const badJson = runCli(['plan', badJsonPath]);
@@ -153,19 +154,21 @@ await snap('cli-5', '非法输入处理：路径不存在 / JSON 语法损坏（
 <div class="out" style="color:#fca5a5;margin-bottom:22px;font-size:20px;line-height:1.6">${badPath.stderr || badPath.stdout}<div class="exit" style="color:#fbbf24">[进程实际退出码 ExitCode = ${badPath.status}]</div></div>
 <div class="cmd"><span class="ps">PS lceda-preflight&gt;</span> <span class="c">node bin/lceda-preflight.js plan ${badJsonPath.replace(/\\/g, '\\\\')}</span></div>
 <div class="out" style="color:#fca5a5;font-size:20px;line-height:1.6">${(badJson.stderr || badJson.stdout).slice(0, 300)}<div class="exit" style="color:#fbbf24">[进程实际退出码 ExitCode = ${badJson.status}]</div></div>
-`, 9, '异常输入处理：路径不存在或 JSON 文件损坏时，工具输出明确的中文错误原因并返回退出码 2，与“工程本身 FAIL”区分清楚。');
+`, 7, '异常输入处理：路径不存在或 JSON 文件损坏时，工具输出明确的中文错误原因并返回退出码 2，与“工程本身 FAIL”区分清楚。');
 
 const rc = spawnSync(NODE, ['cases/run-cases.mjs'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, TMP: TMP_DIR, TEMP: TMP_DIR } });
 const ut = spawnSync(NODE, ['--test'], { cwd: REPO, encoding: 'utf8', env: { ...process.env, TMP: TMP_DIR, TEMP: TMP_DIR } });
 const toDivs = (arr) => arr.map((l) => `<div>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`).join('');
 const rcLines = toDivs((rc.stdout || '').split('\n').map((l) => l.trim()).filter((l) => /^\[案例\]|^预期核对|^汇总/.test(l)));
 const utLines = toDivs((ut.stdout || '').split('\n').map((l) => l.replace(/^\u2139\s*/, '').trim()).filter((l) => /^(tests|suites|pass|fail) /.test(l)));
-await snap('cli-6', '自动化验收套件：3 个案例逐条断言 + 31 项单元测试', '运行：node cases/run-cases.mjs  与  node --test', `
+const utPassMatch = (ut.stdout || '').match(/pass\s+(\d+)/);
+const utPass = utPassMatch ? utPassMatch[1] : '44';
+await snap('cli-6', `自动化验收套件：3 个案例逐条断言 + ${utPass} 项单元测试`, '运行：node cases/run-cases.mjs  与  node --test', `
 <div class="cmd"><span class="ps">PS D:\\lceda-preflight&gt;</span> <span class="c">node cases/run-cases.mjs</span></div>
 <div class="out" style="color:#6ee7b7;font-size:19px;line-height:1.55">${rcLines}<div class="exit" style="color:#34d399">[进程实际退出码 ExitCode = ${rc.status}]</div></div>
 <div class="cmd" style="margin-top:16px"><span class="ps">PS D:\\lceda-preflight&gt;</span> <span class="c">node --test</span></div>
 <div class="out" style="color:#6ee7b7;font-size:19px;line-height:1.55">${utLines}<div class="exit" style="color:#34d399">[进程实际退出码 ExitCode = ${ut.status}]</div></div>
-`, 10, '自动化回归结果：3 个案例逐条断言全部符合预期（3/3），单元测试 31 项全部通过（pass 31 / fail 0），退出码均为 0。');
+`, 8, `自动化回归结果：3 个案例逐条断言全部符合预期（3/3），单元测试 ${utPass} 项全部通过（pass ${utPass} / fail 0），退出码均为 0。`);
 
 fs.writeFileSync(OUT_DIR + '/cli-items.json', JSON.stringify(items, null, 2));
 ws.close();
