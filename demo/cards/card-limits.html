@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1280px; height: 800px; background: #0b1322; color: #e6edf7; font-family: "Microsoft YaHei", sans-serif; padding: 34px 46px; overflow: hidden; }
+  .bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 16px; margin-bottom: 22px; }
+  .bar h2 { font-size: 38px; color: #fbbf24; }
+  .bar .sec { font-size: 22px; color: #94a3b8; }
+  .grid { display: flex; flex-wrap: wrap; gap: 22px; }
+  .card { width: 574px; background: #111c31; border: 1px solid #334155; border-left: 6px solid #f59e0b; border-radius: 14px; padding: 22px 26px; }
+  .card h3 { font-size: 27px; color: #fcd34d; margin-bottom: 12px; }
+  .card p { font-size: 22px; line-height: 1.5; color: #dbe4f0; margin-bottom: 10px; }
+  .card .how { font-size: 21px; color: #99f6e4; }
+</style>
+</head>
+<body>
+<div class="bar"><h2>三、完成情况（2/3）· 现有限制</h2><span class="sec">全部经真机 API 探测确认，不夸大能力</span></div>
+<div class="grid">
+  <div class="card">
+    <h3>L1 · 阻抗为近似公式结果（约 ±10% 量级）</h3>
+    <p>采用 IPC-2141A 微带/带状解析公式 + 奇模耦合近似，未做板厂 2.5D/3D 场求解与阻焊精确建模。</p>
+    <div class="how">应对：定位为“规划选叠层与线宽”，界面与报告均注明正式阻抗以板厂阻抗报告为准。</div>
+  </div>
+  <div class="card">
+    <h3>L2 · 叠层介质厚度不能经 API 写入，getStackup 不刷新内层</h3>
+    <p>4.1.128 实测：介质厚度写入接口返回 false；setTheNumberOfCopperLayers(4) 后 getStackup 仍只返回 Top/Bottom。</p>
+    <div class="how">应对：副本只改铜层数；内层间介质按板厚均摊估算并明确标「估算」，弹窗提示到层管理核对真实 PP 厚度。</div>
+  </div>
+  <div class="card">
+    <h3>L3 · 差分副本写回只改线宽 w，不自动移动走线改间距 s</h3>
+    <p>自动移动差分对坐标极易引发短路或间距 DRC 风险，因此不自动挪线。</p>
+    <div class="how">应对：给出推荐 w/s 并写入 w，面板注明「间距 s 需布线配合」；相邻共线被 EDA 自动合并时自动做覆盖核验。</div>
+  </div>
+  <div class="card">
+    <h3>L4 · 普通版 EDA 无 DFM 接口</h3>
+    <p>实测 getDfmAvailability() 返回 available:false / NOT_PRIVATE，无法调用板厂在线 DFM。</p>
+    <div class="how">应对：直读 EDA 内置嘉立创官方规则表参数做几何与线宽工艺对账（P01–P10），如实说明非正式 CAM 审核。</div>
+  </div>
+</div>
+</body>
+</html>

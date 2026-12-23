@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1280px; height: 800px; background: #0b1322; color: #e6edf7; font-family: "Microsoft YaHei", sans-serif; padding: 36px 48px; overflow: hidden; }
+  .bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 18px; margin-bottom: 24px; }
+  .bar h2 { font-size: 40px; color: #5eead4; }
+  .bar .sec { font-size: 22px; color: #94a3b8; }
+  .cols { display: flex; gap: 22px; }
+  .col { background: #111c31; border: 1px solid #263449; border-radius: 16px; padding: 22px 24px; }
+  .col.s { width: 360px; }
+  .col.m { width: 390px; }
+  .col.p { width: 478px; }
+  .col h3 { font-size: 28px; color: #38bdf8; margin-bottom: 16px; }
+  .col p, .col li { font-size: 23px; line-height: 1.52; color: #dbe4f0; }
+  ul { padding-left: 24px; }
+  li { margin-bottom: 12px; }
+  li b { color: #fbbf24; }
+  .bottom { margin-top: 22px; background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.4); border-radius: 14px; padding: 18px 26px; font-size: 25px; color: #99f6e4; text-align: center; }
+</style>
+</head>
+<body>
+<div class="bar"><h2>一、使用场景</h2><span class="sec">目标用户 · 使用场景 · 要解决的问题</span></div>
+<div class="cols">
+  <div class="col s">
+    <h3>目标用户</h3>
+    <ul>
+      <li>画 USB / CAN / 以太网 / 时钟 / 射频等控阻抗信号的<b>硬件工程师与学生</b></li>
+      <li>在<b>打样前</b>要做 2 层 / 4 层叠层选型的人</li>
+      <li>想核对嘉立创工艺能不能做、又怕改坏原图的人</li>
+    </ul>
+  </div>
+  <div class="col m">
+    <h3>使用场景</h3>
+    <ul>
+      <li>PCB 画完后，选 2 层还是改 4 层、<b>介质厚度怎么配</b></li>
+      <li>给定目标阻抗（50/90Ω 等）确定<b>线宽与差分间距</b></li>
+      <li>对照嘉立创板厂工艺参数逐项核对线宽、孔径、板厚</li>
+    </ul>
+  </div>
+  <div class="col p">
+    <h3>需要解决的问题（痛点）</h3>
+    <ul>
+      <li>EDA 自带「阻抗计算 / 层压结构」是<b>手输计算器</b>：要手抄介质厚、εr，算不出当前板子每条线实际多少欧姆</li>
+      <li>普通版 EDA <b>无 DFM</b>（实测 getDfmAvailability = false），线宽/孔径超工艺没人提前提醒</li>
+      <li>2 层 1.6mm 板控 50Ω 需线宽 <b>约 2.75mm</b>，布不下；改 4 层又不知线宽配多少</li>
+      <li>直接在原图上改线宽、改层数试错，<b>怕改坏原 PCB</b></li>
+    </ul>
+  </div>
+</div>
+<div class="bottom">本工具定位：自动读真实叠层与走线 + 直读嘉立创内置工艺表 + 只在「规划副本」写回复验</div>
+</body>
+</html>
