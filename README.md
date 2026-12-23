@@ -177,8 +177,8 @@ release/             打包好的 .eext
 
 ## 项目演示视频
 
-- [docs/demo.mp4](docs/demo.mp4)（约 68 秒，1280×720），封面 [docs/demo-poster.jpg](docs/demo-poster.jpg)
-- 内容来自真实命令输出与界面截图，由 `demo/make-demo.mjs` 逐帧渲染合成，可复现：`node demo/make-demo.mjs`
+- [docs/demo.mp4](docs/demo.mp4)（约 56 秒，1280×720），封面 [docs/demo-poster.jpg](docs/demo-poster.jpg)
+- 结构：叠层剖面 → 阻抗规划与线宽反算 → 工艺对账 → 定位图元 → 离线 CLI/工作台/测试；素材来自实机面板截图与真实命令输出，由 `demo/make-demo.mjs` 逐帧渲染合成，可复现：`node demo/make-demo.mjs`
 
 ## 模型接入与兼容性
 
@@ -195,6 +195,7 @@ release/             打包好的 .eext
 - 2026-12-22：升级到嘉立创EDA专业版 4.1.128，打通 `lceda-pro` CLI；实现 `.eprj3` 只读解析、体检规则、报告与退出码。
 - 2026-12-22：接入真实 EDA 工程格式，新增真实工程夹具与测试；实现 `revise` 改版工作流与可视化工作台、电气量化核算 E001/E002。
 - 2026-12-22：**方向对齐赛事官方参考方向**——扩展从「投板前体检」重做为「叠层与阻抗规划」：读真实叠层、按 IPC-2141A 算走线阻抗、按板厂工艺能力反算并校验线宽、逐项工艺对账、定位图元；新增 `extension/iframe/core.js` 计算核心与 `test/plan.test.js` 7 项测试；README/验收表同步改写。
+- 2026-12-23：按新方向重录演示视频（叠层剖面/阻抗规划/工艺对账/定位 + CLI/工作台），发布扩展 1.1.4。
 
 ## 许可
 

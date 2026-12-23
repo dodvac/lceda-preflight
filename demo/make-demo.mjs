@@ -66,11 +66,15 @@ const template = fs.readFileSync(path.join(here, 'template.html'), 'utf8');
 const html = template.replace('__DATA__', JSON.stringify(data));
 const htmlPath = path.join(outDir, 'demo.html');
 fs.writeFileSync(htmlPath, html, 'utf8');
-// 工作台截图用于演示视频中的可视化场景
+// 工作台与扩展面板截图用于演示视频中的可视化场景
 for (const [srcName, dstName] of [
   ['workbench-electrical.png', 'workbench-elec.png'],
   ['workbench-schematic.png', 'workbench-sch.png'],
-  ['workbench-pcb.png', 'workbench-pcb.png']
+  ['workbench-pcb.png', 'workbench-pcb.png'],
+  ['plan-stackup.png', 'plan-stackup.png'],
+  ['plan-impedance.png', 'plan-impedance.png'],
+  ['plan-process.png', 'plan-process.png'],
+  ['plan-locate.png', 'plan-locate.png']
 ]) {
   const src = path.join(docsDir, srcName);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(outDir, dstName));
@@ -131,7 +135,7 @@ await new Promise((r) => setTimeout(r, 1200));
 const ready = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true });
 console.log('  页面状态：' + (ready.result && ready.result.value));
 
-const durations = [4.5, 6.5, 13.5, 12.5, 13.0, 10.5, 8.0];
+const durations = [4.5, 6.5, 8.0, 8.5, 8.0, 6.5, 8.0, 6.0];
 const total = durations.reduce((a, b) => a + b, 0);
 const fps = 12;
 const totalFrames = Math.ceil(total * fps);
@@ -158,6 +162,6 @@ const ff = spawnSync(ffmpeg, [
   mp4
 ], { encoding: 'utf8', timeout: 300000 });
 if (ff.status !== 0) throw new Error('ffmpeg 失败：' + ff.stderr);
-const posterFrame = Math.floor(55 * fps) + 1;
+const posterFrame = Math.floor(13 * fps) + 1;
 fs.copyFileSync(path.join(framesDir, `f_${String(posterFrame).padStart(5, '0')}.jpg`), path.join(docsDir, 'demo-poster.jpg'));
 console.log('5/5 完成：' + mp4 + ' (' + Math.round(fs.statSync(mp4).size / 1024) + ' KB)');
