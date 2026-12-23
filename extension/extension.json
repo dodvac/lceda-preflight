@@ -2,8 +2,8 @@
   "name": "lceda-preflight",
   "uuid": "6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c",
   "displayName": "叠层与阻抗规划",
-  "description": "读取当前 PCB 的真实叠层、走线与过孔，按嘉立创板厂工艺能力反算阻抗、给出建议线宽并逐项对账，可一键定位到具体图元。",
-  "version": "1.1.4",
+  "description": "结合 PCB 真实叠层与嘉立创官方工艺参数，辅助工程师规划板层结构与走线线宽：目标阻抗反算、板层方案推荐、在规划副本上应用线宽并复验。",
+  "version": "1.2.6",
   "publisher": "dodvac",
   "engines": {
     "eda": "^4.1.0"

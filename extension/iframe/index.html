@@ -22,8 +22,20 @@
       </div>
     </div>
     <div class="top-actions">
+      <label class="proc-pick">工艺参数
+        <select id="processSelect"></select>
+      </label>
+      <label class="proc-pick">铜厚档
+        <select id="copperOzSelect">
+          <option value="1">1 oz</option>
+          <option value="2">2 oz</option>
+          <option value="0.5">0.5 oz</option>
+        </select>
+      </label>
+      <button class="btn" id="btnImportProc" title="导入自定义板厂工艺参数 JSON">导入工艺</button>
+      <input type="file" id="procFileInput" accept=".json,application/json" hidden>
       <span class="status-pill" id="planPill"><i></i><span>分析中</span></span>
-      <button class="btn" id="btnReplan">重新规划</button>
+      <button class="btn" id="btnReload">重新读取</button>
       <button class="btn" id="btnClose">关闭</button>
     </div>
   </header>
@@ -32,27 +44,39 @@
     <aside class="panel stack-panel">
       <div class="panel-head">
         <div>
-          <h2>叠层结构</h2>
+          <h2>当前叠层</h2>
           <span class="panel-sub" id="stackSub">—</span>
         </div>
       </div>
       <div class="stack-meta" id="stackMeta"></div>
       <div class="stack-list" id="stackList"></div>
+      <div class="proc-box">
+        <div class="proc-box-title">当前生效板厂工艺</div>
+        <div class="kv-sm" id="procSummary"></div>
+        <div class="proc-edit">
+          <label>最小线宽 mm <input id="ovMinTrace" type="number" step="0.01" min="0.03"></label>
+          <label>常规线宽 mm <input id="ovStdTrace" type="number" step="0.01" min="0.05"></label>
+          <label>阻抗公差 % <input id="ovTol" type="number" step="1" min="1" max="50"></label>
+          <button class="btn small primary" id="btnApplyProc">应用工艺参数</button>
+        </div>
+      </div>
     </aside>
 
     <section class="panel stage-panel">
       <div class="stage-head">
         <div class="tabs" id="tabs">
-          <button class="tab on" data-view="stackup">叠层剖面</button>
-          <button class="tab" data-view="impedance">阻抗规划 <span class="tab-badge" id="impBadge" hidden></span></button>
+          <button class="tab on" data-view="plan">板层规划</button>
+          <button class="tab" data-view="impedance">线宽规划 <span class="tab-badge" id="impBadge" hidden></span></button>
           <button class="tab" data-view="process">工艺对账 <span class="tab-badge" id="procBadge" hidden></span></button>
+          <button class="tab" data-view="report">规划报告</button>
         </div>
         <div class="stage-meta" id="stageMeta"></div>
       </div>
       <div class="stage-body">
-        <div class="view on" id="view-stackup"><div class="scroll-wrap" id="stackWrap"></div></div>
+        <div class="view on" id="view-plan"><div class="scroll-wrap" id="planWrap"></div></div>
         <div class="view" id="view-impedance"><div class="scroll-wrap" id="impWrap"></div></div>
         <div class="view" id="view-process"><div class="scroll-wrap" id="procWrap"></div></div>
+        <div class="view" id="view-report"><div class="scroll-wrap" id="reportWrap"></div></div>
       </div>
       <div class="stage-foot" id="stageFoot"></div>
     </section>
@@ -61,7 +85,7 @@
       <div class="panel-head">
         <div>
           <h2>检查器</h2>
-          <span class="panel-sub" id="inspectorSub">叠层与工程概况</span>
+          <span class="panel-sub" id="inspectorSub">规划概况</span>
         </div>
       </div>
       <div class="inspector-scroll" id="inspector"></div>
@@ -70,18 +94,20 @@
 
   <footer class="footbar">
     <span id="footStatus">就绪</span>
-    <span class="foot-tip">点击阻抗卡片或工艺项的「PCB 中定位」会在嘉立创EDA 中缩放到该图元，随后自动收起面板</span>
+    <span class="foot-tip">写线宽与改层数只在自动创建的「规划副本」上执行，原 PCB 不会被修改</span>
   </footer>
 </div>
-<div class="loading-mask" id="loadingMask">
+
+<div class="loading-mask hidden" id="loadingMask">
   <div class="loading-card">
     <span class="spinner"></span>
     <div>
-      <strong id="loadingTitle">正在读取当前 PCB…</strong>
-      <span id="loadingSub">叠层结构、走线线宽、过孔尺寸</span>
+      <strong id="loadingTitle">正在处理…</strong>
+      <span id="loadingSub"></span>
     </div>
   </div>
 </div>
+
 <script src="/iframe/core.js"></script>
 <script src="/iframe/app.js"></script>
 </body>
