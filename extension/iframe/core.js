@@ -1196,6 +1196,253 @@
     };
   }
 
+  /* ---------- 铺铜与参考平面完整性检查（只读分析，不改板、不重复 EDA 的 DRC） ---------- */
+
+  // 判断是否为地类网络名（GND / AGND / DGND / PGND / VSS / 0V / EARTH 等）
+  function isGroundNet(name) {
+    var s = String(name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!s) return false;
+    if (s === '0V' || s === 'GND' || s === 'VSS') return true;
+    if (s.indexOf('GND') >= 0 && s.length <= 12) return true;
+    if (/^VSS/.test(s) && s.length <= 8) return true;
+    if (/^EARTH/.test(s) || /^CHASSIS/.test(s)) return true;
+    return false;
+  }
+
+  // 覆铜填充方式：实心 solid / 网格 hatch / 未知
+  function pourFillKind(pour) {
+    var m = String((pour && pour.pourFillMethod) || '').toLowerCase();
+    if (!m) return 'unknown';
+    if (m.indexOf('hatch') >= 0 || m.indexOf('grid') >= 0 || m.indexOf('mesh') >= 0) return 'hatch';
+    if (m.indexOf('solid') >= 0) return 'solid';
+    return 'other';
+  }
+
+  /* 板子铺地质量与阻抗参考平面检查。
+     只回答「控阻抗线下面有没有连续的地」，不重复嘉立创 DRC 的间距/短路/未连接等电气检查。
+     input: {
+       pours: [{net, layer, pourName, pourFillMethod, pourPriority, preserveSilos, lineWidth}],
+       traces: [{net, layer, lineWidth}],
+       copperLayers: [1,2], layerNames: {1:'Top Layer'},
+       controlledNets: ['USB_DP', ...],   // 需要控阻抗的网络
+       drc: { realTime: bool, state, totalCount },
+       process: {...}
+     } */
+  function boardAudit(input) {
+    var inp = input || {};
+    var pours = Array.isArray(inp.pours) ? inp.pours : [];
+    var traces = Array.isArray(inp.traces) ? inp.traces : [];
+    var copperLayers = Array.isArray(inp.copperLayers) && inp.copperLayers.length ? inp.copperLayers.slice() : [1, 2];
+    var controlled = Array.isArray(inp.controlledNets) ? inp.controlledNets : [];
+    var drc = inp.drc || null;
+    var p = mergeProcess(inp.process || DEFAULT_PROCESS, {});
+
+    var layerName = {};
+    if (inp.layerNames && typeof inp.layerNames === 'object') {
+      Object.keys(inp.layerNames).forEach(function (k) { layerName[Number(k)] = inp.layerNames[k]; });
+    }
+    function lname(l) { return layerName[l] || ('第 ' + l + ' 层'); }
+
+    var items = [];
+    function add(id, title, level, category, detail, impact, evidence) {
+      items.push({ id: id, title: title, level: level, category: category, detail: detail, impact: impact || '', evidence: evidence || null });
+    }
+
+    // 1) 汇总每层覆铜与地网络
+    var pourByLayer = {};
+    var groundNets = {};
+    pours.forEach(function (q) {
+      var layer = Number(q.layer) || 0;
+      if (!pourByLayer[layer]) pourByLayer[layer] = [];
+      pourByLayer[layer].push(q);
+      var net = String(q.net || '');
+      if (!isGroundNet(net)) return;
+      if (!groundNets[net]) groundNets[net] = { net: net, layers: {}, kinds: {}, silos: 0, count: 0 };
+      var g = groundNets[net];
+      g.layers[layer] = (g.layers[layer] || 0) + 1;
+      g.kinds[pourFillKind(q)] = true;
+      if (q.preserveSilos) g.silos++;
+      g.count++;
+    });
+    var groundNetNames = Object.keys(groundNets);
+    var layerHasGround = {};
+    copperLayers.forEach(function (l) { layerHasGround[l] = false; });
+    groundNetNames.forEach(function (n) {
+      Object.keys(groundNets[n].layers).forEach(function (l) { layerHasGround[Number(l)] = true; });
+    });
+
+    // 2) 控阻抗走线分布
+    var ctrlSet = {};
+    controlled.forEach(function (n) { ctrlSet[String(n)] = true; });
+    var ctrlLayers = {};
+    var ctrlNetLayers = {};
+    traces.forEach(function (t) {
+      var net = String(t.net || '');
+      if (!ctrlSet[net]) return;
+      var layer = Number(t.layer) || 0;
+      ctrlLayers[layer] = (ctrlLayers[layer] || 0) + 1;
+      if (!ctrlNetLayers[net]) ctrlNetLayers[net] = {};
+      ctrlNetLayers[net][layer] = (ctrlNetLayers[net][layer] || 0) + 1;
+    });
+    var ctrlLayerKeys = Object.keys(ctrlLayers).map(Number).sort(function (a, b) { return a - b; });
+
+    // G01：控阻抗层是否有参考平面
+    var missingGroundLayers = ctrlLayerKeys.filter(function (l) { return !layerHasGround[l]; });
+    if (ctrlLayerKeys.length && missingGroundLayers.length) {
+      add('G01', '控阻抗层缺少地覆铜（没有参考平面）', 'FAIL', '参考平面',
+        missingGroundLayers.map(lname).join('、') + ' 上有控阻抗走线，但这些铜层没有任何地网络覆铜',
+        '控阻抗线没有连续参考平面 → 阻抗失控、回流路径断裂、信号反射和 EMI 明显变差。嘉立创 DRC 只查线间距，不查「这根线底下有没有地」。',
+        { kind: 'layer', layer: missingGroundLayers[0] });
+    } else if (ctrlLayerKeys.length) {
+      add('G01', '控阻抗层都有地覆铜可作参考平面', 'OK', '参考平面',
+        ctrlLayerKeys.map(lname).join('、') + ' 上均有地网络覆铜', '可按建议线宽继续做阻抗控制');
+    } else {
+      add('G01', '未识别到控阻抗走线', 'WARN', '参考平面',
+        '当前没有识别出需要控阻抗的网络，本项跳过',
+        '如需检查参考平面，请先在「线宽规划」里给网络设目标阻抗');
+    }
+
+    // G02：地网络是否分裂
+    if (groundNetNames.length > 1) {
+      var firstGroundLayer = null;
+      groundNetNames.forEach(function (n) {
+        if (firstGroundLayer != null) return;
+        var ks = Object.keys(groundNets[n].layers);
+        if (ks.length) firstGroundLayer = Number(ks[0]);
+      });
+      add('G02', '存在多个独立地网络分别铺铜', 'WARN', '地完整性',
+        '检测到 ' + groundNetNames.length + ' 个地类网络：' + groundNetNames.join('、'),
+        '多个地各自铺铜时，若没有在单点（0Ω 电阻 / 磁珠 / 单点连接）连好，其中一块地会浮空 → 参考平面电位漂移、模拟信号被数字噪声干扰、ESD 泄放路径不通。请确认这是设计意图且已单点连通。',
+        firstGroundLayer != null ? { kind: 'layer', layer: firstGroundLayer } : null);
+    } else if (groundNetNames.length === 1) {
+      add('G02', '地网络单一，无地分裂风险', 'OK', '地完整性',
+        '全板仅 ' + groundNetNames[0] + ' 一个地网络', '');
+    } else {
+      add('G02', '整板没有地覆铜', 'FAIL', '地完整性',
+        '没有找到任何地网络覆铜区域',
+        '没有地平面 → 所有控阻抗线都失去参考平面，回流只能走细走线，EMI 与信号完整性会明显劣化');
+    }
+
+    // G03：铺铜填充方式（网格铜对阻抗不利）
+    var hatchNets = groundNetNames.filter(function (n) { return groundNets[n].kinds.hatch; });
+    if (hatchNets.length) {
+      add('G03', '地覆铜用了网格填充（hatch）', 'WARN', '参考平面',
+        hatchNets.join('、') + ' 为网格填充，不是实心',
+        '网格铜在控阻抗线下方形成不连续参考面，阻抗会偏高且不一致；控阻抗区域建议改为实心（solid）铺铜');
+    } else if (pours.length) {
+      add('G03', '地覆铜为实心填充', 'OK', '参考平面',
+        '所有铺铜均为实心（solid）填充，适合作为阻抗参考面', '');
+    }
+
+    // G04：孤岛铜
+    var siloPours = pours.filter(function (q) { return q.preserveSilos; });
+    if (siloPours.length) {
+      add('G04', '覆铜开启了「保留孤岛」', 'WARN', '地完整性',
+        siloPours.length + ' 块覆铜保留孤岛铜（preserveSilos）',
+        '被走线完全包围、未接任何网络的孤立铜皮会像天线一样耦合噪声；一般应关闭保留孤岛让其自动清除');
+    } else if (pours.length) {
+      add('G04', '未保留孤岛铜', 'OK', '地完整性',
+        '所有覆铜均关闭「保留孤岛」，孤立铜区会被自动清除', '');
+    }
+
+    // G05：同层多块不同优先级地覆铜
+    var priorityConflict = [];
+    var firstConflictLayer = null;
+    Object.keys(pourByLayer).forEach(function (l) {
+      var list = pourByLayer[l].filter(function (q) { return isGroundNet(q.net); });
+      var prios = {};
+      list.forEach(function (q) { prios[num(q.pourPriority, 0)] = true; });
+      if (list.length > 1 && Object.keys(prios).length > 1) {
+        priorityConflict.push(lname(Number(l)) + '（' + list.map(function (q) { return q.net + ' 优先级 ' + num(q.pourPriority, 0); }).join('、') + '）');
+        if (firstConflictLayer == null) firstConflictLayer = Number(l);
+      }
+    });
+    if (priorityConflict.length) {
+      add('G05', '同一层有多块不同优先级的地覆铜', 'WARN', '地完整性',
+        priorityConflict.join('；'),
+        '重叠区域整块归给高优先级网络，低优先级的地会被切出缺口；缺口若正好落在控阻抗线下方，就是局部参考平面缺失',
+        firstConflictLayer != null ? { kind: 'layer', layer: firstConflictLayer } : null);
+    } else if (groundNetNames.length) {
+      add('G05', '同层地覆铜优先级无冲突', 'OK', '地完整性', '同一铜层上的地覆铜没有不同优先级重叠', '');
+    }
+
+    // G06：控阻抗线换层后参考平面是否还在
+    var multiLayerNets = [];
+    var crossBad = [];
+    Object.keys(ctrlNetLayers).forEach(function (n) {
+      var ls = Object.keys(ctrlNetLayers[n]).map(Number).sort(function (a, b) { return a - b; });
+      if (ls.length > 1) {
+        multiLayerNets.push(n + '（' + ls.map(lname).join(' → ') + '）');
+        var miss = ls.filter(function (l) { return !layerHasGround[l]; });
+        if (miss.length) crossBad.push(n + ' 在 ' + miss.map(lname).join('、') + ' 没有地覆铜');
+      }
+    });
+    if (crossBad.length) {
+      add('G06', '控阻抗线换层后参考平面缺失', 'FAIL', '参考平面', crossBad.join('；'),
+        '控阻抗线经过去孔换层时，新一层没有参考平面，换层处阻抗会突变，是反射和插入损耗的主要来源');
+    } else if (multiLayerNets.length) {
+      add('G06', '控阻抗线换层处参考平面完整', 'OK', '参考平面',
+        '跨层走线：' + multiLayerNets.join('；') + '，涉及铜层均有地覆铜', '');
+    } else if (Object.keys(ctrlNetLayers).length) {
+      add('G06', '控阻抗线都在同一层走线', 'OK', '参考平面', '未发现控阻抗网络跨层换层', '');
+    }
+
+    // G07：网格铜线宽低于工艺下限（只有网格铜才检查 lineWidth）
+    var thinHatch = pours.filter(function (q) {
+      return pourFillKind(q) === 'hatch' && num(q.lineWidth, 0) > 0 && num(q.lineWidth, 0) < p.minTraceMm;
+    });
+    if (thinHatch.length) {
+      add('G07', '网格覆铜线宽低于板厂工艺下限', 'WARN', '工艺',
+        thinHatch.length + ' 块网格覆铜的线宽 ' + round(num(thinHatch[0].lineWidth, 0), 3) + ' mm 低于当前工艺最小线宽 ' + p.minTraceMm + ' mm',
+        '低于工艺下限的网格铜蚀刻后容易断线，铺铜会变得不连续，参考平面出现裂缝');
+    }
+
+    // G08：只提示 EDA 自身 DRC 状态（不重复做电气检查）
+    if (drc) {
+      if (drc.realTime === false) {
+        add('G08', '嘉立创实时 DRC 未开启', 'WARN', '提示',
+          'EDA 的实时 DRC 当前是关闭状态',
+          '本工具不重复做间距 / 短路 / 未连接这类电气检查（嘉立创 DRC 更权威）。建议在 EDA 里打开实时 DRC，再配合本页的参考平面检查一起用。');
+      } else {
+        add('G08', '嘉立创实时 DRC 已开启', 'OK', '提示',
+          '电气规则（间距 / 短路 / 未连接）交由嘉立创 DRC 负责，本页只查它不查的参考平面', '');
+      }
+    }
+
+    // G09：地网的分层覆盖缺口（按地网汇总成一条，避免刷屏）
+    var groundGaps = [];
+    groundNetNames.forEach(function (n) {
+      var ls = Object.keys(groundNets[n].layers).map(Number).sort(function (a, b) { return a - b; });
+      var miss = copperLayers.filter(function (l) { return ls.indexOf(l) < 0; });
+      if (miss.length) groundGaps.push(n + ' 缺 ' + miss.map(lname).join('、'));
+    });
+    if (groundGaps.length) {
+      add('G09', '部分铜层没有该地网络覆铜', 'WARN', '地完整性', groundGaps.join('；'),
+        '这些铜层上的信号回流路径会更长，邻近层若有控阻抗线也会缺少参考平面');
+    } else if (groundNetNames.length) {
+      add('G09', '各地网络已覆盖全部铜层', 'OK', '地完整性',
+        groundNetNames.map(function (n) { return n + ' 覆盖 ' + Object.keys(groundNets[n].layers).length + ' 层'; }).join('、'), '');
+    }
+
+    var fail = items.filter(function (i) { return i.level === 'FAIL'; }).length;
+    var warn = items.filter(function (i) { return i.level === 'WARN'; }).length;
+    var ok = items.filter(function (i) { return i.level === 'OK'; }).length;
+
+    return {
+      items: items, fail: fail, warn: warn, ok: ok,
+      status: fail ? 'FAIL' : warn ? 'WARN' : 'OK',
+      summary: {
+        pourCount: pours.length,
+        groundNets: groundNetNames,
+        groundGaps: groundGaps,
+        poursPerLayer: Object.keys(pourByLayer).map(function (l) { return { layer: Number(l), name: lname(Number(l)), count: pourByLayer[l].length, nets: pourByLayer[l].map(function (q) { return String(q.net || ''); }) }; }),
+        layerHasGround: layerHasGround,
+        controlledNets: controlled.slice(),
+        controlledLayers: ctrlLayerKeys.map(function (l) { return { layer: l, name: lname(l), traces: ctrlLayers[l], hasGround: !!layerHasGround[l] }; })
+      }
+    };
+  }
+
   /* ---------- 报告输出（Markdown / 结构化） ---------- */
 
   function buildMarkdownReport(data) {
@@ -1270,6 +1517,7 @@
     z0For: z0For, widthForZ0: widthForZ0,
     classifyNet: classifyNet, overrideClassify: overrideClassify,
     analyze: analyze, processChecks: processChecks, pickBoardThickness: pickBoardThickness,
+    isGroundNet: isGroundNet, pourFillKind: pourFillKind, boardAudit: boardAudit,
     planStackups: planStackups, compareStackupOptions: compareStackupOptions,
     planRuleGeneration: planRuleGeneration, buildEdaRulePayload: buildEdaRulePayload,
     buildMarkdownReport: buildMarkdownReport

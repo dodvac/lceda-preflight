@@ -228,6 +228,27 @@
     try {
       S.compare = C.compareStackupOptions({ targetSingleZ0: pf.targetSingleZ0, targetDiffZ0: pf.targetDiffZ0, process: S.process, boardMm: pf.boardMm, copperOz: S.copperOz });
     } catch (e) { S.compare = null; }
+
+    // 板子体检：只判断「控阻抗线底下有没有连续的地」，不做 DRC 已覆盖的电气检查
+    try {
+      var copperIds = S.model ? S.model.coppers.map(function (c) { return c.layerId; }) : [1, 2];
+      var names = {};
+      if (S.model) S.model.coppers.forEach(function (c) { names[c.layerId] = c.name || c.layerName || ('第 ' + c.layerId + ' 层'); });
+      var ctrlList = [];
+      (S.analysis && S.analysis.controlled ? S.analysis.controlled : []).forEach(function (g) {
+        if (g.net && ctrlList.indexOf(g.net) < 0) ctrlList.push(g.net);
+      });
+      S.audit = C.boardAudit({
+        pours: S.pours || [],
+        traces: (S.traces || []).map(function (t) { return { net: t.net, layer: t.layerId, lineWidth: t.wRaw }; }),
+        copperLayers: copperIds,
+        layerNames: names,
+        controlledNets: ctrlList,
+        drc: S.drcInfo,
+        process: S.process
+      });
+    } catch (e) { S.audit = null; }
+
     renderAll();
   }
 
@@ -263,6 +284,30 @@
     S.vias = rawVias.map(function (v) {
       return { net: String(v.net == null ? '' : v.net), x: Number(v.x), y: Number(v.y), holeDiameter: Number(v.holeDiameter), diameter: Number(v.diameter) };
     }).filter(function (v) { return v.diameter > 0; });
+
+    // 铺铜区域与实时 DRC 状态（只读，仅用于「板子体检」参考平面检查，不改任何东西）
+    S.pours = [];
+    try {
+      var rawPours = (await E.pcb_PrimitivePour.getAll()) || [];
+      S.pours = rawPours.map(function (q) {
+        return {
+          net: String(q.net == null ? '' : q.net),
+          layer: Number(q.layer),
+          pourName: String(q.pourName || ''),
+          pourFillMethod: String(q.pourFillMethod || ''),
+          pourPriority: Number(q.pourPriority) || 0,
+          preserveSilos: !!q.preserveSilos,
+          lineWidth: Number(q.lineWidth) || 0,
+          id: q.primitiveId
+        };
+      });
+    } catch (e) { S.pours = []; }
+
+    S.drcInfo = null;
+    try {
+      var rt = await E.pcb_Drc.getRealTimeDrcStatus();
+      S.drcInfo = { realTime: rt === true };
+    } catch (e) { S.drcInfo = null; }
   }
 
   async function runRead() {
@@ -656,7 +701,7 @@
 
   function renderAll() {
     var scrolls = {};
-    ['planWrap', 'impWrap', 'procWrap', 'reportWrap', 'aiWrap'].forEach(function (id) {
+    ['planWrap', 'impWrap', 'procWrap', 'auditWrap', 'reportWrap', 'aiWrap'].forEach(function (id) {
       var el = $(id); if (el) scrolls[id] = el.scrollTop;
     });
     var pname = S.project && (S.project.friendlyName || S.project.name);
@@ -677,6 +722,7 @@
     renderPlanView();
     renderImpedanceView();
     renderProcessView();
+    renderAuditView();
     renderReportView();
     if (S.ui.view === 'ai') renderAiView();
     if ($('btnAiTop')) {
@@ -769,6 +815,13 @@
     pb.hidden = pc === 0;
     pb.textContent = String(pc);
 
+    var aub = $('auditBadge');
+    if (aub) {
+      var an = S.audit ? S.audit.fail + S.audit.warn : 0;
+      aub.hidden = an === 0;
+      aub.textContent = String(an);
+    }
+
     var ab = $('aiBadge');
     if (ab) {
       ab.textContent = S.ai.settings.enabled ? '已启用' : '未启用';
@@ -778,6 +831,7 @@
       plan: '2/4/6 层并排对比 + 当前目标层候选 ' + S.plans.length + ' 个',
       impedance: (S.analysis ? S.analysis.controlled.length + ' 个应控分组 / 共 ' + S.analysis.groups.length + ' 组' : ''),
       process: (S.checks ? S.checks.checks.length + ' 项 · ' + S.checks.fail + ' 不通过 · ' + S.checks.warn + ' 需确认' : ''),
+      audit: (S.audit ? '参考平面与铺地 ' + S.audit.items.length + ' 项 · ' + S.audit.fail + ' 缺失 · ' + S.audit.warn + ' 需确认' : ''),
       report: 'Markdown 规划报告（可复制/下载）',
       ai: S.ai.settings.enabled ? '已配置 ' + S.ai.settings.model + ' · 计算仍由本地 core 完成' : '纯本地模式完整可用 · 填 Key 可选启用大模型'
     };
@@ -1230,6 +1284,81 @@
     $('impWrap').querySelectorAll('tr.grp').forEach(function (tr) {
       tr.addEventListener('click', function () { S.ui.selectedKey = tr.dataset.key; renderImpedanceView(); renderInspector(); });
     });
+  }
+
+  /* ---------- 板子体检：铺地与阻抗参考平面（只读，不改板） ---------- */
+  function renderAuditView() {
+    var wrap = $('auditWrap');
+    if (!wrap) return;
+    var a = S.audit;
+    if (!a) {
+      wrap.innerHTML = '<div class="card"><div class="card-head">板子体检</div><div class="empty">还没读到铺铜数据，请点右上「重新读取」重试。</div></div>';
+      return;
+    }
+    var st = a.status;
+    var badge = st === 'OK' ? 'ok' : st === 'WARN' ? 'warn' : 'bad';
+    var sm = a.summary || {};
+    var groundNets = sm.groundNets || [];
+    var pourLayers = sm.poursPerLayer || [];
+    var ctrlLayers = sm.controlledLayers || [];
+
+    var html = '<div class="card">';
+    html += '<div class="card-head">铺地与阻抗参考平面体检 <span class="audit-pill ' + badge + '">' +
+      (st === 'OK' ? '参考平面完整' : st === 'WARN' ? '需确认 ' + a.warn + ' 项' : '缺失 ' + a.fail + ' 项') + '</span></div>';
+    html += '<div class="audit-sum">';
+    html += '<div class="k">覆铜区域</div><div class="v">' + (sm.pourCount || 0) + ' 块</div>';
+    html += '<div class="k">地网络</div><div class="v">' + (groundNets.length ? esc(groundNets.join(' / ')) : '无') + '</div>';
+    html += '<div class="k">控阻抗层</div><div class="v">' + (ctrlLayers.length ? esc(ctrlLayers.map(function (l) { return l.name + (l.hasGround ? ' 有地' : ' 缺地'); }).join(' / ')) : '—') + '</div>';
+    html += '</div>';
+    if (pourLayers.length) {
+      html += '<div class="audit-layers">' + pourLayers.map(function (p) {
+        return '<button class="audit-layer" data-audit-loc="' + p.layer + '" title="点一下在 PCB 中定位这一层的控阻抗走线">' +
+          esc(p.name) + '：' + p.count + ' 块（' + esc((p.nets || []).join('、') || '无网络') + '）</button>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="plan-notes"><div class="muted">这里只查「控阻抗线下面有没有连续的地」。间距、短路、未连接这类电气规则由嘉立创 DRC 负责，本工具不重复检测，也绝不修改你的板子。</div></div>';
+    html += '</div>';
+
+    var order = { FAIL: 0, WARN: 1, OK: 2 };
+    var items = a.items.slice().sort(function (x, y) { return order[x.level] - order[y.level]; });
+    html += '<div class="card"><div class="card-head">检查结果（' + a.items.length + ' 项）</div><div class="audit-list">';
+    items.forEach(function (it) {
+      var cls = it.level === 'FAIL' ? 'bad' : it.level === 'WARN' ? 'warn' : 'ok';
+      html += '<div class="audit-item ' + cls + '">';
+      html += '<div class="audit-item-head"><span class="audit-tag ' + cls + '">' +
+        (it.level === 'FAIL' ? '缺失' : it.level === 'WARN' ? '需确认' : '正常') + '</span><b>' + it.id + ' ' + esc(it.title) + '</b>';
+      if (it.evidence && it.evidence.layer) {
+        html += '<button class="mini-btn" data-audit-loc="' + it.evidence.layer + '">PCB 中定位</button>';
+      }
+      html += '</div>';
+      html += '<div class="audit-detail">' + esc(it.detail) + '</div>';
+      if (it.impact) html += '<div class="audit-impact"><span class="impact-k">会影响什么</span>' + esc(it.impact) + '</div>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+    wrap.innerHTML = html;
+
+    wrap.querySelectorAll('[data-audit-loc]').forEach(function (b) {
+      b.addEventListener('click', function () { locateAuditLayer(Number(b.getAttribute('data-audit-loc'))); });
+    });
+  }
+
+  async function locateAuditLayer(layer) {
+    var ctrlNets = {};
+    (S.analysis && S.analysis.controlled ? S.analysis.controlled : []).forEach(function (g) { if (g.net) ctrlNets[g.net] = true; });
+    var hits = (S.traces || []).filter(function (t) { return t.layerId === layer && ctrlNets[t.net]; }).slice(0, 300);
+    if (!hits.length) {
+      S.notice = { type: 'warn', text: '这一层没有找到控阻抗走线，无法定位。' };
+      renderAll();
+      return;
+    }
+    var ids = hits.map(function (t) { return t.id; }).filter(Boolean);
+    var name = '第 ' + layer + ' 层';
+    if (S.model) {
+      var c = S.model.coppers.find(function (x) { return x.layerId === layer; });
+      if (c) name = c.name || c.layerName || name;
+    }
+    await locatePoint(hits[0].x, hits[0].y, ids, name + ' 的控阻抗走线（' + hits.length + ' 段）');
   }
 
   function renderProcessView() {

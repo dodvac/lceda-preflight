@@ -94,9 +94,9 @@ test('v1.4.0-6. 版本号四处同步、面板脚本可解析且包含新手指�
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
   const ext = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension/extension.json'), 'utf8'));
   const cliSrc = fs.readFileSync(path.join(__dirname, '../src/cli.js'), 'utf8');
-  assert.equal(pkg.version, '1.4.6');
-  assert.equal(ext.version, '1.4.6');
-  assert.ok(cliSrc.includes("const VERSION = '1.4.6'"));
+  assert.equal(pkg.version, '1.4.8');
+  assert.equal(ext.version, '1.4.8');
+  assert.ok(cliSrc.includes("const VERSION = '1.4.8'"));
   const appSrc = fs.readFileSync(path.join(__dirname, '../extension/iframe/app.js'), 'utf8');
   new vm.Script(appSrc, { filename: 'app.js' });
   for (const token of ['id="quickGuide"', 'id="customZVal"', 'id="btnCustomZ"', 'id="btnClearTargets"', 'showReturnFab', 'modifyPcbName', 'ensureCopy(!!reducing)', 'ensureCopy(false)', 'jumpView', 'lceda-plan-targets-v1']) {
