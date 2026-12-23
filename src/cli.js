@@ -8,13 +8,15 @@ import { formatHuman } from './report.js';
 import { reviseProject, formatReviseHuman } from './revise.js';
 import { CliError } from './cli-client.js';
 import { startWorkbench } from './workbench.js';
+import { loadPlanInput, evaluatePlan, formatPlanHuman } from './plan/run-plan.js';
 
-const VERSION = '0.2.0';
+const VERSION = '1.2.6';
 
 function helpText() {
-  return `lceda-preflight ${VERSION} — 嘉立创EDA 投板前工程体检与改版工具
+  return `lceda-preflight ${VERSION} — 嘉立创EDA 叠层与阻抗规划助手（附离线工程体检与副本改版联动）
 
 用法：
+  lceda-preflight plan <输入JSON路径或案例目录> [--json] [--markdown] [--out <报告.md>] [--strict]
   lceda-preflight check <工程目录或.eprj3文件> [--json] [--out <文件>] [--strict]
   lceda-preflight workbench <工程目录或.eprj3文件> [更多工程...] [--port 4173] [--no-open] [--strict]
   lceda-preflight revise <工程目录或.eprj3文件> --ref <位号> --to <C编号或器件名> [--out <副本目录>] [--json] [--strict]
@@ -35,6 +37,11 @@ function helpText() {
             --ref REF  要替换的器件位号，例如 R1
             --to TARGET 替换料：立创编号（如 C21190）或库内器件名
             --out DIR  副本输出目录（默认 <工程名>-revised）
+  plan      叠层识别、走线阻抗核算、板层结构规划与板厂工艺参数对账
+            --json      输出完整结构化 JSON（含 Markdown 报告字段）
+            --markdown  输出 Markdown 报告到标准输出
+            --out FILE  将 Markdown 报告写入指定文件（不影响标准输出格式）
+            --strict    结论为 FAIL 时返回退出码 1（默认仅分析结论 FAIL 也返回 0）
   rules     列出全部体检规则
   version   显示版本
   help      显示本帮助
@@ -47,7 +54,7 @@ function helpText() {
 }
 
 function parseArgs(argv) {
-  const opts = { command: '', positional: [], json: false, strict: false, out: null, ref: null, to: null, port: null, noOpen: false };
+  const opts = { command: '', positional: [], json: false, markdown: false, strict: false, out: null, ref: null, to: null, port: null, noOpen: false };
   const rest = [...argv];
   if (rest.length === 0) {
     opts.command = 'help';
@@ -57,6 +64,7 @@ function parseArgs(argv) {
   while (rest.length > 0) {
     const a = rest.shift();
     if (a === '--json') opts.json = true;
+    else if (a === '--markdown') opts.markdown = true;
     else if (a === '--strict') opts.strict = true;
     else if (a === '--no-open') opts.noOpen = true;
     else if (a === '--out') opts.out = rest.shift() || '';
@@ -142,6 +150,22 @@ export async function main(argv) {
         const text = opts.json ? JSON.stringify(result, null, 2) : formatReviseHuman(result);
         process.stdout.write(text + '\n');
         return exitCode;
+      }
+      case 'plan': {
+        if (opts.positional.length === 0) {
+          process.stderr.write('[输入错误] plan 需要提供输入 JSON 路径或案例目录\n');
+          return 2;
+        }
+        const { data } = loadPlanInput(opts.positional[0]);
+        const report = evaluatePlan(data);
+        if (opts.out) {
+          fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
+          fs.writeFileSync(path.resolve(opts.out), report.markdown + '\n', 'utf8');
+        }
+        const text = opts.markdown ? report.markdown : opts.json ? JSON.stringify(report, null, 2) : formatPlanHuman(report);
+        process.stdout.write(text + '\n');
+        if (opts.strict && report.status === 'FAIL') return 1;
+        return 0;
       }
       default:
         process.stderr.write('[输入错误] 未知命令：' + opts.command + '\n');

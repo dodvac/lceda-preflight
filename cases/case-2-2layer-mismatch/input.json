@@ -1,0 +1,18 @@
+{
+  "name": "案例2：2层 1.6mm 板直接跑 USB 差分（典型误规划）",
+  "targetSingleZ0": 50,
+  "targetDiffZ0": 90,
+  "stackup": [
+    { "layerId": 1, "layerName": "Top Layer", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1000 },
+    { "layerId": 3, "layerName": "FR4", "kind": "dielectric", "material": "FR4", "thickness": 59.449, "permittivity": 4.5, "zIndex": 1001 },
+    { "layerId": 2, "layerName": "Bottom Layer", "kind": "copper", "material": "Copper", "thickness": 1.378, "zIndex": 1002 }
+  ],
+  "traces": [
+    { "net": "USB_DP", "layerId": 1, "wRaw": 10, "x": 10, "y": 10 },
+    { "net": "USB_DM", "layerId": 1, "wRaw": 10, "x": 14, "y": 10 },
+    { "net": "GND", "layerId": 1, "wRaw": 40, "x": 30, "y": 10 }
+  ],
+  "vias": [
+    { "holeDiameter": 12, "diameter": 24, "x": 50, "y": 50, "net": "GND" }
+  ]
+}

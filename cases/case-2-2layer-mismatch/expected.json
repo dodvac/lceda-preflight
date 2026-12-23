@@ -1,0 +1,20 @@
+{
+  "description": "2 层 1.6mm 厚介质板跑 USB 差分误规划：USB_DP/USB_DM 识别为 diff，单端 z0=130.1Ω>120Ω 且 status=FAIL；4 层规划首项 singleW.mm<0.6；Markdown 报告包含上述结论。默认退出码 0。",
+  "expectExitCode": 0,
+  "assertions": [
+    { "path": "analysis.controlled.length", "op": "===", "value": 2 },
+    { "path": "analysis.groups[net=USB_DP&layerId=1].kind", "op": "===", "value": "diff" },
+    { "path": "analysis.groups[net=USB_DP&layerId=1].targetDiff", "op": "===", "value": 90 },
+    { "path": "analysis.groups[net=USB_DP&layerId=1].z0", "op": ">", "value": 120 },
+    { "path": "analysis.groups[net=USB_DP&layerId=1].status", "op": "===", "value": "FAIL" },
+    { "path": "analysis.groups[net=USB_DM&layerId=1].kind", "op": "===", "value": "diff" },
+    { "path": "analysis.groups[net=USB_DM&layerId=1].z0", "op": ">", "value": 120 },
+    { "path": "analysis.groups[net=USB_DM&layerId=1].status", "op": "===", "value": "FAIL" },
+    { "path": "summary.fail", "op": "===", "value": 2 },
+    { "path": "status", "op": "===", "value": "FAIL" },
+    { "path": "markdown", "op": "contains", "value": "USB_DP" },
+    { "path": "markdown", "op": "contains", "value": "差分 90Ω" },
+    { "path": "markdown", "op": "contains", "value": "FAIL" }
+  ],
+  "custom": ["case2FourLayerAndMarkdown"]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "案例3：更换板厂工艺下限（1.5mm）叠加孤立无参考铜层",
+  "targetSingleZ0": 50,
+  "targetDiffZ0": 90,
+  "processOverrides": { "minTraceMm": 1.5 },
+  "stackup": [
+    { "layerId": 1, "layerName": "Top Layer", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1000 },
+    { "layerId": 3, "layerName": "FR4", "kind": "dielectric", "material": "FR4", "thickness": 59.449, "permittivity": 4.5, "zIndex": 1001 },
+    { "layerId": 2, "layerName": "Bottom Layer", "kind": "copper", "material": "Copper", "thickness": 1.378, "zIndex": 1002 },
+    { "layerId": 4, "layerName": "孤立铜层", "kind": "copper", "material": "Copper", "thickness": 1.38, "zIndex": 1003 }
+  ],
+  "traces": [
+    { "net": "USB_DP", "layerId": 1, "wRaw": 10, "x": 10, "y": 10 },
+    { "net": "USB_DM", "layerId": 1, "wRaw": 10, "x": 14, "y": 10 },
+    { "net": "GND", "layerId": 1, "wRaw": 40, "x": 30, "y": 10 },
+    { "net": "GND", "layerId": 99, "wRaw": 20, "x": 40, "y": 10 },
+    { "net": "CLK_ISO", "layerId": 4, "wRaw": 10, "x": 20, "y": 20 },
+    { "net": "RF_85", "layerId": 1, "wRaw": 30, "x": 50, "y": 20 }
+  ],
+  "vias": [
+    { "holeDiameter": 12, "diameter": 24, "x": 60, "y": 50, "net": "GND" }
+  ],
+  "overrides": {
+    "RF_85": { "kind": "single", "value": 85 }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "description": "4 层板正常控阻抗场景：CLK_50M 50Ω 接近目标判 OK，USB 差分可给出满足工艺的差分线宽/间距方案，叠层总厚按给定 mil 厚度精确求和为 1.54mm（在 1.5–1.65mm 区间），工艺对账全 OK。",
+  "expectExitCode": 0,
+  "assertions": [
+    { "path": "analysis.controlled.length", "op": ">=", "value": 2 },
+    { "path": "analysis.groups[net=CLK_50M].status", "op": "===", "value": "OK" },
+    { "path": "analysis.groups[net=CLK_50M].kind", "op": "===", "value": "single" },
+    { "path": "analysis.groups[net=CLK_50M].z0", "op": "between", "value": [49, 51] },
+    { "path": "analysis.groups[net=CLK_50M].suggestStatus", "op": "===", "value": "OK" },
+    { "path": "stackup.totalMm", "op": "between", "value": [1.5, 1.65] },
+    { "path": "stackup.coppers.length", "op": "===", "value": 4 },
+    { "path": "stackup.unit", "op": "===", "value": "mil" },
+    { "path": "checks.checks[id=P08].status", "op": "===", "value": "OK" },
+    { "path": "checks.checks[id=P09].status", "op": "===", "value": "OK" },
+    { "path": "checks.status", "op": "===", "value": "OK" },
+    { "path": "plans.length", "op": ">", "value": 0 },
+    { "path": "markdown", "op": "contains", "value": "CLK_50M" }
+  ],
+  "custom": ["controlledSuggestMeetsProcessOrExplicit", "usbDiffPairFeasibleOn4L"]
+}

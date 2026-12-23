@@ -1,13 +1,14 @@
 {
   "name": "lceda-preflight",
-  "version": "0.2.0",
-  "description": "嘉立创EDA 投板前工程体检与改版工具（.eprj3 离线检查 + 可视化工作台 + 电气核算 + lceda-pro CLI 联动） #嘉立创EDA AI生态热身赛",
+  "version": "1.2.6",
+  "description": "嘉立创EDA 叠层与阻抗规划助手：结合 PCB 真实叠层与板厂工艺参数规划板层结构与走线线宽（EDA 插件 + CLI） #嘉立创EDA AI生态热身赛",
   "type": "module",
   "bin": {
     "lceda-preflight": "bin/lceda-preflight.js"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:cases": "node cases/run-cases.mjs"
   },
   "engines": {
     "node": ">=22"

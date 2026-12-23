@@ -1,0 +1,26 @@
+{
+  "name": "案例1：4层板 USB2.0 差分与 50MHz 时钟控阻抗",
+  "targetSingleZ0": 50,
+  "targetDiffZ0": 90,
+  "stackup": [
+    { "layerId": 1, "layerName": "Top Layer", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1000 },
+    { "layerId": 301, "layerName": "PP", "kind": "dielectric", "material": "FR4", "thickness": 7.87, "permittivity": 4.2, "zIndex": 1001 },
+    { "layerId": 15, "layerName": "Inner1", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1002 },
+    { "layerId": 302, "layerName": "Core", "kind": "dielectric", "material": "FR4", "thickness": 39.37, "permittivity": 4.5, "zIndex": 1003 },
+    { "layerId": 16, "layerName": "Inner2", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1004 },
+    { "layerId": 303, "layerName": "PP2", "kind": "dielectric", "material": "FR4", "thickness": 7.87, "permittivity": 4.2, "zIndex": 1005 },
+    { "layerId": 2, "layerName": "Bottom Layer", "kind": "copper", "material": "Copper", "thickness": 1.378, "zIndex": 1006 }
+  ],
+  "traces": [
+    { "net": "USB_DP", "layerId": 1, "wRaw": 10, "x": 100, "y": 100 },
+    { "net": "USB_DM", "layerId": 1, "wRaw": 10, "x": 120, "y": 100 },
+    { "net": "CLK_50M", "layerId": 1, "wRaw": 13.366, "x": 140, "y": 100 },
+    { "net": "GND", "layerId": 1, "wRaw": 20, "x": 160, "y": 100 },
+    { "net": "SIG1", "layerId": 1, "wRaw": 12, "x": 180, "y": 100 }
+  ],
+  "vias": [
+    { "holeDiameter": 12, "diameter": 24, "x": 10, "y": 10, "net": "GND" },
+    { "holeDiameter": 12, "diameter": 24, "x": 50, "y": 10, "net": "GND" }
+  ],
+  "plan": { "layers": 4, "targetSingleZ0": 50, "targetDiffZ0": 90, "boardMm": 1.6, "copperOz": 1 }
+}

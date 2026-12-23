@@ -1,56 +1,203 @@
-/* 叠层与阻抗规划 · 计算核心
- * 浏览器里挂到 window.LcedaPlanCore；Node 测试通过 vm 加载同一份文件，保证测的就是线上逻辑。
- * 公式口径：微带线 / 带状线采用 IPC-2141A 近似式，用于投板前的线宽-阻抗规划与工艺对账，
- * 最终阻抗以板厂阻抗控制报告为准。
+/* 叠层与阻抗规划助手 · 计算核心（单一事实来源）
+ * 浏览器：挂到 window.LcedaPlanCore；Node：由 src/plan/load-core.js 用 vm 加载同一份文件。
+ * 公式口径：微带线 / 带状线特征阻抗采用 IPC-2141A 近似式；差分阻抗采用奇模耦合近似系数。
+ * 用途：投板前的板层结构与走线线宽规划（±10% 量级），正式阻抗控制以板厂阻抗报告为准。
  */
 (function (root) {
   'use strict';
 
   var MIL_TO_MM = 0.0254;
 
-  /* 嘉立创标准工艺能力（1–2 层 FR4、常规交期）。超出档位需选高级工艺，可能加价或改叠层。 */
-  var JLC = {
-    name: '嘉立创标准工艺（1–2 层 FR4）',
-    minTraceMm: 0.09,          // 3.5 mil，1oz 铜的加工极限
-    standardTraceMm: 0.15,     // 6 mil，不加价档
-    minGapMm: 0.09,
-    minHoleMm: 0.30,           // 机械钻孔最小成品孔径
-    advHoleMm: 0.20,           // 高级工艺
-    minAnnularMm: 0.13,        // 单边孔环极限
+  /* 默认板厂工艺参数（来自嘉立创EDA 内置 JLCPCB Capability 规则表实测值） */
+  var DEFAULT_PROCESS = {
+    id: 'jlc-2layer-default',
+    name: '嘉立创 2 层标准工艺（内置默认）',
+    source: 'default',
+    minTraceMm: 0.127,          // 5 mil（1oz，JLCPCB Two Layers 规则表 minValue）
+    standardTraceMm: 0.254,     // 10 mil（规则表 defaultValue）
+    maxTraceMm: 2.54,
+    minGapMm: 0.127,            // 5 mil
+    minDiffGapMm: 0.1524,       // 6 mil（差分规则表 minValue）
+    minHoleMm: 0.3,             // 机械钻孔成品孔径下限
+    defaultHoleMm: 0.305,
+    minOuterMm: 0.5,
+    defaultOuterMm: 0.61,
+    minAnnularMm: 0.1,
     recommendAnnularMm: 0.15,
-    minDielectricMm: 0.10,     // 芯板 / 半固化片最小介质厚度
-    minViaGapMm: 0.25,         // 过孔边缘最小间距（参考值）
-    boardThicknessOptions: [0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0, 2.5, 3.0, 3.2],
-    copperOzOptions: [1, 2],
-    copperMmPerOz: 0.035,
-    maxLayers: 6,
-    impedanceTolerance: 0.10   // 阻抗控制公差 ±10%
+    minDielectricMm: 0.1,
+    minViaGapMm: 0.25,
+    boardThicknessOptions: [0.8, 1.0, 1.2, 1.6, 2.0],
+    copperOzOptions: [0.5, 1, 2],
+    maxLayers: 32,
+    impedanceTolerance: 0.1     // 阻抗规划允许偏差 ±10%
   };
 
-  function num(v, d) {
-    var n = Number(v);
-    return isFinite(n) ? n : d;
+  /* 嘉立创常见叠层介质分配参考（用于板层结构规划的候选模板，介质厚度单位 mm） */
+  var STACK_TEMPLATES = {
+    2: [
+      { name: '2 层标准 1.6mm', coppers: 2, boardMm: 1.6, copperMm: 0.035, dielectrics: [{ mm: 1.51, er: 4.5, material: 'FR4 芯板' }] },
+      { name: '2 层薄板 1.0mm', coppers: 2, boardMm: 1.0, copperMm: 0.035, dielectrics: [{ mm: 0.91, er: 4.5, material: 'FR4 芯板' }] }
+    ],
+    4: [
+      { name: '4 层 1.6mm（厚介质 0.21mm）', coppers: 4, boardMm: 1.6, copperMm: 0.035, dielectrics: [{ mm: 0.21, er: 4.2, material: 'PP' }, { mm: 1.0, er: 4.5, material: 'FR4 芯板' }, { mm: 0.21, er: 4.2, material: 'PP' }] },
+      { name: '4 层 1.6mm（薄介质 0.15mm）', coppers: 4, boardMm: 1.6, copperMm: 0.035, dielectrics: [{ mm: 0.15, er: 4.2, material: 'PP' }, { mm: 1.12, er: 4.5, material: 'FR4 芯板' }, { mm: 0.15, er: 4.2, material: 'PP' }] },
+      { name: '4 层 1.6mm（超薄 0.10mm）', coppers: 4, boardMm: 1.6, copperMm: 0.035, dielectrics: [{ mm: 0.1, er: 4.2, material: 'PP' }, { mm: 1.22, er: 4.5, material: 'FR4 芯板' }, { mm: 0.1, er: 4.2, material: 'PP' }] }
+    ],
+    6: [
+      { name: '6 层 1.6mm（SIG-GND-SIG-GND-PWR-SIG）', coppers: 6, boardMm: 1.6, copperMm: 0.035, dielectrics: [{ mm: 0.15, er: 4.2, material: 'PP' }, { mm: 0.6, er: 4.5, material: '芯板' }, { mm: 0.15, er: 4.2, material: 'PP' }, { mm: 0.6, er: 4.5, material: '芯板' }, { mm: 0.15, er: 4.2, material: 'PP' }] },
+      { name: '6 层 1.6mm（薄介质 0.10mm）', coppers: 6, boardMm: 1.6, copperMm: 0.035, dielectrics: [{ mm: 0.1, er: 4.2, material: 'PP' }, { mm: 0.64, er: 4.5, material: '芯板' }, { mm: 0.1, er: 4.2, material: 'PP' }, { mm: 0.64, er: 4.5, material: '芯板' }, { mm: 0.1, er: 4.2, material: 'PP' }] }
+    ]
+  };
+
+  /* 常见叠层排列命名（外层信号时） */
+  function stackRoleNames(n) {
+    if (n === 2) return ['Top (信号)', 'Bottom (信号/地)'];
+    if (n === 4) return ['Top (信号)', 'Inner1 (参考地)', 'Inner2 (电源/地)', 'Bottom (信号)'];
+    if (n === 6) return ['Top (信号)', 'Inner1 (参考地)', 'Inner2 (信号)', 'Inner3 (参考地)', 'Inner4 (电源)', 'Bottom (信号)'];
+    return Array.from({ length: n }, function (_, i) { return i === 0 ? 'Top' : i === n - 1 ? 'Bottom' : 'Inner' + i; });
   }
 
-  function round(v, p) {
-    var f = Math.pow(10, p == null ? 2 : p);
-    return Math.round(v * f) / f;
+  function num(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
+  function round(v, p) { var f = Math.pow(10, p == null ? 2 : p); return Math.round(v * f) / f; }
+
+  /* ---------- 从 EDA 内置 JLCPCB 规则表解析工艺参数 ---------- */
+
+  function deepEntries(obj, path, out) {
+    out = out || [];
+    if (!obj || typeof obj !== 'object') return out;
+    Object.keys(obj).forEach(function (k) {
+      var p = path ? path + '.' + k : k;
+      var v = obj[k];
+      if (v && typeof v === 'object') deepEntries(v, p, out);
+      else out.push({ path: p, key: k, value: v });
+    });
+    return out;
+  }
+
+  function pickFormRange(groupObj, itemName) {
+    var g = groupObj && groupObj[itemName];
+    if (!g || !g.form) return null;
+    var f = g.form;
+    var ent = deepEntries(f, '', []);
+    function first(keys) {
+      for (var i = 0; i < ent.length; i++) if (keys.indexOf(ent[i].key) >= 0 && typeof ent[i].value === 'number') return ent[i].value;
+      return null;
+    }
+    return {
+      min: first(['minValue', 'strokeWidthMin', 'viaInnerdiameterMin']),
+      def: first(['defaultValue', 'strokeWidthDefault', 'viaInnerdiameterDefault']),
+      max: first(['maxValue', 'strokeWidthMax', 'viaInnerdiameterMax'])
+    };
+  }
+
+  /**
+   * 把 EDA 内置规则配置（pcb_Drc.getRuleConfiguration）解析成工艺参数。
+   * 不同层数板型的 form 结构有差异（有的用 data["1"].minValue，有的用 strokeWidthMin），统一兼容。
+   */
+  function parseJlcRuleConfig(ruleConf, overrides) {
+    if (!ruleConf || !ruleConf.config) return mergeProcess(DEFAULT_PROCESS, overrides || {});
+    var c = ruleConf.config;
+    var phys = c.Physics || {};
+    var spacing = c.Spacing || {};
+
+    var t1 = pickFormRange(phys.Track || {}, 'copperThickness1oz') || {};
+    var t2 = pickFormRange(phys.Track || {}, 'copperThickness2oz') || {};
+    var t05 = pickFormRange(phys.Track || {}, 'copperThickness0.5oz') || {};
+
+    var dp = (phys['Differential Pair'] || {}).differentialPair;
+    var dpWidth = null, dpGap = null;
+    if (dp && dp.form) {
+      var e = deepEntries(dp.form, '', []);
+      e.forEach(function (it) {
+        if (it.path.indexOf('strokeWidthTables') === 0) {
+          if (it.key === 'minValue' && dpWidth == null) dpWidth = it.value;
+        }
+        if (it.path.indexOf('diffPairSpacingTables') === 0) {
+          if (it.key === 'minValue' && dpGap == null) dpGap = it.value;
+          if (it.key === 'defaultValue' && dpGap == null) dpGap = it.value;
+        }
+      });
+    }
+
+    var vs = pickFormRange(phys['Via Size'] || {}, 'viaSize') || {};
+    // 过孔外径单独取
+    var outerMin = null, outerDef = null, innerMin = null, innerDef = null;
+    if (phys['Via Size'] && phys['Via Size'].viaSize && phys['Via Size'].viaSize.form) {
+      var vf = phys['Via Size'].viaSize.form;
+      outerMin = vf.viaOuterdiameterMin != null ? vf.viaOuterdiameterMin : null;
+      outerDef = vf.viaOuterdiameterDefault != null ? vf.viaOuterdiameterDefault : null;
+      innerMin = vf.viaInnerdiameterMin != null ? vf.viaInnerdiameterMin : null;
+      innerDef = vf.viaInnerdiameterDefault != null ? vf.viaInnerdiameterDefault : null;
+    }
+    if (innerMin == null) innerMin = vs.min;
+    if (innerDef == null) innerDef = vs.def;
+
+    // 安全间距（1oz 铜档的 Track 间距最小值）
+    var gapMin = null;
+    var spEnt = deepEntries(spacing, '', []);
+    for (var i = 0; i < spEnt.length; i++) {
+      if (/copperThickness1oz/.test(spEnt[i].path) && /track|Trace|Track/i.test(spEnt[i].path) && typeof spEnt[i].value === 'number') { gapMin = spEnt[i].value; break; }
+    }
+
+    var base = {
+      id: 'jlc-rule:' + String(ruleConf.name),
+      name: String(ruleConf.name),
+      source: 'eda-jlc-rule',
+      minTraceMm: t1.min != null ? round(t1.min, 4) : DEFAULT_PROCESS.minTraceMm,
+      standardTraceMm: t1.def != null ? round(t1.def, 4) : DEFAULT_PROCESS.standardTraceMm,
+      maxTraceMm: t1.max != null ? round(t1.max, 4) : DEFAULT_PROCESS.maxTraceMm,
+      minGapMm: gapMin != null ? round(gapMin, 4) : DEFAULT_PROCESS.minGapMm,
+      minDiffGapMm: dpGap != null ? round(dpGap, 4) : DEFAULT_PROCESS.minDiffGapMm,
+      minHoleMm: innerMin != null ? round(innerMin, 4) : DEFAULT_PROCESS.minHoleMm,
+      defaultHoleMm: innerDef != null ? round(innerDef, 4) : DEFAULT_PROCESS.defaultHoleMm,
+      minOuterMm: outerMin != null ? round(outerMin, 4) : DEFAULT_PROCESS.minOuterMm,
+      defaultOuterMm: outerDef != null ? round(outerDef, 4) : DEFAULT_PROCESS.defaultOuterMm,
+      copperProfiles: {
+        '1oz': t1.min != null ? { minMm: round(t1.min, 4), defMm: round(t1.def, 4), maxMm: round(t1.max, 4) } : null,
+        '2oz': t2.min != null ? { minMm: round(t2.min, 4), defMm: round(t2.def, 4), maxMm: round(t2.max, 4) } : null,
+        '0.5oz': t05.min != null ? { minMm: round(t05.min, 4), defMm: round(t05.def, 4), maxMm: round(t05.max, 4) } : null
+      },
+      minDiffTraceMm: dpWidth != null ? round(dpWidth, 4) : null
+    };
+    return mergeProcess(base, overrides || {});
+  }
+
+  function mergeProcess(base, overrides) {
+    var out = {};
+    Object.keys(DEFAULT_PROCESS).forEach(function (k) { out[k] = DEFAULT_PROCESS[k]; });
+    Object.keys(base || {}).forEach(function (k) { if (base[k] !== undefined) out[k] = base[k]; });
+    Object.keys(overrides || {}).forEach(function (k) { if (overrides[k] !== undefined && overrides[k] !== null && overrides[k] !== '') out[k] = overrides[k]; });
+    out.minTraceMm = num(out.minTraceMm, DEFAULT_PROCESS.minTraceMm);
+    out.standardTraceMm = Math.max(out.minTraceMm, num(out.standardTraceMm, out.minTraceMm));
+    out.impedanceTolerance = num(out.impedanceTolerance, 0.1);
+    return out;
+  }
+
+  function applyCopperProfile(process, oz) {
+    var p = mergeProcess(process, {});
+    var cp = p.copperProfiles && p.copperProfiles[oz + 'oz'];
+    if (cp && cp.minMm != null) {
+      p.minTraceMm = cp.minMm;
+      if (cp.defMm != null) p.standardTraceMm = cp.defMm;
+      if (cp.maxMm != null) p.maxTraceMm = cp.maxMm;
+      p.activeCopperOz = oz;
+    } else {
+      p.activeCopperOz = oz;
+    }
+    return p;
   }
 
   /* ---------- 叠层归一化 ---------- */
 
   function isMask(layer) {
     var text = String((layer.name || '') + ' ' + (layer.material || ''));
-    return /阻焊|solder|mask|丝印|silkscreen|字符/i.test(text);
+    return /阻焊|solder|mask|丝印|silkscreen|字符|paste/i.test(text);
   }
 
-  function guessStackupScale(items) {
-    var sum = 0;
-    var n = 0;
-    items.forEach(function (l) {
-      var t = num(l.thickness, 0);
-      if (t > 0) { sum += t; n++; }
-    });
+  function guessStackupScale(rawLayers) {
+    var list = Array.isArray(rawLayers) ? rawLayers : (rawLayers && rawLayers.layers) || [];
+    var sum = 0, n = 0;
+    list.forEach(function (l) { var t = num(l.thickness, 0); if (t > 0) { sum += t; n++; } });
     if (!n) return { scale: MIL_TO_MM, unit: 'mil' };
     if (sum > 200) return { scale: 0.001, unit: 'um' };
     if (sum < 8) return { scale: 1, unit: 'mm' };
@@ -58,20 +205,16 @@
   }
 
   function isCopperLayer(layer, copperIds) {
-    var id = num(layer.layerId, null);
+    var id = num(layer.layerId != null ? layer.layerId : layer.id, null);
     if (copperIds && id != null && copperIds.indexOf(id) >= 0) return true;
     if (/copper|铜/i.test(String(layer.material || ''))) return true;
     var kind = String(layer.kind == null ? '' : layer.kind).toLowerCase();
-    if (kind.indexOf('copper') >= 0) return true;
-    var type = String(layer.layerType == null ? '' : layer.layerType).toLowerCase();
-    if (type.indexOf('copper') >= 0) return true;
+    if (kind === 'copper' || kind.indexOf('copper') >= 0) return true;
     return false;
   }
 
   function summarizeDielectrics(items, startIndex, dir) {
-    var mm = 0;
-    var erSum = 0;
-    var erWeight = 0;
+    var mm = 0, erSum = 0, erWeight = 0;
     for (var i = startIndex + dir; i >= 0 && i < items.length; i += dir) {
       var it = items[i];
       if (it.copper) break;
@@ -86,41 +229,31 @@
     return { mm: round(mm, 4), er: erWeight > 0 ? round(erSum / erWeight, 3) : null };
   }
 
-  /**
-   * 把 EDA 的 getStackup() 结果整理成可计算的叠层模型。
-   * @param {Array|Object} rawLayers 形如 {layers:[{layerId,layerName,material,thickness,permittivity,...}]}
-   * @param {{copperLayerIds?: number[]}} options 走线/过孔上出现过的铜层 id，用于辅助识别铜层
-   */
   function buildStackup(rawLayers, options) {
     options = options || {};
     var list = Array.isArray(rawLayers) ? rawLayers : (rawLayers && rawLayers.layers) || [];
     var copperIds = options.copperLayerIds || [];
+    var scale = options.scale || guessStackupScale(list).scale;
+    var unit = options.unit || guessStackupScale(list).unit;
     var sorted = list.slice().sort(function (a, b) { return num(a.zIndex, 0) - num(b.zIndex, 0); });
-    var scale = guessStackupScale(sorted);
     var items = sorted.map(function (l, i) {
       var thickness = num(l.thickness, 0);
       var item = {
         index: i,
-        layerId: num(l.layerId, null),
+        layerId: num(l.layerId != null ? l.layerId : l.id, null),
         name: String(l.layerName || l.name || ('层 ' + (i + 1))),
         material: String(l.material || ''),
-        mm: thickness > 0 ? round(thickness * scale.scale, 4) : 0,
+        mm: thickness > 0 ? round(thickness * scale, 4) : 0,
         er: num(l.permittivity, null) > 1 ? num(l.permittivity, null) : null,
         loss: num(l.lossTangent, null),
-        copper: false,
-        mask: false,
-        hAbove: 0,
-        hBelow: 0,
-        erAbove: null,
-        erBelow: null,
-        outer: false
+        copper: false, mask: false,
+        hAbove: 0, hBelow: 0, erAbove: null, erBelow: null, outer: false
       };
       item.mask = isMask(item) && !isCopperLayer(l, copperIds);
       item.copper = isCopperLayer(l, copperIds) && !item.mask;
       return item;
     });
 
-    // 若叠层里没有任何层被识别为铜（材料名不标准且没有走线），按厚度兜底：≤0.1mm 视为铜箔
     if (!items.some(function (x) { return x.copper; })) {
       items.forEach(function (it) { if (it.mm > 0 && it.mm <= 0.1) it.copper = true; });
     }
@@ -129,43 +262,84 @@
       if (!item.copper) return;
       var below = summarizeDielectrics(items, i, 1);
       var above = summarizeDielectrics(items, i, -1);
-      item.hBelow = below.mm;
-      item.erBelow = below.er;
-      item.hAbove = above.mm;
-      item.erAbove = above.er;
+      item.hBelow = below.mm; item.erBelow = below.er;
+      item.hAbove = above.mm; item.erAbove = above.er;
       item.outer = i === 0 || i === items.length - 1;
     });
 
     var coppers = items.filter(function (x) { return x.copper; });
-    var totalMm = 0;
-    var minDielectricMm = null;
+    var totalMm = 0, minDielectricMm = null;
     items.forEach(function (x) {
       totalMm += x.mm;
-      if (!x.copper && !x.mask && x.mm > 0) {
-        minDielectricMm = minDielectricMm == null ? x.mm : Math.min(minDielectricMm, x.mm);
-      }
+      if (!x.copper && !x.mask && x.mm > 0) minDielectricMm = minDielectricMm == null ? x.mm : Math.min(minDielectricMm, x.mm);
     });
-
     var copperOz = 0;
-    coppers.forEach(function (c) { copperOz = Math.max(copperOz, c.mm / JLC.copperMmPerOz); });
-
+    coppers.forEach(function (c) { copperOz = Math.max(copperOz, c.mm / 0.035); });
     var byId = {};
     coppers.forEach(function (c) { if (c.layerId != null) byId[c.layerId] = c; });
 
     return {
-      unit: scale.unit,
-      scale: scale.scale,
-      items: items,
-      coppers: coppers,
-      byId: byId,
-      totalMm: round(totalMm, 3),
-      copperOz: round(copperOz, 2),
-      minDielectricMm: minDielectricMm,
-      hasStackup: items.length > 0
+      unit: unit, scale: scale, items: items, coppers: coppers, byId: byId,
+      totalMm: round(totalMm, 3), copperOz: round(copperOz, 2),
+      minDielectricMm: minDielectricMm, hasStackup: items.length > 0
     };
   }
 
-  /* ---------- 走线所在层的参考结构 ---------- */
+  /**
+   * 把 EDA 中已激活、但 getStackup() 未列出的内层（如 setTheNumberOfCopperLayers 后 API 叠层未刷新）补进模型。
+   * 实测：4.1.128 中 setTheNumberOfCopperLayers(4) 后 Inner1/2 已激活，但 getStackup 只返回 Top/Bottom。
+   */
+  function attachActiveInnerCopper(model, allLayers, copperCount) {
+    if (!model || !Array.isArray(allLayers)) return model;
+    var targetCount = num(copperCount, model.coppers.length);
+    var extra = allLayers.filter(function (l) {
+      var isInner = /^Inner\d+$/.test(String(l.name || '')) || l.type === 'INNER' || (l.type === 'SIGNAL' && l.id >= 15 && l.id <= 45);
+      var active = l.layerStatus === 1 || l.layerStatus === undefined || l.layerStatus === true || l.layerStatus === 'ACTIVE' || l.layerStatus === 'Show';
+      return isInner && active && !model.byId[l.id];
+    });
+    if (!extra.length && targetCount <= model.coppers.length) return model;
+    var toAdd = extra.slice(0, Math.max(0, targetCount - model.coppers.length));
+    var outerCoppers = model.coppers.filter(function (c) { return c.layerId === 1 || c.layerId === 2 || c.outer; });
+    var topC = model.byId[1] || model.coppers[0];
+    var botC = model.byId[2] || model.coppers[model.coppers.length - 1];
+    var baseDie = null;
+    model.items.forEach(function (x) { if (!baseDie && !x.copper && !x.mask && x.mm > 0) baseDie = x; });
+
+    // 目标铜层序列：Top、Inner1..InnerN、Bottom
+    var copperSeq = [topC].concat(toAdd.map(function (l) {
+      return { layerId: l.id, name: l.name + '（已开启内层）', material: 'Copper', mm: 0.035, er: null, loss: null, copper: true, mask: false, hAbove: 0, hBelow: 0, erAbove: null, erBelow: null, outer: false, synthetic: true };
+    })).concat(botC && botC !== topC ? [botC] : []);
+
+    var cuTotal = 0;
+    copperSeq.forEach(function (c) { cuTotal += c.mm || 0.035; });
+    var dieSum = Math.max(0.2, (model.totalMm || 1.6) - cuTotal);
+    var gaps = Math.max(1, copperSeq.length - 1);
+    var estMm = Math.round((dieSum / gaps) * 1000) / 1000;
+
+    var newItems = [];
+    copperSeq.forEach(function (c) { c.hAbove = 0; c.hBelow = 0; c.erAbove = null; c.erBelow = null; });
+    copperSeq.forEach(function (c, idx) {
+      c.outer = idx === 0 || idx === copperSeq.length - 1;
+      newItems.push(c);
+      if (idx < copperSeq.length - 1) {
+        // 原 Top 下方介质是 EDA 真实给出的（1.5mm 基材），保留原值；内层间介质按余下板厚均摊估算
+        var isOriginalTopDie = idx === 0 && baseDie && dieSum <= baseDie.mm + 0.2;
+        var d = isOriginalTopDie
+          ? { index: newItems.length, layerId: baseDie.layerId, name: baseDie.name, material: baseDie.material, mm: baseDie.mm, er: baseDie.er || 4.5, copper: false, mask: false, estimated: false }
+          : { index: newItems.length, layerId: null, name: '介质（按板厚均摊估算）', material: 'FR4(估算)', mm: estMm, er: 4.5, copper: false, mask: false, estimated: true };
+        newItems.push(d);
+        c.hBelow = d.mm; c.erBelow = d.er;
+        copperSeq[idx + 1].hAbove = d.mm; copperSeq[idx + 1].erAbove = d.er;
+      }
+    });
+    model.items = newItems;
+    model.coppers = copperSeq;
+    model.copperCount = copperSeq.length;
+    model.byId = {};
+    copperSeq.forEach(function (c) { if (c.layerId != null) model.byId[c.layerId] = c; });
+    model.incompleteStackup = true;
+    return model;
+  }
 
   function structureOf(copper) {
     if (!copper) return null;
@@ -173,18 +347,13 @@
     var hasBelow = copper.hBelow > 0;
     if (hasAbove && hasBelow) {
       return {
-        type: 'stripline',
-        label: '带状线（上下均有参考面）',
+        type: 'stripline', label: '带状线（上下均有参考面）',
         b: round(copper.hAbove + copper.hBelow, 4),
         er: round(((copper.erAbove || 4.4) * copper.hAbove + (copper.erBelow || 4.4) * copper.hBelow) / (copper.hAbove + copper.hBelow), 3)
       };
     }
-    if (hasBelow) {
-      return { type: 'microstrip', label: '微带线（下方参考面）', h: copper.hBelow, er: copper.erBelow || 4.4 };
-    }
-    if (hasAbove) {
-      return { type: 'microstrip', label: '微带线（上方参考面）', h: copper.hAbove, er: copper.erAbove || 4.4 };
-    }
+    if (hasBelow) return { type: 'microstrip', label: '微带线（下方参考面）', h: copper.hBelow, er: copper.erBelow || 4.4 };
+    if (hasAbove) return { type: 'microstrip', label: '微带线（上方参考面）', h: copper.hAbove, er: copper.erAbove || 4.4 };
     return null;
   }
 
@@ -196,11 +365,15 @@
     if (!coppers.length) return null;
     if (id === 1) return coppers[0];
     if (id === 2) return coppers[coppers.length - 1];
-    var idx = Math.min(coppers.length - 1, Math.max(0, num(id, 1) - 2));
-    return coppers[idx];
+    // 内层：优先按名字 Inner1 对应第二个铜层
+    var innerMatch = coppers.find(function (c) { return new RegExp('Inner' + (num(id, 0) - 14) + '([^0-9]|$)').test(c.name); });
+    if (innerMatch) return innerMatch;
+    var idx = Math.min(coppers.length - 1, Math.max(0, num(id, 2) - 14));
+    if (id >= 15 && coppers.length > 2) return coppers[Math.min(coppers.length - 2, idx)];
+    return coppers[Math.min(coppers.length - 1, Math.max(0, num(id, 1) - 1))];
   }
 
-  /* ---------- 阻抗公式（IPC-2141A 近似） ---------- */
+  /* ---------- 单端阻抗公式（IPC-2141A 近似） ---------- */
 
   function microstripZ0(w, h, t, er) {
     if (!(w > 0) || !(h > 0)) return null;
@@ -224,45 +397,18 @@
     return round((er2 + 1) / 2 + ((er2 - 1) / 2) / Math.sqrt(1 + (12 * h) / w), 3);
   }
 
-  /** 按叠层结构与线宽算单端特征阻抗（单位 mm） */
-  function z0For(model, layerId, widthMm) {
-    var copper = resolveCopper(model, layerId);
-    var st = structureOf(copper);
-    if (!st) return { ok: false, reason: '该铜层没有可用参考平面，无法计算阻抗', structure: null };
-    var t = copper.mm > 0 ? copper.mm : JLC.copperMmPerOz;
-    var z = st.type === 'stripline' ? striplineZ0(widthMm, st.b, t, st.er) : microstripZ0(widthMm, st.h, t, st.er);
-    if (!z) return { ok: false, reason: '线宽/介质厚超出公式适用范围', structure: st };
-    return {
-      ok: true,
-      z0: round(z, 1),
-      structure: st,
-      tMm: round(t, 4),
-      effEr: st.type === 'microstrip' ? effErMicrostrip(widthMm, st.h, st.er) : round(st.er, 3),
-      layerName: copper.name,
-      layerId: copper.layerId
-    };
+  function calcSingleZ0(type, w, hOrB, t, er) {
+    return type === 'stripline' ? striplineZ0(w, hOrB, t, er) : microstripZ0(w, hOrB, t, er);
   }
 
-  /** 反算：目标阻抗对应的线宽（mm），二分搜索 */
-  function widthForZ0(model, layerId, targetZ0, type) {
-    var copper = resolveCopper(model, layerId);
-    var st = structureOf(copper);
-    if (!st || !(targetZ0 > 0)) return null;
-    var t = copper.mm > 0 ? copper.mm : JLC.copperMmPerOz;
-    var wantType = type || st.type;
-    var isStrip = wantType === 'stripline';
-    var h = isStrip ? st.b : st.h;
-    var er = st.er;
-    if (!(h > 0) || !(er > 1)) return null;
-    function z(w) {
-      return isStrip ? striplineZ0(w, h, t, er) : microstripZ0(w, h, t, er);
-    }
-    // 公式在“介质厚/线宽”过小时会失效，先按几何取有效区间上限
-    var maxW = isStrip ? (1.9 * h - t) / 0.8 : (5.98 * h - t) / 0.8;
+  function solveSingleWidth(targetZ0, type, hOrB, t, er) {
+    if (!(targetZ0 > 0) || !(hOrB > 0) || !(er > 1)) return null;
+    t = t > 0 ? t : 0.035;
+    function z(w) { return calcSingleZ0(type, w, hOrB, t, er); }
+    var maxW = type === 'stripline' ? (1.9 * hOrB - t) / 0.8 : (5.98 * hOrB - t) / 0.8;
     var lo = 0.01;
-    var hi = Math.max(0.05, Math.min(20, maxW * 0.98));
-    var zLo = z(lo);
-    var zHi = z(hi);
+    var hi = Math.max(0.05, Math.min(30, maxW * 0.98));
+    var zLo = z(lo), zHi = z(hi);
     if (!zLo || !zHi) return null;
     if (zLo < targetZ0 || zHi > targetZ0) return null;
     for (var i = 0; i < 60; i++) {
@@ -272,22 +418,94 @@
     return round((lo + hi) / 2, 4);
   }
 
+  /* ---------- 差分阻抗与线宽/间距联合求解 ---------- */
+
+  /** 奇模耦合近似：微带线 diff = 2*Z0*(1-0.48*exp(-0.96*s/h))，带状线 diff = 2*Z0*(1-0.347*exp(-2.9*s/b)) */
+  function diffZ0(type, w, s, hOrB, t, er) {
+    var z0 = calcSingleZ0(type, w, hOrB, t, er);
+    if (!z0 || !(s >= 0) || !(hOrB > 0)) return null;
+    var factor = type === 'stripline' ? (1 - 0.347 * Math.exp(-2.9 * s / hOrB)) : (1 - 0.48 * Math.exp(-0.96 * s / hOrB));
+    return round(2 * z0 * factor, 2);
+  }
+
+  /** 给定差分目标阻抗与候选间距列表，求 (线宽 w, 间距 s) 组合并按工艺约束过滤、排序 */
+  function solveDiffOptions(targetDiffZ0, type, hOrB, t, er, process, opts) {
+    opts = opts || {};
+    var p = process || DEFAULT_PROCESS;
+    var gapsMm = opts.gapsMm || [6, 8, 10, 12, 15, 20, 25].map(function (mil) { return round(mil * MIL_TO_MM, 4); });
+    var out = [];
+    var tCu = t > 0 ? t : 0.035;
+    var maxW = type === 'stripline' ? (1.9 * hOrB - tCu) / 0.8 : (5.98 * hOrB - tCu) / 0.8;
+    var hi0 = Math.max(0.05, Math.min(10, maxW * 0.98));
+    gapsMm.forEach(function (s) {
+      // 二分求该间距下满足目标差分阻抗的线宽（上界受公式有效区间约束）
+      var lo = 0.01, hi = hi0;
+      function z(w) { return diffZ0(type, w, s, hOrB, tCu, er); }
+      var zLo = z(lo), zHi = z(hi);
+      if (!zLo || !zHi) return;
+      if (zLo < targetDiffZ0 || zHi > targetDiffZ0) return;
+      for (var i = 0; i < 50; i++) {
+        var mid = (lo + hi) / 2;
+        if (z(mid) > targetDiffZ0) lo = mid; else hi = mid;
+      }
+      var w = (lo + hi) / 2;
+      var feasible = w >= p.minTraceMm && s >= (p.minGapMm || 0) && w <= (p.maxTraceMm || 10);
+      var standardOk = w >= p.standardTraceMm && s >= (p.minGapMm || 0) * 1.2;
+      var score = (feasible ? 0 : 1000) + (standardOk ? 0 : 50) + w * 10 + s * 2;
+      out.push({
+        wMm: round(w, 4), wMil: round(w / MIL_TO_MM, 1),
+        sMm: round(s, 4), sMil: round(s / MIL_TO_MM, 1),
+        zDiff: diffZ0(type, w, s, hOrB, t, er),
+        feasible: feasible,
+        status: !feasible ? 'FAIL' : standardOk ? 'OK' : 'WARN',
+        score: score
+      });
+    });
+    out.sort(function (a, b) { return a.score - b.score; });
+    return out;
+  }
+
+  /* ---------- 叠层模型接口 ---------- */
+
+  function z0For(model, layerId, widthMm) {
+    var copper = resolveCopper(model, layerId);
+    var st = structureOf(copper);
+    if (!st) return { ok: false, reason: '该铜层没有可用参考平面（介质厚度缺失），无法计算阻抗', structure: null };
+    var t = copper.mm > 0 ? copper.mm : 0.035;
+    var z = calcSingleZ0(st.type, widthMm, st.type === 'stripline' ? st.b : st.h, t, st.er);
+    if (!z) return { ok: false, reason: '线宽/介质厚超出公式适用范围', structure: st };
+    return {
+      ok: true, z0: round(z, 1), structure: st, tMm: round(t, 4),
+      effEr: st.type === 'microstrip' ? effErMicrostrip(widthMm, st.h, st.er) : round(st.er, 3),
+      layerName: copper.name, layerId: copper.layerId
+    };
+  }
+
+  function widthForZ0(model, layerId, targetZ0, type) {
+    var copper = resolveCopper(model, layerId);
+    var st = structureOf(copper);
+    if (!st || !(targetZ0 > 0)) return null;
+    var t = copper.mm > 0 ? copper.mm : 0.035;
+    var wantType = type || st.type;
+    var h = wantType === 'stripline' ? st.b : st.h;
+    return solveSingleWidth(targetZ0, wantType, h, t, st.er);
+  }
+
   /* ---------- 网络识别 ---------- */
 
   var SIGNAL_RULES = [
     { re: /(USB3|SSTX|SSRX|SSTXP|SSTRX)/, label: 'USB 3.x 超高速差分', kind: 'diff', diff: 90 },
-    { re: /(USB_?(DP|DM)|USB_?(D\+|D-)|(^|[^A-Z])(D\+|D-)|USBDP|USBDM)/, label: 'USB 2.0 高速差分', kind: 'diff', diff: 90 },
+    { re: /(USB_?(DP|DM)|USB_?(D\+|D-)|(^|[^A-Z0-9])(D\+|D-)|USBDP|USBDM|USB\+|USB-)/, label: 'USB 2.0 高速差分', kind: 'diff', diff: 90 },
     { re: /(CAN_?H|CAN_?L|CANH|CANL)/, label: 'CAN 差分', kind: 'diff', diff: 120 },
-    { re: /(RS485|485_?A|485_?B|MAX485)/, label: 'RS485 差分', kind: 'diff', diff: 120 },
+    { re: /(RS485|485_?A|485_?B)/, label: 'RS485 差分', kind: 'diff', diff: 120 },
     { re: /(ETH|MDI|TX_?[PN]|RX_?[PN]|RGMII|RJ45)/, label: '以太网 / 高速差分', kind: 'diff', diff: 100 },
     { re: /(LVDS|TMDS|HDMI|MIPI)/, label: 'LVDS / 差分视频', kind: 'diff', diff: 100 },
-    { re: /(RF|ANT|WIFI|BLUETOOTH|BLE_?ANT|2G4)/, label: '射频 50Ω', kind: 'single', single: 50 },
+    { re: /(RF|ANT|WIFI|BLUETOOTH|2G4)/, label: '射频 50Ω', kind: 'single', single: 50 },
     { re: /(CLK|SCK|SCLK|MCLK|PCLK|OSC|HSYNC|VSYNC|XTAL)/, label: '时钟 / 高速单端', kind: 'single', single: 50 },
     { re: /(SDIO|SD_?(CLK|CMD|D[0-3]))/, label: 'SDIO / SD 卡', kind: 'single', single: 50 },
     { re: /(SWCLK|SWDIO|JTAG|TCK|TMS)/, label: '调试接口（无需控阻抗）', kind: 'none' }
   ];
 
-  /** 按网络名判断是否应做阻抗控制 */
   function classifyNet(name) {
     var raw = String(name == null ? '' : name).trim();
     var n = raw.toUpperCase().replace(/\s+/g, '');
@@ -295,16 +513,22 @@
     for (var i = 0; i < SIGNAL_RULES.length; i++) {
       var rule = SIGNAL_RULES[i];
       if (!rule.re.test(n)) continue;
-      if (rule.kind === 'none') return { label: rule.label, kind: 'none', target: null, targetDiff: null };
-      if (rule.kind === 'diff') {
-        return { label: rule.label, kind: 'diff', target: rule.diff / 2, targetDiff: rule.diff };
-      }
-      return { label: rule.label, kind: 'single', target: rule.single, targetDiff: null };
+      if (rule.kind === 'none') return { label: rule.label, kind: 'none', target: null, targetDiff: null, auto: true };
+      if (rule.kind === 'diff') return { label: rule.label, kind: 'diff', target: rule.diff / 2, targetDiff: rule.diff, auto: true };
+      return { label: rule.label, kind: 'single', target: rule.single, targetDiff: null, auto: true };
     }
     return null;
   }
 
-  /* ---------- 工程分析 ---------- */
+  /** 把用户自定义目标转成 cls 结构。spec: {kind:'none'|'single'|'diff', value} */
+  function overrideClassify(baseCls, spec) {
+    if (!spec) return baseCls;
+    if (spec.kind === 'none') return { label: '手动指定：不控阻抗', kind: 'none', target: null, targetDiff: null, auto: false };
+    if (spec.kind === 'diff') return { label: '手动指定：差分 ' + spec.value + 'Ω', kind: 'diff', target: num(spec.single) || round(num(spec.value) / 2, 1), targetDiff: num(spec.value), auto: false };
+    return { label: '手动指定：单端 ' + spec.value + 'Ω', kind: 'single', target: num(spec.value), targetDiff: null, auto: false };
+  }
+
+  /* ---------- 工程走线/过孔分析 ---------- */
 
   function median(list) {
     if (!list.length) return 0;
@@ -312,20 +536,13 @@
     return s[Math.floor(s.length / 2)];
   }
 
-  /**
-   * 走线聚合 + 阻抗核算。
-   * @param model buildStackup 的结果
-   * @param traces [{net, layerId, wRaw, x, y}]（wRaw 为文档原始单位）
-   * @param {{unitScale:number}} options unitScale = 原始单位→mm
-   */
   function analyze(model, traces, options) {
     options = options || {};
-    var scale = options.unitScale || MIL_TO_MM;
+    var process = options.process || DEFAULT_PROCESS;
+    var overrides = options.overrides || {};
     var list = Array.isArray(traces) ? traces : [];
     var widthsRaw = list.map(function (t) { return num(t.wRaw, 0); }).filter(function (w) { return w > 0; });
-    var med = median(widthsRaw);
-    var unit = med > 3 ? 'mil' : 'mm';
-    if (options.unit) unit = options.unit;
+    var unit = options.unit || (median(widthsRaw) > 3 ? 'mil' : 'mm');
     var traceScale = unit === 'mil' ? MIL_TO_MM : 1;
 
     var map = {};
@@ -333,35 +550,25 @@
       var w = num(t.wRaw, 0);
       if (!(w > 0)) return;
       var layerId = num(t.layerId, 0);
-      var key = String(t.net || '') + '|' + layerId + '|' + round(w, 3);
+      var net = String(t.net || '');
+      var key = net + '|' + layerId + '|' + round(w, 3);
       if (!map[key]) {
-        map[key] = {
-          key: key,
-          net: String(t.net || ''),
-          layerId: layerId,
-          widthMm: round(w * traceScale, 4),
-          widthMil: round(w * traceScale / MIL_TO_MM, 1),
-          count: 0,
-          x: num(t.x, 0),
-          y: num(t.y, 0)
-        };
+        map[key] = { key: key, net: net, layerId: layerId, widthMm: round(w * traceScale, 4), widthMil: round(w * traceScale / MIL_TO_MM, 1), count: 0, x: num(t.x, 0), y: num(t.y, 0) };
       }
       map[key].count++;
     });
 
     var groups = Object.keys(map).map(function (k) { return map[k]; });
-    var minWidthMm = null;
-    var maxWidthMm = null;
+    var minWidthMm = null, maxWidthMm = null;
     var byLayer = {};
     groups.forEach(function (g) {
       minWidthMm = minWidthMm == null ? g.widthMm : Math.min(minWidthMm, g.widthMm);
       maxWidthMm = maxWidthMm == null ? g.widthMm : Math.max(maxWidthMm, g.widthMm);
       var z = z0For(model, g.layerId, g.widthMm);
       var copper = resolveCopper(model, g.layerId);
-      var cls = classifyNet(g.net);
+      var cls = overrideClassify(classifyNet(g.net), overrides[g.net] || overrides['*']);
       g.layerName = copper ? copper.name : ('层 ' + g.layerId);
-      g.z = z;
-      g.z0 = z.ok ? z.z0 : null;
+      g.z = z; g.z0 = z.ok ? z.z0 : null;
       g.structureType = z.structure ? z.structure.type : null;
       g.structureLabel = z.structure ? z.structure.label : (z.reason || '未知结构');
       g.effEr = z.effEr || null;
@@ -369,237 +576,323 @@
       g.target = cls && cls.target ? cls.target : null;
       g.targetDiff = cls && cls.targetDiff ? cls.targetDiff : null;
       g.kind = cls ? cls.kind : 'none';
-      g.status = 'INFO';
-      g.deltaPct = null;
-      g.suggestMm = null;
-      g.suggestMil = null;
-      g.suggestStatus = 'INFO';
+      g.status = 'INFO'; g.deltaPct = null; g.suggestMm = null; g.suggestMil = null; g.suggestStatus = 'INFO';
+
       if (cls && cls.target && cls.kind !== 'none') {
         if (!g.z0) {
           g.status = 'FAIL';
         } else {
           var delta = (g.z0 - cls.target) / cls.target;
           g.deltaPct = Math.round(delta * 1000) / 10;
-          var tol = JLC.impedanceTolerance;
+          var tol = process.impedanceTolerance;
           g.status = Math.abs(delta) <= tol ? 'OK' : Math.abs(delta) <= tol * 2 ? 'WARN' : 'FAIL';
         }
         var sug = widthForZ0(model, g.layerId, cls.target, g.structureType);
         if (sug) {
-          g.suggestMm = sug;
-          g.suggestMil = round(sug / MIL_TO_MM, 1);
-          g.suggestStatus = sug < JLC.minTraceMm ? 'FAIL' : sug < JLC.standardTraceMm ? 'WARN' : 'OK';
+          g.suggestMm = sug; g.suggestMil = round(sug / MIL_TO_MM, 1);
+          g.suggestStatus = sug < process.minTraceMm ? 'FAIL' : sug < process.standardTraceMm ? 'WARN' : 'OK';
+          g.suggestWRaw = unit === 'mil' ? round(sug / MIL_TO_MM, 2) : sug;
+        }
+        // 若是差分网络：按差分阻抗（当前线宽 + 参考最小间距 sRef）判状态，并给出差分 (w, s) 方案
+        if (cls.kind === 'diff' && cls.targetDiff && g.structureType) {
+          var copper2 = resolveCopper(model, g.layerId);
+          var t = copper2 && copper2.mm > 0 ? copper2.mm : 0.035;
+          var st2 = structureOf(copper2);
+          var hOrB = st2.type === 'stripline' ? st2.b : st2.h;
+          var sRef = process.minDiffGapMm || 0.1524;
+          g.sRefMm = sRef;
+          g.zDiff = diffZ0(st2.type, g.widthMm, sRef, hOrB, t, st2.er);
+          var opts2 = solveDiffOptions(cls.targetDiff, st2.type, hOrB, t, st2.er, process);
+          g.diffOptions = opts2.slice(0, 5);
+          g.diffBest = opts2.find(function (o) { return o.feasible; }) || opts2[0] || null;
+          if (g.zDiff != null) {
+            var dd = (g.zDiff - cls.targetDiff) / cls.targetDiff;
+            g.deltaPct = Math.round(dd * 1000) / 10;
+            var tolD = process.impedanceTolerance;
+            g.status = Math.abs(dd) <= tolD ? 'OK' : Math.abs(dd) <= tolD * 2 ? 'WARN' : 'FAIL';
+          } else {
+            g.status = 'FAIL';
+          }
+          if (g.diffBest) {
+            g.suggestMm = g.diffBest.wMm;
+            g.suggestMil = g.diffBest.wMil;
+            g.suggestWRaw = unit === 'mil' ? g.diffBest.wMil : round(g.diffBest.wMm, 4);
+            g.suggestSRefMm = g.diffBest.sMm;
+            g.suggestSMil = g.diffBest.sMil;
+            g.suggestStatus = g.diffBest.status || 'OK';
+          }
         }
       }
       if (!byLayer[g.layerId]) byLayer[g.layerId] = { layerId: g.layerId, layerName: g.layerName, min: g.widthMm, max: g.widthMm, count: 0 };
-      var bl = byLayer[g.layerId];
-      bl.min = Math.min(bl.min, g.widthMm);
-      bl.max = Math.max(bl.max, g.widthMm);
-      bl.count += g.count;
+      byLayer[g.layerId].min = Math.min(byLayer[g.layerId].min, g.widthMm);
+      byLayer[g.layerId].max = Math.max(byLayer[g.layerId].max, g.widthMm);
+      byLayer[g.layerId].count += g.count;
     });
 
+    var rank = { FAIL: 0, WARN: 1, OK: 2, INFO: 3 };
     groups.sort(function (a, b) {
-      var rank = { FAIL: 0, WARN: 1, OK: 2, INFO: 3 };
       var d = (rank[a.status] == null ? 9 : rank[a.status]) - (rank[b.status] == null ? 9 : rank[b.status]);
       return d !== 0 ? d : b.widthMm - a.widthMm;
     });
 
     var controlled = groups.filter(function (g) { return g.kind === 'diff' || g.kind === 'single'; });
     return {
-      unit: unit,
-      traceScale: traceScale,
-      groups: groups,
-      controlled: controlled,
-      minWidthMm: minWidthMm,
-      maxWidthMm: maxWidthMm,
+      unit: unit, traceScale: traceScale, groups: groups, controlled: controlled,
+      minWidthMm: minWidthMm, maxWidthMm: maxWidthMm,
       byLayer: Object.keys(byLayer).map(function (k) { return byLayer[k]; }),
-      diffGroups: groups.filter(function (g) { return g.kind === 'diff'; }),
       traceCount: list.length
     };
   }
 
-  /* ---------- 嘉立创工艺对账 ---------- */
-
-  function pickBoardThickness(mm) {
-    var best = null;
-    var diff = Infinity;
-    JLC.boardThicknessOptions.forEach(function (o) {
-      var d = Math.abs(o - mm);
-      if (d < diff) { diff = d; best = o; }
-    });
+  function pickBoardThickness(mm, options) {
+    var opts = options || DEFAULT_PROCESS.boardThicknessOptions;
+    var best = null, diff = Infinity;
+    (opts || []).forEach(function (o) { var d = Math.abs(o - mm); if (d < diff) { diff = d; best = o; } });
     return { nearest: best, diff: round(diff, 3) };
   }
 
-  function viaMetrics(vias, scale) {
-    var minHole = null;
-    var minRing = null;
-    var worstHole = null;
-    var worstRing = null;
-    var minGap = null;
-    var worstGap = null;
-    var list = [];
-    (vias || []).forEach(function (v) {
-      var hole = num(v.holeDiameter, 0) * scale;
-      var outer = num(v.diameter, 0) * scale;
-      if (!(hole > 0) || !(outer > 0)) return;
-      var ring = (outer - hole) / 2;
-      var item = { hole: round(hole, 3), outer: round(outer, 3), ring: round(ring, 3), x: num(v.x, 0), y: num(v.y, 0), net: String(v.net || '') };
-      list.push(item);
-      if (minHole == null || hole < minHole) { minHole = hole; worstHole = item; }
-      if (minRing == null || ring < minRing) { minRing = ring; worstRing = item; }
-    });
-    for (var i = 0; i < list.length; i++) {
-      for (var j = i + 1; j < list.length; j++) {
-        var a = list[i], b = list[j];
-        var d = Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)) * scale;
-        var edge = d - (a.outer + b.outer) / 2;
-        if (minGap == null || edge < minGap) { minGap = edge; worstGap = { a: a, b: b, edge: round(edge, 3) }; }
-      }
+  /* ---------- 板层结构规划 ---------- */
+
+  /**
+   * 生成板层结构规划方案：针对目标单端阻抗与差分阻抗，在候选叠层（不同介质厚度）上求线宽/间距，
+   * 结合板厂工艺参数判断可行性并排序。
+   * @param {object} params {layers, targetSingleZ0, targetDiffZ0, process, boardMm, er, copperOz}
+   */
+  function planStackups(params) {
+    var p = mergeProcess(params && params.process || DEFAULT_PROCESS, (params && params.processOverrides) || {});
+    var layers = num(params && params.layers, 4);
+    if ([2, 4, 6].indexOf(layers) < 0) layers = 4;
+    var targetSingle = num(params && params.targetSingleZ0, 50);
+    var targetDiff = num(params && params.targetDiffZ0, 90);
+    var copperOz = num(params && params.copperOz, 1);
+    var procForCu = applyCopperProfile(p, copperOz);
+    var copperMm = round(copperOz * 0.035, 4);
+    var templates = STACK_TEMPLATES[layers] || [];
+    var extraThicknesses = layers > 2 ? [0.12, 0.18, 0.25] : [0.8, 1.2];
+    var candidates = templates.map(function (t) { return { name: t.name, boardMm: t.boardMm, diel: t.dielectrics, copperMm: t.copperMm || copperMm }; });
+
+    // 额外合成一些不同介质厚度的候选，保证不同目标下都有解
+    if (layers === 2) {
+      [1.2, 1.0].forEach(function (b) {
+        if (!candidates.some(function (c) { return Math.abs(c.boardMm - b) < 0.01; })) {
+          candidates.push({ name: '2 层 ' + b + 'mm', boardMm: b, copperMm: copperMm, diel: [{ mm: round(b - 0.09, 3), er: num(params && params.er, 4.5), material: 'FR4 芯板' }] });
+        }
+      });
+    } else {
+      var innerN = layers - 1;
+      extraThicknesses.forEach(function (h) {
+        var rest = round((1.6 - 6 * copperMm - 2 * h) / Math.max(1, innerN - 1), 3);
+        if (rest < 0.1) rest = 0.1;
+        var diels = [];
+        for (var i = 0; i < innerN; i++) {
+          var isOuterGap = i === 0 || i === innerN - 1;
+          diels.push({ mm: isOuterGap ? h : rest, er: isOuterGap ? 4.2 : num(params && params.er, 4.5), material: isOuterGap ? 'PP' : 'FR4 芯板' });
+        }
+        candidates.push({ name: layers + ' 层（表层介质 ' + h + 'mm）', boardMm: 1.6, copperMm: copperMm, diel: diels });
+      });
     }
-    return {
-      count: list.length,
-      minHoleMm: minHole == null ? null : round(minHole, 3),
-      minRingMm: minRing == null ? null : round(minRing, 3),
-      minGapMm: minGap == null ? null : round(minGap, 3),
-      worstHole: worstHole,
-      worstRing: worstRing,
-      worstGap: worstGap
-    };
+
+    var out = candidates.map(function (c) {
+      var erOuter = c.diel[0].er;
+      var hOuter = c.diel[0].mm;
+      var hInnerB = (c.diel[0].mm + (c.diel[1] ? c.diel[1].mm : 0));
+      var singleW = solveSingleWidth(targetSingle, 'microstrip', hOuter, c.copperMm, erOuter);
+      var diffList = solveDiffOptions(targetDiff, 'microstrip', hOuter, c.copperMm, erOuter, procForCu);
+      var diffBest = diffList.find(function (o) { return o.feasible; }) || diffList[0] || null;
+      var sSingle = !singleW ? 'FAIL' : singleW < procForCu.minTraceMm ? 'FAIL' : singleW < procForCu.standardTraceMm ? 'WARN' : 'OK';
+      var dStatus = !diffBest ? 'FAIL' : diffBest.status;
+      var worst = (sSingle === 'FAIL' || dStatus === 'FAIL') ? 'FAIL' : (sSingle === 'WARN' || dStatus === 'WARN') ? 'WARN' : 'OK';
+      var hInnerMin = Math.min.apply(null, c.diel.map(function (d) { return d.mm; }));
+      if (hInnerMin < procForCu.minDielectricMm) worst = worst === 'FAIL' ? 'FAIL' : 'WARN';
+      if (singleW && singleW > 1.2 && worst === 'OK') worst = 'WARN';
+
+      var stackLines = [];
+      var roles = stackRoleNames(layers);
+      stackLines.push({ layer: roles[0], mm: c.copperMm, er: null, kind: 'copper' });
+      for (var j = 0; j < c.diel.length; j++) {
+        stackLines.push({ layer: c.diel[j].material || '介质', mm: c.diel[j].mm, er: c.diel[j].er, kind: 'dielectric' });
+        if (roles[j + 1]) stackLines.push({ layer: roles[j + 1], mm: c.copperMm, er: null, kind: 'copper' });
+      }
+      var totalCu = c.copperMm * (c.diel.length + 1);
+      var totalMm = round(c.diel.reduce(function (s, d) { return s + d.mm; }, 0) + totalCu, 3);
+
+      var pros = [], cons = [];
+      if (singleW && singleW >= 0.1 && singleW <= 1.2) pros.push('50Ω 类单端线宽 ' + round(singleW / MIL_TO_MM, 1) + ' mil 常规好布');
+      else if (singleW) cons.push('单端目标线宽 ' + round(singleW / MIL_TO_MM, 1) + ' mil 偏宽/偏细');
+      if (diffBest && diffBest.feasible) pros.push('差分 ' + targetDiff + 'Ω 可用 w=' + diffBest.wMil + 'mil / s=' + diffBest.sMil + 'mil');
+      else cons.push('差分目标在该介质厚度下不易同时满足工艺与阻抗');
+      if (sSingle === 'WARN') cons.push('单端线宽低于标准档（' + procForCu.standardTraceMm + 'mm），属细线加价工艺');
+      if (layers === 2 && (singleW || 0) > 1.0) cons.push('2 层介质厚，控阻抗线宽过大，高密度板不适用');
+
+      var rank = { OK: 0, WARN: 10, FAIL: 100 }[worst];
+      var score = rank + (singleW ? singleW * 5 : 50) + Math.abs(totalMm - num(params && params.boardMm, 1.6)) * 5;
+      return {
+        name: c.name, layers: layers, type: 'microstrip', hMm: round(hOuter, 3), er: erOuter, totalMm: totalMm,
+        copperMm: c.copperMm, copperOz: copperOz,
+        singleW: singleW ? { mm: singleW, mil: round(singleW / MIL_TO_MM, 1), status: sSingle } : { mm: null, mil: null, status: 'FAIL' },
+        diff: diffBest ? { wMm: diffBest.wMm, wMil: diffBest.wMil, sMm: diffBest.sMm, sMil: diffBest.sMil, status: dStatus } : { status: 'FAIL' },
+        status: worst, score: score, pros: pros, cons: cons, stack: stackLines,
+        processNote: procForCu.name + '（铜厚 ' + copperOz + 'oz 线宽下限 ' + procForCu.minTraceMm + 'mm）'
+      };
+    });
+    out.sort(function (a, b) { return a.score - b.score; });
+    return out;
   }
 
-  function processChecks(model, analysis, vias, scale) {
+  /* ---------- 工艺对账 ---------- */
+
+  function processChecks(model, analysis, vias, scale, process) {
+    var p = mergeProcess(process || DEFAULT_PROCESS, {});
     var checks = [];
     function add(id, title, group, status, value, limit, detail, evidence) {
       checks.push({ id: id, title: title, group: group, status: status, value: value, limit: limit, detail: detail, evidence: evidence || null });
     }
 
     var layers = model ? model.coppers.length : 0;
-    add('P01', '板层数', '叠层', layers === 2 || layers === 4 || layers === 6 ? 'OK' : layers > JLC.maxLayers ? 'WARN' : 'WARN',
-      layers + ' 层', '2 / 4 / 6 层为常用档', layers > JLC.maxLayers ? '超过标准工艺常用层数，需向板厂确认交期与价格' : '嘉立创常规工艺可做', { kind: 'stackup' });
+    add('P01', '铜层数量', '叠层', layers >= 2 ? 'OK' : 'WARN', layers + ' 层', '常见 2 / 4 / 6 层', '按已激活铜层（含内层）统计', { kind: 'stackup' });
 
     var total = model ? model.totalMm : 0;
-    var bt = pickBoardThickness(total);
-    add('P02', '成品板厚', '叠层', bt.diff <= 0.08 ? 'OK' : bt.diff <= 0.2 ? 'WARN' : 'FAIL',
-      total + ' mm', '档位 ' + bt.nearest + ' mm', '当前叠层合计 ' + total + ' mm，最接近嘉立创档位 ' + bt.nearest + ' mm，偏差 ' + bt.diff + ' mm', { kind: 'stackup' });
+    var bt = pickBoardThickness(total, p.boardThicknessOptions);
+    add('P02', '成品板厚', '叠层', bt.diff <= 0.08 ? 'OK' : 'WARN', total + ' mm', '最近档位 ' + bt.nearest + ' mm', '叠层合计 ' + total + ' mm' + (model && model.incompleteStackup ? '（含未刷新内层，估算偏差需注意）' : ''), { kind: 'stackup' });
 
     var oz = model ? model.copperOz : 0;
-    add('P03', '铜厚', '叠层', oz > 2.2 ? 'WARN' : 'OK',
-      oz + ' oz', '1 / 2 oz 标准，2 oz 以上加价', '铜厚按叠层铜层厚度折算（1oz ≈ 0.035mm）', { kind: 'stackup' });
+    add('P03', '铜厚', '叠层', oz > 2.2 ? 'WARN' : 'OK', oz + ' oz', p.copperOzOptions.join(' / ') + ' oz', '当前工艺表生效铜厚档：' + (p.activeCopperOz || oz) + 'oz', { kind: 'stackup' });
 
     if (analysis && analysis.minWidthMm != null) {
       var w = analysis.minWidthMm;
-      var st = w >= JLC.standardTraceMm ? 'OK' : w >= JLC.minTraceMm ? 'WARN' : 'FAIL';
+      var st = w < p.minTraceMm - 1e-6 ? 'FAIL' : w < p.standardTraceMm - 1e-6 ? 'WARN' : 'OK';
       var worst = analysis.groups.slice().sort(function (a, b) { return a.widthMm - b.widthMm; })[0];
-      add('P04', '最小线宽', '走线', st,
+      add('P04', '最小走线线宽', '走线', st,
         round(w, 3) + ' mm (' + round(w / MIL_TO_MM, 1) + ' mil)',
-        '≥ ' + JLC.standardTraceMm + ' mm 不加价 / ≥ ' + JLC.minTraceMm + ' mm 极限',
-        st === 'OK' ? '全部走线在标准档内' : st === 'WARN' ? '有走线低于 6mil 标准档，属于加价/极限工艺' : '有走线低于板厂加工极限，需加宽',
-        worst ? { kind: 'trace', net: worst.net, layerId: worst.layerId, x: worst.x, y: worst.y, widthMm: worst.widthMm } : null);
-    } else {
-      add('P04', '最小线宽', '走线', 'INFO', '未读取到走线', '≥ ' + JLC.standardTraceMm + ' mm', '当前 PCB 没有可选中的走线图元', null);
+        '≥ ' + p.standardTraceMm + ' mm 常规 / ≥ ' + p.minTraceMm + ' mm 工艺下限',
+        st === 'OK' ? '全部走线在线宽标准档内' : st === 'WARN' ? '有走线低于常规线宽但高于板厂下限（细线工艺）' : '有走线低于板厂最小线宽 ' + p.minTraceMm + ' mm',
+        worst ? { kind: 'trace', net: worst.net, layerId: worst.layerId, x: worst.x, y: worst.y } : null);
     }
 
-    var vm = viaMetrics(vias, scale);
-    if (vm.minHoleMm != null) {
-      var hs = vm.minHoleMm >= JLC.minHoleMm ? 'OK' : vm.minHoleMm >= JLC.advHoleMm ? 'WARN' : 'FAIL';
-      add('P05', '最小过孔孔径', '过孔', hs,
-        vm.minHoleMm + ' mm',
-        '≥ ' + JLC.minHoleMm + ' mm 标准 / ≥ ' + JLC.advHoleMm + ' mm 高级',
-        '共 ' + vm.count + ' 个过孔，最小成品孔径 ' + vm.minHoleMm + ' mm',
-        vm.worstHole ? { kind: 'point', x: vm.worstHole.x, y: vm.worstHole.y, net: vm.worstHole.net } : null);
+    var viasList = Array.isArray(vias) ? vias : [];
+    var minHole = null, minRing = null, worstHole = null, worstRing = null, minViaGap = null, worstGap = null;
+    var vs = [];
+    viasList.forEach(function (v) {
+      var hole = num(v.holeDiameter, 0) * scale, outer = num(v.diameter, 0) * scale;
+      if (!(hole > 0) || !(outer > 0)) return;
+      var ring = (outer - hole) / 2;
+      var it = { hole: round(hole, 3), outer: round(outer, 3), ring: round(ring, 3), x: num(v.x, 0), y: num(v.y, 0), net: String(v.net || '') };
+      vs.push(it);
+      if (minHole == null || hole < minHole) { minHole = hole; worstHole = it; }
+      if (minRing == null || ring < minRing) { minRing = ring; worstRing = it; }
+    });
+    for (var i = 0; i < vs.length; i++) {
+      for (var j = i + 1; j < vs.length; j++) {
+        var a = vs[i], b = vs[j];
+        var d = Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)) * scale - (a.outer + b.outer) / 2;
+        if (minViaGap == null || d < minViaGap) { minViaGap = d; worstGap = a; }
+      }
+    }
 
-      var rs = vm.minRingMm >= JLC.recommendAnnularMm ? 'OK' : vm.minRingMm >= JLC.minAnnularMm ? 'WARN' : 'FAIL';
-      add('P06', '过孔孔环', '过孔', rs,
-        vm.minRingMm + ' mm', '≥ ' + JLC.recommendAnnularMm + ' mm 建议 / ≥ ' + JLC.minAnnularMm + ' mm 极限',
-        '单边孔环 =（外径 − 成品孔径）/ 2',
-        vm.worstRing ? { kind: 'point', x: vm.worstRing.x, y: vm.worstRing.y, net: vm.worstRing.net } : null);
-
-      if (vm.minGapMm != null) {
-        add('P10', '过孔最小间距', '过孔', vm.minGapMm >= JLC.minViaGapMm ? 'OK' : 'WARN',
-          vm.minGapMm + ' mm', '≥ ' + JLC.minViaGapMm + ' mm（参考）',
-          '过孔边缘最小间距，过近会影响钻孔与阻焊',
-          vm.worstGap ? { kind: 'point', x: vm.worstGap.a.x, y: vm.worstGap.a.y, net: vm.worstGap.a.net } : null);
+    if (minHole != null) {
+      var ringMin = num(p.minOuterMm, 0.5) - num(p.minHoleMm, 0.3);
+      var hs = minHole >= p.minHoleMm - 0.0005 ? 'OK' : 'FAIL';
+      add('P05', '最小过孔孔径', '过孔', hs, round(minHole, 3) + ' mm', '≥ ' + p.minHoleMm + ' mm（' + p.name + '）', '共 ' + vs.length + ' 个过孔', worstHole ? { kind: 'point', x: worstHole.x, y: worstHole.y, net: worstHole.net } : null);
+      add('P06', '过孔单边孔环', '过孔', minRing >= p.recommendAnnularMm ? 'OK' : minRing >= p.minAnnularMm ? 'WARN' : 'FAIL', round(minRing, 3) + ' mm', '≥ ' + p.recommendAnnularMm + ' mm 建议', '外径下限 ' + p.minOuterMm + ' mm、孔径下限 ' + p.minHoleMm + ' mm', worstRing ? { kind: 'point', x: worstRing.x, y: worstRing.y, net: worstRing.net } : null);
+      if (minViaGap != null) {
+        add('P10', '过孔边缘最小间距', '过孔', minViaGap >= p.minViaGapMm ? 'OK' : 'WARN', round(minViaGap, 3) + ' mm', '≥ ' + p.minViaGapMm + ' mm（参考）', '过孔边缘相切或过近会影响钻孔与阻焊', worstGap ? { kind: 'point', x: worstGap.x, y: worstGap.y, net: worstGap.net } : null);
       }
     }
 
     var minD = model ? model.minDielectricMm : null;
     if (minD != null) {
-      add('P07', '最小介质厚度', '叠层', minD >= JLC.minDielectricMm ? 'OK' : minD >= 0.05 ? 'WARN' : 'FAIL',
-        minD + ' mm', '≥ ' + JLC.minDielectricMm + ' mm', '芯板/半固化片过薄会带来耐压与阻抗偏差风险', { kind: 'stackup' });
+      add('P07', '最小介质厚度', '叠层', minD >= p.minDielectricMm ? 'OK' : 'WARN', minD + ' mm', '≥ ' + p.minDielectricMm + ' mm', '介质过薄会影响耐压与阻抗一致性', { kind: 'stackup' });
     }
 
     var controlled = analysis ? analysis.controlled : [];
     if (controlled.length) {
       var noPlane = controlled.filter(function (g) { return !g.z0; });
-      add('P08', '阻抗控制可行性', '阻抗',
-        noPlane.length ? 'FAIL' : 'OK',
-        controlled.length + ' 条应控阻抗网络' + (noPlane.length ? ' / ' + noPlane.length + ' 条无参考平面' : ''),
-        '应有连续参考平面',
-        noPlane.length
-          ? '这些网络的走线所在层没有参考平面，阻抗不可控：' + noPlane.slice(0, 4).map(function (g) { return g.net || '(无名网络)'; }).join('、')
-          : '应控阻抗网络都能找到参考平面，可按下方建议线宽规划',
+      add('P08', '阻抗参考平面', '阻抗', noPlane.length ? 'FAIL' : 'OK',
+        noPlane.length ? noPlane.length + ' 条无可用参考平面' : '全部 ' + controlled.length + ' 条有参考平面',
+        '控阻抗网络须有连续参考平面',
+        noPlane.length ? '参考平面缺失（或叠层介质未读到）：' + noPlane.slice(0, 4).map(function (g) { return g.net || '(无名)'; }).join('、') : '可按建议线宽进行阻抗规划',
         noPlane.length ? { kind: 'trace', net: noPlane[0].net, layerId: noPlane[0].layerId, x: noPlane[0].x, y: noPlane[0].y } : null);
-
-      var tooThin = controlled.filter(function (g) { return g.suggestMm && g.suggestMm < JLC.minTraceMm; });
-      if (tooThin.length) {
-        add('P09', '建议线宽可实现性', '阻抗', 'FAIL',
-          tooThin.length + ' 条建议线宽 < ' + JLC.minTraceMm + ' mm',
-          '建议线宽需 ≥ 板厂极限线宽',
-          '要达到目标阻抗需要的线宽已低于板厂加工极限，需要调整介质厚度或改叠层：' + tooThin.slice(0, 3).map(function (g) { return g.net + ' 需 ' + g.suggestMm + 'mm'; }).join('、'),
-          { kind: 'trace', net: tooThin[0].net, layerId: tooThin[0].layerId, x: tooThin[0].x, y: tooThin[0].y });
-      } else {
-        add('P09', '建议线宽可实现性', '阻抗', 'OK', '全部建议线宽在板厂能力内', '建议线宽需 ≥ 板厂极限线宽', '按目标阻抗反算的线宽均可加工', null);
-      }
-    } else {
-      add('P08', '阻抗控制可行性', '阻抗', 'INFO', '未识别到应控阻抗网络', 'USB/CAN/以太网/CLK/RF 等',
-        '网络名里没有发现常见的高速/阻抗控制信号；如确有需求，可把网络改名为 USB_DP、CAN_H、CLK 等再重新规划', null);
+      var tooThin = controlled.filter(function (g) { return g.suggestMm && g.suggestMm < p.minTraceMm; });
+      add('P09', '建议线宽工艺可实现性', '阻抗', tooThin.length ? 'FAIL' : 'OK',
+        tooThin.length ? tooThin.length + ' 条建议线宽低于工艺下限' : '建议线宽均可加工',
+        '建议线宽 ≥ ' + p.minTraceMm + ' mm',
+        tooThin.length ? tooThin.slice(0, 3).map(function (g) { return g.net + ' 需 ' + g.suggestMm + 'mm'; }).join('、') + '：需换薄介质叠层或降低目标阻抗' : '按目标阻抗反算的线宽满足当前工艺下限',
+        tooThin.length ? { kind: 'trace', net: tooThin[0].net, layerId: tooThin[0].layerId, x: tooThin[0].x, y: tooThin[0].y } : null);
     }
 
     var fail = checks.filter(function (c) { return c.status === 'FAIL'; }).length;
     var warn = checks.filter(function (c) { return c.status === 'WARN'; }).length;
     return {
-      checks: checks,
-      fail: fail,
-      warn: warn,
+      checks: checks, fail: fail, warn: warn,
       status: fail ? 'FAIL' : warn ? 'WARN' : 'OK',
-      viaMetrics: vm,
-      boardThickness: bt
+      profileUsed: p.name, boardThickness: bt
     };
   }
 
-  /** 叠层建议：有阻抗需求但只有 2 层时给出改版方向 */
-  function stackupAdvice(model, analysis) {
-    var advice = [];
-    var layers = model ? model.coppers.length : 0;
-    var controlled = analysis ? analysis.controlled.length : 0;
-    if (controlled && layers <= 2) {
-      advice.push({ level: 'WARN', text: '当前 ' + layers + ' 层板有 ' + controlled + ' 条应控阻抗网络。2 层板介质厚（约 1.5mm）会让 50Ω 微带线宽达 3mm 量级，建议改 4 层：SIG-GND-PWR-SIG，把参考面与走线层介质压到 0.2mm 左右。' });
-    } else if (controlled) {
-      advice.push({ level: 'OK', text: '当前 ' + layers + ' 层叠层具备参考平面，可按下表建议线宽做阻抗控制。' });
+  /* ---------- 报告输出（Markdown / 结构化） ---------- */
+
+  function buildMarkdownReport(data) {
+    var lines = [];
+    lines.push('# 叠层与阻抗规划报告');
+    lines.push('');
+    lines.push('- 工程/来源：' + (data.projectName || '当前 PCB'));
+    lines.push('- 生成时间：' + (data.time || new Date().toISOString()));
+    lines.push('- 板厂工艺参数：' + (data.processName || '-'));
+    lines.push('- 计算口径：IPC-2141A 近似式（微带/带状）+ 奇模耦合近似（差分），用于规划参考，最终以板厂阻抗报告为准');
+    lines.push('');
+    if (data.stackup) {
+      lines.push('## 1. 叠层结构');
+      lines.push('| 层/介质 | 厚度 mm | εr |');
+      lines.push('| --- | --- | --- |');
+      data.stackup.items.filter(function (i) { return i.copper || (i.mm > 0 && !i.mask); }).forEach(function (i) {
+        lines.push('| ' + i.name + ' | ' + i.mm + ' | ' + (i.er == null ? '-' : i.er) + ' |');
+      });
+      lines.push('');
+      lines.push('合计板厚：**' + data.stackup.totalMm + ' mm**；铜厚：**' + data.stackup.copperOz + ' oz**' + (data.stackup.incompleteStackup ? '（含估算内层）' : ''));
+      lines.push('');
     }
-    if (model && model.totalMm) {
-      var bt = pickBoardThickness(model.totalMm);
-      advice.push({ level: bt.diff <= 0.08 ? 'OK' : 'WARN', text: '叠层合计 ' + model.totalMm + ' mm，最接近嘉立创板厚档位 ' + bt.nearest + ' mm（偏差 ' + bt.diff + ' mm）。' });
+    if (data.plans && data.plans.length) {
+      lines.push('## 2. 板层结构规划建议');
+      lines.push('| 方案 | 表层介质 mm | 单端 ' + (data.targetSingle || 50) + 'Ω 线宽 | 差分 ' + (data.targetDiff || 90) + 'Ω (线宽/间距) | 工艺结论 |');
+      lines.push('| --- | --- | --- | --- | --- |');
+      data.plans.slice(0, 5).forEach(function (pl) {
+        lines.push('| ' + pl.name + ' | ' + pl.hMm + ' | ' + (pl.singleW.mil ? pl.singleW.mil + ' mil (' + pl.singleW.mm + 'mm)' : '不可解') + ' | ' + (pl.diff.wMil ? pl.diff.wMil + ' / ' + pl.diff.sMil + ' mil' : '不可解') + ' | ' + pl.status + ' |');
+      });
+      lines.push('');
     }
-    return advice;
+    if (data.analysis) {
+      lines.push('## 3. 走线阻抗与线宽规划');
+      lines.push('| 网络 | 层 | 当前线宽 mil | 当前阻抗 Ω | 目标 | 建议线宽 | 状态 |');
+      lines.push('| --- | --- | --- | --- | --- | --- | --- |');
+      (data.showAll ? data.analysis.groups : data.analysis.controlled).forEach(function (g) {
+        var curZText = g.kind === 'diff' && g.zDiff != null ? (g.zDiff + '(差分@' + round((g.sRefMm || 0.1524) / MIL_TO_MM, 1) + 'mil间距)') : (g.z0 == null ? '-' : g.z0);
+        var sugText = g.kind === 'diff' && g.suggestSMil ? (g.suggestMil + ' / ' + g.suggestSMil + ' mil(w/s)') : (g.suggestMil ? g.suggestMil + ' mil' : '-');
+        lines.push('| ' + (g.net || '(无名)') + ' | ' + g.layerName + ' | ' + g.widthMil + ' | ' + curZText + ' | ' + (g.target ? (g.kind === 'diff' ? '差分 ' + g.targetDiff + 'Ω' : g.target + 'Ω') : '-') + ' | ' + sugText + ' | ' + g.status + ' |');
+      });
+      lines.push('');
+    }
+    if (data.checks && data.checks.checks) {
+      lines.push('## 4. 工艺对账');
+      data.checks.checks.forEach(function (c) { lines.push('- [' + c.status + '] **' + c.title + '**：当前 ' + c.value + ' / 要求 ' + c.limit + ' — ' + c.detail); });
+      lines.push('');
+    }
+    return lines.join('\n');
   }
 
   root.LcedaPlanCore = {
     MIL_TO_MM: MIL_TO_MM,
-    JLC: JLC,
-    num: num,
-    round: round,
-    buildStackup: buildStackup,
-    structureOf: structureOf,
-    resolveCopper: resolveCopper,
-    microstripZ0: microstripZ0,
-    striplineZ0: striplineZ0,
-    effErMicrostrip: effErMicrostrip,
-    z0For: z0For,
-    widthForZ0: widthForZ0,
-    classifyNet: classifyNet,
-    analyze: analyze,
-    processChecks: processChecks,
-    stackupAdvice: stackupAdvice,
-    pickBoardThickness: pickBoardThickness
+    JLC: DEFAULT_PROCESS,
+    DEFAULT_PROCESS: DEFAULT_PROCESS,
+    STACK_TEMPLATES: STACK_TEMPLATES,
+    num: num, round: round,
+    mergeProcess: mergeProcess, applyCopperProfile: applyCopperProfile, parseJlcRuleConfig: parseJlcRuleConfig,
+    buildStackup: buildStackup, attachActiveInnerCopper: attachActiveInnerCopper,
+    structureOf: structureOf, resolveCopper: resolveCopper,
+    microstripZ0: microstripZ0, striplineZ0: striplineZ0, effErMicrostrip: effErMicrostrip, calcSingleZ0: calcSingleZ0,
+    solveSingleWidth: solveSingleWidth, diffZ0: diffZ0, solveDiffOptions: solveDiffOptions,
+    z0For: z0For, widthForZ0: widthForZ0,
+    classifyNet: classifyNet, overrideClassify: overrideClassify,
+    analyze: analyze, processChecks: processChecks, pickBoardThickness: pickBoardThickness,
+    planStackups: planStackups, buildMarkdownReport: buildMarkdownReport
   };
 })(typeof window !== 'undefined' ? window : this);
