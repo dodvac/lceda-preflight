@@ -1,20 +1,145 @@
 {
-  "description": "4 层板正常控阻抗场景：CLK_50M 50Ω 接近目标判 OK，USB 差分可给出满足工艺的差分线宽/间距方案，叠层总厚按给定 mil 厚度精确求和为 1.54mm（在 1.5–1.65mm 区间），工艺对账全 OK。",
+  "description": "4 层 G-S-S-G 正常控阻抗板：USB_DP/USB_DM 合并为 1 组 90Ω 差分（Zdiff≈90.18Ω，w/s=10.2/6mil）且 CLK_50M 50Ω 达标；相邻 Inner1 实心 GND 覆盖 100%，P08 与 G01 均 OK；OSCL2/MDIO 不误判控阻、RGMII_TXD0 只列候选不自动判 FAIL；工艺对账全部 OK、综合 OK，默认与 --strict 退出码均为 0。",
   "expectExitCode": 0,
   "assertions": [
-    { "path": "analysis.controlled.length", "op": ">=", "value": 2 },
-    { "path": "analysis.groups[net=CLK_50M].status", "op": "===", "value": "OK" },
-    { "path": "analysis.groups[net=CLK_50M].kind", "op": "===", "value": "single" },
-    { "path": "analysis.groups[net=CLK_50M].z0", "op": "between", "value": [49, 51] },
-    { "path": "analysis.groups[net=CLK_50M].suggestStatus", "op": "===", "value": "OK" },
-    { "path": "stackup.totalMm", "op": "between", "value": [1.5, 1.65] },
-    { "path": "stackup.coppers.length", "op": "===", "value": 4 },
-    { "path": "stackup.unit", "op": "===", "value": "mil" },
-    { "path": "checks.checks[id=P08].status", "op": "===", "value": "OK" },
-    { "path": "checks.checks[id=P09].status", "op": "===", "value": "OK" },
-    { "path": "checks.status", "op": "===", "value": "OK" },
-    { "path": "plans.length", "op": ">", "value": 0 },
-    { "path": "markdown", "op": "contains", "value": "CLK_50M" }
+    {
+      "path": "status",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "stackup.coppers.length",
+      "op": "===",
+      "value": 4
+    },
+    {
+      "path": "stackup.unit",
+      "op": "===",
+      "value": "mil"
+    },
+    {
+      "path": "stackup.totalMm",
+      "op": "between",
+      "value": [
+        1.5,
+        1.6
+      ]
+    },
+    {
+      "path": "analysis.controlled.length",
+      "op": "===",
+      "value": 2
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].kind",
+      "op": "===",
+      "value": "diff"
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].paired",
+      "op": "===",
+      "value": true
+    },
+    {
+      "path": "analysis.groups[net=USB_DM&layerId=1].net",
+      "op": "===",
+      "value": "USB_DP"
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].targetDiff",
+      "op": "===",
+      "value": 90
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].zDiff",
+      "op": "between",
+      "value": [
+        88,
+        92
+      ]
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].status",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].suggestStatus",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].refCoveragePct",
+      "op": "===",
+      "value": 100
+    },
+    {
+      "path": "analysis.groups[net=CLK_50M].kind",
+      "op": "===",
+      "value": "single"
+    },
+    {
+      "path": "analysis.groups[net=CLK_50M].z0",
+      "op": "between",
+      "value": [
+        49.5,
+        50.5
+      ]
+    },
+    {
+      "path": "analysis.groups[net=CLK_50M].status",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "summary.ok",
+      "op": "===",
+      "value": 2
+    },
+    {
+      "path": "summary.warn",
+      "op": "===",
+      "value": 0
+    },
+    {
+      "path": "summary.fail",
+      "op": "===",
+      "value": 0
+    },
+    {
+      "path": "checks.status",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "checks.checks[id=P08].status",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "checks.checks[id=P09].status",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "audit.items[id=G01].level",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "compare.recommendation.suggestedLayers",
+      "op": "===",
+      "value": 4
+    },
+    {
+      "path": "markdown",
+      "op": "contains",
+      "value": "差分 90Ω"
+    }
   ],
-  "custom": ["controlledSuggestMeetsProcessOrExplicit", "usbDiffPairFeasibleOn4L"]
+  "custom": [
+    "controlledSuggestMeetsProcessOrExplicit",
+    "usbDiffPairFeasibleOn4L",
+    "case1AdjacentRefCoverageFull"
+  ]
 }

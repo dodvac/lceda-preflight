@@ -1,26 +1,231 @@
 {
-  "name": "案例1：4层板 USB2.0 差分与 50MHz 时钟控阻抗",
+  "name": "案例1：4层板 USB2.0 差分对与 50MHz 时钟控阻抗（相邻 Inner1 完整地平面，综合全 OK）",
   "targetSingleZ0": 50,
   "targetDiffZ0": 90,
+  "traceCoordUnit": "mm",
+  "processBase": {
+    "id": "jlc-multilayer-1oz",
+    "name": "嘉立创多层板工艺（Multiple Layers，1oz，minTrace 0.102mm）",
+    "minTraceMm": 0.102,
+    "standardTraceMm": 0.254,
+    "minGapMm": 0.102,
+    "minDiffGapMm": 0.1524,
+    "minHoleMm": 0.2,
+    "minOuterMm": 0.4,
+    "defaultHoleMm": 0.3,
+    "defaultOuterMm": 0.6,
+    "minAnnularMm": 0.1,
+    "recommendAnnularMm": 0.15
+  },
   "stackup": [
-    { "layerId": 1, "layerName": "Top Layer", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1000 },
-    { "layerId": 301, "layerName": "PP", "kind": "dielectric", "material": "FR4", "thickness": 7.87, "permittivity": 4.2, "zIndex": 1001 },
-    { "layerId": 15, "layerName": "Inner1", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1002 },
-    { "layerId": 302, "layerName": "Core", "kind": "dielectric", "material": "FR4", "thickness": 39.37, "permittivity": 4.5, "zIndex": 1003 },
-    { "layerId": 16, "layerName": "Inner2", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1004 },
-    { "layerId": 303, "layerName": "PP2", "kind": "dielectric", "material": "FR4", "thickness": 7.87, "permittivity": 4.2, "zIndex": 1005 },
-    { "layerId": 2, "layerName": "Bottom Layer", "kind": "copper", "material": "Copper", "thickness": 1.378, "zIndex": 1006 }
+    {
+      "layerId": 1,
+      "layerName": "Top Layer",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.379,
+      "zIndex": 1000
+    },
+    {
+      "layerId": 301,
+      "layerName": "PP",
+      "kind": "dielectric",
+      "material": "FR4",
+      "thickness": 7.87,
+      "permittivity": 4.2,
+      "zIndex": 1001
+    },
+    {
+      "layerId": 15,
+      "layerName": "Inner1",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.379,
+      "zIndex": 1002
+    },
+    {
+      "layerId": 302,
+      "layerName": "Core",
+      "kind": "dielectric",
+      "material": "FR4",
+      "thickness": 39.37,
+      "permittivity": 4.5,
+      "zIndex": 1003
+    },
+    {
+      "layerId": 16,
+      "layerName": "Inner2",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.379,
+      "zIndex": 1004
+    },
+    {
+      "layerId": 303,
+      "layerName": "PP2",
+      "kind": "dielectric",
+      "material": "FR4",
+      "thickness": 7.87,
+      "permittivity": 4.2,
+      "zIndex": 1005
+    },
+    {
+      "layerId": 2,
+      "layerName": "Bottom Layer",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.378,
+      "zIndex": 1006
+    }
   ],
   "traces": [
-    { "net": "USB_DP", "layerId": 1, "wRaw": 10, "x": 100, "y": 100 },
-    { "net": "USB_DM", "layerId": 1, "wRaw": 10, "x": 120, "y": 100 },
-    { "net": "CLK_50M", "layerId": 1, "wRaw": 13.366, "x": 140, "y": 100 },
-    { "net": "GND", "layerId": 1, "wRaw": 20, "x": 160, "y": 100 },
-    { "net": "SIG1", "layerId": 1, "wRaw": 12, "x": 180, "y": 100 }
+    {
+      "net": "USB_DP",
+      "layerId": 1,
+      "wRaw": 10.2,
+      "x": 25,
+      "y": 20,
+      "x1": 8,
+      "y1": 20,
+      "x2": 44,
+      "y2": 20
+    },
+    {
+      "net": "USB_DM",
+      "layerId": 1,
+      "wRaw": 10.2,
+      "x": 25,
+      "y": 21.524,
+      "x1": 8,
+      "y1": 21.524,
+      "x2": 44,
+      "y2": 21.524
+    },
+    {
+      "net": "CLK_50M",
+      "layerId": 1,
+      "wRaw": 13.358,
+      "x": 25,
+      "y": 32,
+      "x1": 10,
+      "y1": 32,
+      "x2": 42,
+      "y2": 32
+    },
+    {
+      "net": "OSCL2",
+      "layerId": 1,
+      "wRaw": 12,
+      "x": 25,
+      "y": 36,
+      "x1": 18,
+      "y1": 36,
+      "x2": 30,
+      "y2": 36
+    },
+    {
+      "net": "MDIO",
+      "layerId": 1,
+      "wRaw": 12,
+      "x": 25,
+      "y": 38,
+      "x1": 18,
+      "y1": 38,
+      "x2": 30,
+      "y2": 38
+    },
+    {
+      "net": "RGMII_TXD0",
+      "layerId": 1,
+      "wRaw": 12,
+      "x": 25,
+      "y": 40,
+      "x1": 12,
+      "y1": 40,
+      "x2": 40,
+      "y2": 40
+    },
+    {
+      "net": "GND",
+      "layerId": 1,
+      "wRaw": 20,
+      "x": 15,
+      "y": 8,
+      "x1": 10,
+      "y1": 8,
+      "x2": 22,
+      "y2": 8
+    }
+  ],
+  "pours": [
+    {
+      "net": "GND",
+      "layer": 15,
+      "layerId": 15,
+      "fillKind": "solid",
+      "priority": 1,
+      "rectMm": [
+        0,
+        0,
+        60,
+        60
+      ]
+    },
+    {
+      "net": "GND",
+      "layer": 16,
+      "layerId": 16,
+      "fillKind": "solid",
+      "priority": 1,
+      "rectMm": [
+        0,
+        0,
+        60,
+        60
+      ]
+    },
+    {
+      "net": "GND",
+      "layer": 2,
+      "layerId": 2,
+      "fillKind": "solid",
+      "priority": 1,
+      "rectMm": [
+        0,
+        0,
+        60,
+        60
+      ]
+    }
+  ],
+  "diffPairs": [
+    {
+      "name": "USB_DP",
+      "positiveNet": "USB_DP",
+      "negativeNet": "USB_DM"
+    }
   ],
   "vias": [
-    { "holeDiameter": 12, "diameter": 24, "x": 10, "y": 10, "net": "GND" },
-    { "holeDiameter": 12, "diameter": 24, "x": 50, "y": 10, "net": "GND" }
+    {
+      "holeDiameter": 12,
+      "diameter": 24,
+      "x": 10,
+      "y": 10,
+      "net": "GND"
+    },
+    {
+      "holeDiameter": 12,
+      "diameter": 24,
+      "x": 50,
+      "y": 10,
+      "net": "GND"
+    }
   ],
-  "plan": { "layers": 4, "targetSingleZ0": 50, "targetDiffZ0": 90, "boardMm": 1.6, "copperOz": 1 }
+  "plan": {
+    "layers": 4,
+    "targetSingleZ0": 50,
+    "targetDiffZ0": 90,
+    "boardMm": 1.6,
+    "copperOz": 1
+  }
 }

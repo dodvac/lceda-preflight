@@ -1,23 +1,112 @@
 {
-  "description": "换板厂工艺（minTraceMm 收紧到 1.5mm）+ 孤立无参考平面铜层：P09 由默认工艺下的 OK 变为 FAIL（RF_85 建议线宽 1.006mm<1.5mm），孤立铜层 layerId=4 上 CLK_ISO 的 z0 为 null 且 P08 为 FAIL；layerId=99 按核心规则回退映射到 Bottom Layer。整体判 FAIL，默认退出码 0。",
+  "description": "4 层板相邻 Inner1 虽有 GND 铺铜，但走线正下方被优先级 10 的 3V3 电源铜岛覆盖（优先级裁决后参考覆盖 0%）：P08 在当前与基准工艺下均为 FAIL（证明参考缺失是物理布局问题而非工艺参数所致，不是伪造 layerId=4/99）；同时工艺 minTraceMm 从 1oz 的 0.102mm 收紧到 2oz 的 0.2032mm（8mil）后，75Ω RF_ANT 反算线宽 0.1502mm 低于新工艺下限 → P09 由基准 OK 变为当前 FAIL（受控变量对照清晰）。综合 FAIL，默认退出码 0，--strict 退出码 1。",
   "expectExitCode": 0,
   "assertions": [
-    { "path": "process.minTraceMm", "op": "===", "value": 1.5 },
-    { "path": "checks.checks[id=P09].status", "op": "===", "value": "FAIL" },
-    { "path": "baselineChecks.checks[id=P09].status", "op": "===", "value": "OK" },
-    { "path": "baselineChecks.checks[id=P09].limit", "op": "contains", "value": "0.127" },
-    { "path": "checks.checks[id=P08].status", "op": "===", "value": "FAIL" },
-    { "path": "analysis.groups[net=CLK_ISO&layerId=4].z0", "op": "===", "value": null },
-    { "path": "analysis.groups[net=CLK_ISO&layerId=4].status", "op": "===", "value": "FAIL" },
-    { "path": "analysis.groups[net=CLK_ISO&layerId=4].layerName", "op": "===", "value": "孤立铜层" },
-    { "path": "analysis.groups[layerId=99].layerName", "op": "===", "value": "Bottom Layer" },
-    { "path": "analysis.groups[net=RF_85].suggestMm", "op": "between", "value": [0.5, 1.5] },
-    { "path": "analysis.groups[net=RF_85].suggestStatus", "op": "===", "value": "FAIL" },
-    { "path": "checks.status", "op": "===", "value": "FAIL" },
-    { "path": "checks.fail", "op": ">=", "value": 2 },
-    { "path": "status", "op": "===", "value": "FAIL" },
-    { "path": "summary.ok", "op": "===", "value": 0 },
-    { "path": "markdown", "op": "contains", "value": "建议线宽工艺可实现性" }
+    {
+      "path": "status",
+      "op": "===",
+      "value": "FAIL"
+    },
+    {
+      "path": "stackup.coppers.length",
+      "op": "===",
+      "value": 4
+    },
+    {
+      "path": "process.minTraceMm",
+      "op": "===",
+      "value": 0.2032
+    },
+    {
+      "path": "baselineProcess.minTraceMm",
+      "op": "===",
+      "value": 0.102
+    },
+    {
+      "path": "checks.checks[id=P08].status",
+      "op": "===",
+      "value": "FAIL"
+    },
+    {
+      "path": "baselineChecks.checks[id=P08].status",
+      "op": "===",
+      "value": "FAIL"
+    },
+    {
+      "path": "checks.checks[id=P09].status",
+      "op": "===",
+      "value": "FAIL"
+    },
+    {
+      "path": "baselineChecks.checks[id=P09].status",
+      "op": "===",
+      "value": "OK"
+    },
+    {
+      "path": "baselineChecks.checks[id=P09].limit",
+      "op": "contains",
+      "value": "0.102"
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].refPlaneMissing",
+      "op": "===",
+      "value": true
+    },
+    {
+      "path": "analysis.groups[net=USB_DP&layerId=1].refCoveragePct",
+      "op": "===",
+      "value": 0
+    },
+    {
+      "path": "analysis.groups[net=RF_ANT].target",
+      "op": "===",
+      "value": 75
+    },
+    {
+      "path": "analysis.groups[net=RF_ANT].suggestMm",
+      "op": "between",
+      "value": [
+        0.14,
+        0.16
+      ]
+    },
+    {
+      "path": "analysis.groups[net=RF_ANT].suggestStatus",
+      "op": "===",
+      "value": "FAIL"
+    },
+    {
+      "path": "analysis.groups[net=RF_ANT].layerName",
+      "op": "===",
+      "value": "Top Layer"
+    },
+    {
+      "path": "audit.items[id=G01].level",
+      "op": "===",
+      "value": "FAIL"
+    },
+    {
+      "path": "summary.ok",
+      "op": "===",
+      "value": 0
+    },
+    {
+      "path": "summary.fail",
+      "op": "===",
+      "value": 3
+    },
+    {
+      "path": "checks.status",
+      "op": "===",
+      "value": "FAIL"
+    },
+    {
+      "path": "markdown",
+      "op": "contains",
+      "value": "建议线宽工艺可实现性"
+    }
   ],
-  "custom": ["case3NotAllPassAndProcessSensitive"]
+  "custom": [
+    "case3NotAllPassAndProcessSensitive"
+  ]
 }

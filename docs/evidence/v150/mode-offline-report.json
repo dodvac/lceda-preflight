@@ -1,0 +1,123 @@
+{
+  "requestedMode": "OFFLINE",
+  "version": "1.5.0",
+  "edaVersion": "V4.1.128",
+  "startedAt": "2026-12-24T08:00:09.254Z",
+  "originalLocalFile": "D:\\嘉立创\\DCDC2\\DCDC2.eprj2",
+  "testScope": "仅在隔离目录内的 .eprj2 副本上打开测试；不保存用户原文件",
+  "stages": {
+    "initialModeBeforeOpen": {
+      "url": "https://client/editor?cll=warn#",
+      "PRO_EDITOR_MODE": "CLIENT-OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleEls": [
+        "V4.1.128 | 全离线"
+      ],
+      "barBottom": 36,
+      "screenXY": [
+        0,
+        0
+      ],
+      "net": {
+        "status": 200,
+        "ok": true
+      }
+    },
+    "openProjectRegister": {
+      "ok": true,
+      "status": 200,
+      "success": true,
+      "bodyKeys": [
+        "ae33da26ec3153dd69b2d22c5ae82f712225adb6240ed2c7b0fea2b3980e0858"
+      ]
+    },
+    "baseline": {
+      "url": "https://client/editor?cll=warn&_t=1798099220145#id=ae33da26ec3153dd69b2d22c5ae82f712225adb6240ed2c7b0fea2b3980e0858,prjPath=D%3A%5Clceda-iso-data-v150off%5Creal-projects%5CDCDC2-DCDC2%5CDCDC2.eprj2,tab=*97fcfe2d63cc80f9@ae33da26ec3153dd69b2d22c5ae82f712225adb6240ed2c7b0fea2b3980e0858",
+      "PRO_EDITOR_MODE": "CLIENT-OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleEls": [
+        "V4.1.128 | 全离线"
+      ],
+      "chosenPcb": "PCB1",
+      "origPcbUuid": "97fcfe2d63cc80f9",
+      "copperCount": 2,
+      "trackCount": 23,
+      "viaCount": 483,
+      "pourCount": 24,
+      "ruleName": "自定义配置",
+      "trackTupleSha256": "50b285afb27ec92ccc577bc60c62aa0bd3cb2bd4419e339354613bf3d4e58eb2"
+    },
+    "panelBoot": {
+      "ok": true,
+      "projectName": "DCDC2 · 原 PCB PCB1",
+      "stackSub": "2 铜层 · 1.6 mm",
+      "planPill": "需确认",
+      "notice": ""
+    },
+    "plan": {
+      "stackSub": "2 铜层 · 1.6 mm",
+      "fallbackLockBanner": false,
+      "planPill": "需确认",
+      "verdict": "本地决策建议：优先 4 层\n回答「4 层够就不用上 6 层」\n在 1.6mm 目标板厚下，2 层控 50Ω 单端需线宽约 109.6 mil（2.7846 mm）（介质厚导致线宽偏宽，BGA/密脚周边难布）；4 层「4 层 1.6mm（厚介质 0.21mm）」单端 14.1 mil（0.3586 mm）、差分 90Ω w/s=10.6/6 mil 即可满足目标。结论：4 层已够用，不用为了阻抗单独上 6 层（6 层只在需要更多地平面/电源分割或布线密度确实不够时再考虑，打样费更高）。",
+      "compareRows": 8,
+      "projectName": "DCDC2 · 原 PCB PCB1"
+    },
+    "impedance": {
+      "vagueText": false,
+      "hasQT": true,
+      "qt": {
+        "chips": [
+          "$1N38 → 50Ω ×",
+          "$1N40 → 50Ω ×",
+          "$1N42 → 50Ω ×",
+          "$1N47 → 50Ω ×"
+        ],
+        "applyRulesEnabled": true
+      },
+      "powerOutLabelShown": false
+    },
+    "ruleApply": {
+      "present": true,
+      "dataOk": "1",
+      "text": "EDA 规则写入后逐项读回核对（16:00:38 · 规则表「自定义配置」）：导线规则数值一致 1/1，差分规则数值一致 0/0，网络 Track 绑定读回一致 4/4。\n注：上述结论仅代表已列出的数值与 Track 绑定读回一致。\n规则名/类名\t类型\t线宽/间距设置\t绑定网络/对象\tEDA 读回复验\nPlan_W_2p748mm\t导线规则\t默认 2.748mm（2.4732~3.0228）\t$1N38、$1N40、$1N42、$1N47\t✓ 读回一致"
+    },
+    "ruleRestore": {
+      "foot": "● 规则还原完成（与写入前 100% 一致）",
+      "exactJsonMatchAfterRestore": true,
+      "footSays100": true
+    },
+    "audit": {
+      "projectName": "DCDC2 · 原 PCB PCB1",
+      "auditPills": [
+        "缺失 1 项"
+      ],
+      "layerBtns": [
+        "Top Layer：23 块覆铜（VIN、$1N10、$1N16 等 16 网）",
+        "Bottom Layer：1 块覆铜（GND）"
+      ],
+      "excerpt": "铺地与阻抗参考平面体检\n缺失 1 项\n覆铜框数量\n24 块（重建后实心铜区 72 个）\n地网络\nGND\n应控层参考状态\nTop Layer（相邻参考缺失）\n参考判定依据\n相邻铜层多边形几何逐点覆盖计算（实心铜面）\nTop Layer：23 块覆铜（VIN、$1N10、$1N16 等 16 网）\nBottom Layer：1 块覆铜（GND）\n这里只查「控阻抗线下面有没有连续的地」。间距、短路、未连接这类电气规则由嘉立创 DRC 负责，本工具不重复检测，也绝不修改你的板子。\n检查结果（9 项）\n缺失\nG01 控阻抗走线相邻参考平面缺失/严重断裂\nPCB 中定位\nTop Layer（网络 $1N40/$1N38/$1N42；相邻层：Bo"
+    },
+    "finalSessionCheck": {
+      "trackCountUnchanged": true,
+      "trackHashUnchanged": true,
+      "titleNow": [
+        "V4.1.128 | 全离线"
+      ],
+      "modeNow": "CLIENT-OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "neverCalledSave": true
+    }
+  },
+  "screenshots": [
+    "D:\\lceda-preflight\\docs\\screenshots\\modes\\offline-canvas.png",
+    "D:\\lceda-preflight\\docs\\screenshots\\modes\\offline-plan.png",
+    "D:\\lceda-preflight\\docs\\screenshots\\modes\\offline-audit.png"
+  ],
+  "failures": [],
+  "configJsonType": "OFFLINE",
+  "localCopyNameInDb": "DCDC2",
+  "isolatedCopyPathInIso": "D:\\lceda-iso-data-v150off\\real-projects\\DCDC2-DCDC2\\DCDC2.eprj2",
+  "originalFileSha256Before": "1d9e808feea8260d965acef7eeb379158d135ea24195896e0bcbdb7a2a045e36",
+  "elapsedSec": 42.1,
+  "modeRecognizedCorrectly": true,
+  "verdictPass": true,
+  "userOriginalFileUnchanged": true,
+  "originalFileSha256After": "1d9e808feea8260d965acef7eeb379158d135ea24195896e0bcbdb7a2a045e36"
+}

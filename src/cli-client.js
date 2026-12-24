@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 const CANDIDATES = [
   process.env.LCEDA_CLI_PATH,
   'D:\\嘉立创3.2\\lceda-pro\\lceda-pro.exe',
-  'C:\\Users\\Lenovo\\AppData\\Local\\Programs\\lceda-pro\\lceda-pro.exe',
+  path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'lceda-pro', 'lceda-pro.exe'),
   'C:\\Program Files\\lceda-pro\\lceda-pro.exe'
 ].filter(Boolean);
 

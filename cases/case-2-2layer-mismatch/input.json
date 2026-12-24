@@ -1,18 +1,92 @@
 {
-  "name": "案例2：2层 1.6mm 板直接跑 USB 差分（典型误规划）",
+  "name": "案例2：2层 1.6mm 厚介质板直接跑 USB 差分（Bottom 有 GND 参考层但阻抗严重超标）",
   "targetSingleZ0": 50,
   "targetDiffZ0": 90,
+  "traceCoordUnit": "mm",
   "stackup": [
-    { "layerId": 1, "layerName": "Top Layer", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1000 },
-    { "layerId": 3, "layerName": "FR4", "kind": "dielectric", "material": "FR4", "thickness": 59.449, "permittivity": 4.5, "zIndex": 1001 },
-    { "layerId": 2, "layerName": "Bottom Layer", "kind": "copper", "material": "Copper", "thickness": 1.378, "zIndex": 1002 }
+    {
+      "layerId": 1,
+      "layerName": "Top Layer",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.379,
+      "zIndex": 1000
+    },
+    {
+      "layerId": 3,
+      "layerName": "FR4",
+      "kind": "dielectric",
+      "material": "FR4",
+      "thickness": 59.449,
+      "permittivity": 4.5,
+      "zIndex": 1001
+    },
+    {
+      "layerId": 2,
+      "layerName": "Bottom Layer",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.378,
+      "zIndex": 1002
+    }
   ],
   "traces": [
-    { "net": "USB_DP", "layerId": 1, "wRaw": 10, "x": 10, "y": 10 },
-    { "net": "USB_DM", "layerId": 1, "wRaw": 10, "x": 14, "y": 10 },
-    { "net": "GND", "layerId": 1, "wRaw": 40, "x": 30, "y": 10 }
+    {
+      "net": "USB_DP",
+      "layerId": 1,
+      "wRaw": 10,
+      "x": 20,
+      "y": 20,
+      "x1": 5,
+      "y1": 20,
+      "x2": 38,
+      "y2": 20
+    },
+    {
+      "net": "USB_DM",
+      "layerId": 1,
+      "wRaw": 10,
+      "x": 20,
+      "y": 25,
+      "x1": 5,
+      "y1": 25,
+      "x2": 38,
+      "y2": 25
+    },
+    {
+      "net": "GND",
+      "layerId": 1,
+      "wRaw": 40,
+      "x": 20,
+      "y": 40,
+      "x1": 5,
+      "y1": 40,
+      "x2": 35,
+      "y2": 40
+    }
+  ],
+  "pours": [
+    {
+      "net": "GND",
+      "layer": 2,
+      "layerId": 2,
+      "fillKind": "solid",
+      "priority": 1,
+      "rectMm": [
+        0,
+        0,
+        60,
+        60
+      ]
+    }
   ],
   "vias": [
-    { "holeDiameter": 12, "diameter": 24, "x": 50, "y": 50, "net": "GND" }
+    {
+      "holeDiameter": 12,
+      "diameter": 24,
+      "x": 50,
+      "y": 50,
+      "net": "GND"
+    }
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "startedAt": "2026-12-24T06:47:04.606Z",
+  "modeInfo": {
+    "PRO_EDITOR_MODE": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+    "titleEls": [
+      "V4.1.128 | 全在线"
+    ],
+    "url": "https://pro.lceda.cn/editor?cll=warn#id=e74294ccdf1f4d658794ff39eb397772,tab=*3bdba4c37dccc493@e74294ccdf1f4d658794ff39eb397772"
+  },
+  "locate": {
+    "clicked": true,
+    "fabFound": true,
+    "fabText": "已定位并高亮：Top Layer 的信号走线（供查看铺铜覆盖） 300 段 · 300 段已高亮\n▶ 点这里返回「叠层与阻抗规划」面板",
+    "foot": "● 已定位「Top Layer 的信号走线（供查看铺铜覆盖） 300 段」（高亮选中 300 段走线，未修改任何数据）"
+  },
+  "screenshot": "D:\\lceda-preflight\\docs\\screenshots\\online-v150\\s12-audit-canvas-highlight.png",
+  "afterReturn": {
+    "clickedFab": true,
+    "fabRemovedAfterClick": true,
+    "footAfterReturn": "● 已返回面板（定位高亮不会修改任何走线，如需取消选中可在 PCB 空白处点一下）",
+    "trackCountAfter": 1549
+  },
+  "trackCountUnchanged": true,
+  "pass": true
+}

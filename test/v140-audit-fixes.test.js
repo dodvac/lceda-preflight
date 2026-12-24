@@ -80,6 +80,18 @@ test('v1.4.0-4. 目标板厚 boardMm 真正改变叠层总厚度；默认 1.6mm 
   assert.ok(near10.length >= 1, '应存在接近 1.0mm 板厚的 4 层候选，实际 totalMm=' + p10.map((x) => x.totalMm).join(','));
   const def = C.planStackups({ layers: 4, boardMm: 1.6, targetSingleZ0: 50, targetDiffZ0: 90 });
   assert.equal(def[0].name, '4 层 1.6mm（厚介质 0.21mm）');
+  // v1.5.0：所有 boardMatch=true 候选严格凑足目标板厚（含铜厚），且 stack 铜层数/介质段数精确匹配 L-1 段介质
+  for (const p of p10.filter((x) => x.boardMatch)) {
+    assert.ok(Math.abs(p.totalMm - 1.0) <= 0.02, '候选总厚应精确匹配 1.0mm：' + p.totalMm);
+    assert.equal(p.stack.filter((s) => s.kind === 'copper').length, 4);
+    assert.equal(p.stack.filter((s) => s.kind === 'dielectric').length, 3);
+  }
+  const p6 = C.planStackups({ layers: 6, boardMm: 1.6 });
+  for (const p of p6.filter((x) => x.boardMatch)) {
+    assert.ok(Math.abs(p.totalMm - 1.6) <= 0.02, '6 层候选总厚应精确匹配 1.6mm：' + p.totalMm);
+    assert.equal(p.stack.filter((s) => s.kind === 'copper').length, 6);
+    assert.equal(p.stack.filter((s) => s.kind === 'dielectric').length, 5);
+  }
 });
 
 test('v1.4.0-5. 差分求解的间距下限取普通最小间距与差分最小间距的较大者', () => {
@@ -94,9 +106,9 @@ test('v1.4.0-6. 版本号四处同步、面板脚本可解析且包含新手指�
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
   const ext = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension/extension.json'), 'utf8'));
   const cliSrc = fs.readFileSync(path.join(__dirname, '../src/cli.js'), 'utf8');
-  assert.equal(pkg.version, '1.4.8');
-  assert.equal(ext.version, '1.4.8');
-  assert.ok(cliSrc.includes("const VERSION = '1.4.8'"));
+  assert.equal(pkg.version, '1.5.0');
+  assert.equal(ext.version, '1.5.0');
+  assert.ok(cliSrc.includes("const VERSION = '1.5.0'"));
   const appSrc = fs.readFileSync(path.join(__dirname, '../extension/iframe/app.js'), 'utf8');
   new vm.Script(appSrc, { filename: 'app.js' });
   for (const token of ['id="quickGuide"', 'id="customZVal"', 'id="btnCustomZ"', 'id="btnClearTargets"', 'showReturnFab', 'modifyPcbName', 'ensureCopy(!!reducing)', 'ensureCopy(false)', 'jumpView', 'lceda-plan-targets-v1']) {

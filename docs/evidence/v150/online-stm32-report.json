@@ -1,0 +1,338 @@
+{
+  "boardLabel": "STM32电赛单片机开发板",
+  "targetProjectUuid": "e74294ccdf1f4d658794ff39eb397772",
+  "targetOriginalPcbName": "PCB1",
+  "version": "1.5.0",
+  "edaVersion": "V4.1.128",
+  "startedAt": "2026-12-24T07:56:06.380Z",
+  "mode": "ONLINE",
+  "stages": {
+    "initialMode": {
+      "url": "https://pro.lceda.cn/editor?cll=warn",
+      "PRO_EDITOR_MODE": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleEls": [
+        "V4.1.128 | 全在线"
+      ],
+      "barBottom": 36,
+      "screenXY": [
+        0,
+        0
+      ],
+      "net": {
+        "status": 200,
+        "ok": true
+      }
+    },
+    "baseline": {
+      "url": "https://pro.lceda.cn/editor?cll=warn#id=e74294ccdf1f4d658794ff39eb397772,tab=*3bdba4c37dccc493@e74294ccdf1f4d658794ff39eb397772",
+      "PRO_EDITOR_MODE": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleEls": [
+        "V4.1.128 | 全在线"
+      ],
+      "existingPcbPages": [
+        {
+          "name": "PCB1",
+          "uuid": "3bdba4c37dccc493"
+        },
+        {
+          "name": "PCB1_规划副本",
+          "uuid": "779f506e916bcfb3"
+        }
+      ],
+      "chosenPcb": "PCB1",
+      "origPcbUuid": "3bdba4c37dccc493",
+      "copperCount": 2,
+      "trackCount": 1549,
+      "viaCount": 785,
+      "pourCount": 4,
+      "ruleName": "自定义配置",
+      "trackTupleSha256": "6290109fa1566171cb07b1525e5f5d622ca396b29370d76d34c6e311ab7e6be3"
+    },
+    "panelBoot": {
+      "ok": true,
+      "projectName": "STM32电赛单片机开发板 · 原 PCB PCB1",
+      "stackSub": "2 铜层 · 1.6 mm",
+      "planPill": "有超工艺项",
+      "notice": ""
+    },
+    "plan": {
+      "stackSub": "2 铜层 · 1.6 mm",
+      "stackMeta": "铜层数 | 2 | 总板厚 | 1.6 mm | 铜厚 | 1 oz | 最小介质 | 1.51 mm",
+      "planPill": "需确认",
+      "verdict": "本地决策建议：优先 4 层\n回答「4 层够就不用上 6 层」\n在 1.6mm 目标板厚下，2 层控 50Ω 单端需线宽约 109.6 mil（2.7846 mm）（介质厚导致线宽偏宽，BGA/密脚周边难布）；4 层「4 层 1.6mm（厚介质 0.21mm）」单端 14.1 mil（0.3586 mm）、差分 90Ω w/s=10.6/6 mil 即可满足目标。结论：4 层已够用，不用为了阻抗单独上 6 层（6 层只在需要更多地平面/电源分割或布线密度确实不够时再考虑，打样费更高）。",
+      "compareRows": 8,
+      "quickGuide": true
+    },
+    "impedanceInitial": {
+      "cards": [],
+      "labels": [],
+      "hasQuickBtn": true,
+      "emptyGuideText": "当前还没设定阻抗目标，「写入规则」暂不可用（空目标不乱写）。\n点下方蓝色「⚡ 一键试算 50Ω 目标」给普通信号设最多 4 组 50Ω 单端试算目标（自动避开电源/地/晶振/差分，只在内存试算、不写线宽、不替原板保存），即可完整体验「写入 → 读回验证 → 100% 还原」与「副本改线宽」。",
+      "invalidGuard": {
+        "net": "$1N100",
+        "attemptedZ": 5,
+        "rejected": true,
+        "footMsg": "● 自定义目标数值超出有效范围，未应用"
+      },
+      "initialChips": 0
+    },
+    "quickTargets": {
+      "chipCount": 4,
+      "chips": [
+        "$1N100 → 50Ω ×",
+        "$1N84 → 50Ω ×",
+        "$1N85 → 50Ω ×",
+        "$2N25 → 50Ω ×"
+      ],
+      "applyBtnDisabled": false,
+      "applyWidthBtnDisabled": false,
+      "notice": "已新增 4 组 50Ω 单端试算目标（$1N100、$1N84、$1N85、$2N25），仅内存试算未写入 EDA。现在可点「一键写入导线/差分规则」或在副本改线宽复验。\n×",
+      "footMsg": "● 已为 $1N100、$1N84、$1N85、$2N25 设定 50Ω 单端试算目标，建议线宽已按当前真实叠层重算"
+    },
+    "copyWidthApply": {
+      "hasLastApplyCard": true,
+      "cardHead": "副本应用与复验记录（PCB1_规划副本_5710 · 2 铜层 · 15:56:56）",
+      "cardHint": "直接改写 25 段 · 合并达标 1 段（差分行的阻抗列为 Zdiff，未改间距时 Zdiff 会随线宽变化）",
+      "rowCount": 6,
+      "sampleRows": [
+        [
+          "$1N100",
+          "Top Layer",
+          "10",
+          "130.1",
+          "108.2",
+          "50"
+        ],
+        [
+          "$1N84",
+          "Bottom Layer",
+          "10",
+          "130.1",
+          "108.2",
+          "50"
+        ],
+        [
+          "$1N84",
+          "Top Layer",
+          "10",
+          "130.1",
+          "108.2",
+          "50"
+        ],
+        [
+          "$1N85",
+          "Bottom Layer",
+          "10",
+          "130.1",
+          "108.2",
+          "50"
+        ],
+        [
+          "$1N85",
+          "Top Layer",
+          "10",
+          "130.1",
+          "108.2",
+          "50"
+        ]
+      ],
+      "projectName": "STM32电赛单片机开发板 · 规划副本 PCB1_规划副本_5710",
+      "notice": "在新建规划副本「PCB1_规划副本_5710」（2 铜层）复验完成：25 段直接改写，1 段因相邻同宽线加宽被 EDA 自动合并并已达标，全部 26 段达到目标线宽。原 PCB 未修改。\n×"
+    },
+    "afterCopyOrigCheck": {
+      "clickedTopDelCopyBtn": true,
+      "trackCountNow": 1549,
+      "trackCountUnchanged": true,
+      "trackHashUnchanged": true,
+      "panelProjectName": "STM32电赛单片机开发板 · 原 PCB PCB1",
+      "cloudPcbListRestoredToBaseline": true
+    },
+    "ruleApply": {
+      "present": true,
+      "dataOk": "1",
+      "text": "EDA 规则写入后逐项读回核对（15:57:07 · 规则表「自定义配置」）：导线规则数值一致 1/1，差分规则数值一致 0/0，网络 Track 绑定读回一致 4/4。\n注：上述结论仅代表已列出的数值与 Track 绑定读回一致。\n规则名/类名\t类型\t线宽/间距设置\t绑定网络/对象\tEDA 读回复验\nPlan_W_2p748mm\t导线规则\t默认 2.748mm（2.4732~3.0228）\t$1N100、$1N84、$1N85、$2N25\t✓ 读回一致",
+      "undoBtnEnabled": true
+    },
+    "ruleRestore": {
+      "rulesRestoredExact": true,
+      "footMsg": "● 规则还原完成（与写入前 100% 一致）",
+      "restoreMsgShown": false
+    },
+    "process": {
+      "def": {
+        "summary": "普通版无 DFM（getDfmAvailability=false），以下为按板厂工艺参数对账。当前生效参数：JLCPCB Capability(Two Layers Board)",
+        "p04": "P04\n最小走线线宽\n需确认\n当前\n0.203 mm (8 mil)\n要求\n≥ 0.254 mm 常规 / ≥ 0.127 mm 工艺下限\n有走线低于常规线宽但高于板厂下限（细线工艺）\nPCB 中定位",
+        "p04Status": "INFO",
+        "leftProc": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%"
+      }
+    },
+    "processStrict15": {
+      "p04Status": "INFO",
+      "p04Text": "P04\n最小走线线宽\n不通过\n当前\n0.203 mm (8 mil)\n要求\n≥ 0.381 mm 常规 / ≥ 0.381 mm 工艺下限\n有走线低于板厂最小线宽 0.381 mm\nPCB 中定位",
+      "leftProc": "自定义覆盖 | 2 项生效中 | 来源 | EDA 嘉立创表 | 最小线宽 | 0.381 mm | 常规线宽 | 0.381 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%"
+    },
+    "processSwitch": {
+      "rulesetDiffs": [
+        {
+          "value": "default-2l",
+          "label": "内置默认（2 层 FR4）",
+          "wallMs": 257,
+          "leftSummary": "来源 | 内置默认 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.127 mm | 差分间距下限 | 0.1524 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「内置默认（2 层 FR4）」：最小线宽 0.127mm / 最小间距 0.127mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-0",
+          "label": "JLCPCB Capability(Two Layers Board)",
+          "wallMs": 258,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「JLCPCB Capability(Two Layers Board)」：最小线宽 0.127mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-1",
+          "label": "JLCPCB Capability(Single Layer Board)",
+          "wallMs": 257,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.102 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「JLCPCB Capability(Single Layer Board)」：最小线宽 0.102mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-2",
+          "label": "JLCPCB Capability(Multiple Layers Board)",
+          "wallMs": 262,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.102 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.2 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「JLCPCB Capability(Multiple Layers Board)」：最小线宽 0.102mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-3",
+          "label": "JLCPCB Capability(High Frequency Board)",
+          "wallMs": 262,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.102 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.25 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「JLCPCB Capability(High Frequency Board)」：最小线宽 0.102mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-4",
+          "label": "JLCPCB Capability(Aluminum Substrate Board)",
+          "wallMs": 257,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.102 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 1 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「JLCPCB Capability(Aluminum Substrate Board)」：最小线宽 0.102mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-5",
+          "label": "JLCPCB Capability(Copper Substrate Board)",
+          "wallMs": 258,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.102 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 1 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「JLCPCB Capability(Copper Substrate Board)」：最小线宽 0.102mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-6",
+          "label": "自定义配置",
+          "wallMs": 259,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.1524 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「自定义配置」：最小线宽 0.127mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-7",
+          "label": "自定义配置1",
+          "wallMs": 259,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.1524 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「自定义配置1」：最小线宽 0.127mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-8",
+          "label": "自定义配置2",
+          "wallMs": 256,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.1524 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「自定义配置2」：最小线宽 0.127mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-9",
+          "label": "自定义配置3",
+          "wallMs": 258,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.1524 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「自定义配置3」：最小线宽 0.127mm / 最小间距 0.102mm（已清除旧微调）"
+        },
+        {
+          "value": "rule-10",
+          "label": "自定义配置4",
+          "wallMs": 261,
+          "leftSummary": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.1524 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%",
+          "foot": "● 已切换工艺来源为「自定义配置4」：最小线宽 0.127mm / 最小间距 0.102mm（已清除旧微调）"
+        }
+      ]
+    },
+    "audit": {
+      "projectName": "STM32电赛单片机开发板 · 原 PCB PCB1",
+      "onOriginalPcb": true,
+      "auditPills": [
+        "缺失 2 项"
+      ],
+      "itemTitles": [
+        "G01 控阻抗走线相邻参考平面缺失/严重断裂",
+        "G06 控阻抗线换层后丢失相邻地参考",
+        "G02 存在多个独立地网络分别铺铜",
+        "G05 同层多块地覆铜存在几何重叠/优先级切分",
+        "G08 嘉立创实时 DRC 未开启",
+        "G09 部分控阻抗层缺少相邻参考来源",
+        "G03 地铺铜均为实心填充",
+        "G04 未开启保留孤岛铜",
+        "G07 网格覆铜线宽满足工艺下限"
+      ],
+      "layerBtns": [
+        "Top Layer：2 块覆铜（AGND、GND、$2N32 等 11 网）",
+        "Bottom Layer：2 块覆铜（AGND、GND、USB+5V 等 4 网）"
+      ],
+      "gndSelfOverlap": false,
+      "excerpt": "铺地与阻抗参考平面体检\n缺失 2 项\n覆铜框数量\n4 块（重建后实心铜区 107 个）\n地网络\nAGND / GND\n应控层参考状态\nTop Layer（相邻参考缺失） / Bottom Layer（覆盖 100% 达标）\n参考判定依据\n相邻铜层多边形几何逐点覆盖计算（实心铜面）\nTop Layer：2 块覆铜（AGND、GND、$2N32 等 11 网）\nBottom Layer：2 块覆铜（AGND、GND、USB+5V 等 4 网）\n这里只查「控阻抗线下面有没有连续的地」。间距、短路、未连接这类电气规则由嘉立创 DRC 负责，本工具不重复检测，也绝不修改你的板子。\n检查结果（9 项）\n缺失\nG01 控阻抗走线相邻参考平面缺失/严重断裂\nPCB 中定位\nTop Layer（网络 $2N25/$1N100/$1N84；相邻层：Bottom Layer(有地铜但局部覆盖不足)）：走线下方实心参考地覆盖不足 20% 或相邻层无地铜\n会影响什么查的是走线所在层的「相邻铜层」（上方/下方物理邻层）是否有连续地参考，不要求走线所在层自身铺地。相邻层无地或参考大面积断裂 → 回流路径绕远、阻抗失控、EMI 变差；嘉立创 DRC 只查间距短路，不查这一项。\n缺失\nG06 控阻抗线换层后丢失相邻地参考\n$1N84 在 Top Layer 缺少相邻地参考；$1N85 在 Top Layer 缺少相邻地参考\n会影响什么控阻抗线经换层后若失去相邻地参考层，回流回路在换层处被迫绕路，是阻抗突变、反射与辐射的主要来源\n需确认\nG02 存在多个独立地网络分别铺铜\nPCB 中定位\n检测到 2 个地类网络："
+    },
+    "auditLocateShot": "D:\\lceda-preflight\\docs\\screenshots\\online-v150\\s12-audit-canvas-highlight.png",
+    "auditLocate": {
+      "clickedLocate": true,
+      "fabFound": true,
+      "fabText": "已定位并高亮：Top Layer 的控阻抗相关走线 15 段 · 15 段已高亮\n▶ 点这里返回「叠层与阻抗规划」面板",
+      "panelFoot": "● 已定位「Top Layer 的控阻抗相关走线 15 段」（高亮选中 15 段走线，未修改任何数据）",
+      "clickedFab": true,
+      "footAfterReturn": "● 已返回面板（定位高亮不会修改任何走线，如需取消选中可在 PCB 空白处点一下）"
+    },
+    "reportView": {
+      "length": 4646,
+      "head": "叠层与阻抗规划报告\n复制 Markdown\n下载 .md\n# 叠层与阻抗规划报告\n\n- 工程/来源：STM32电赛单片机开发板\n- 生成时间：2026-12-24T07:57:57.230Z\n- 板厂工艺参数：JLCPCB Capability(Multiple Layers Board)\n- 计算口径：IPC-2141A 近似式（微带/带状）+ 奇模耦合近似（差分），用于规划参考，最终以板厂阻抗报告为准\n\n## 1. 叠层结构\n| 层/介质 | 厚度 mm | εr |\n| --- | --- | --- |\n| Top Layer | 0.035 | - |\n| Dielectric1 | 1.51 | 4.5 |\n| Bott",
+      "containsProject": true
+    },
+    "aiView": {
+      "badge": "未启用",
+      "textHead": "当前为纯本地模式（未配置 API Key）。叠层规划、2/4/6 层横向对比、阻抗反算、工艺对账、副本改线宽复验、一键写入/还原 EDA 规则全部完整可用、完全不联网。填入下方任意 OpenAI 兼容接口并保存后，可额外解锁「自然语言下指令」和「AI 解读报告」。\n模型接口设置（OpenAI 兼容）\nKey 只存本机 localStorage，仅在你主动发送时请求该接口\n快捷填入服务商（点选后只需粘贴 API Key）：\nDeepSeek\nOpenAI\nKimi 月之暗面\n通义千问\nBase URL\nAPI Key\nModel\n保存并启用\n测试连接\n清除 Key（回到纯本地）\n自然语言下指令\n例：「把 USB 设成 90Ω」「把最小线宽改 0.15」「看看 6 层方案」\nUSB 网络设成 90Ω 差分，把 OS"
+    },
+    "finalSessionCheck": {
+      "origTrackCountNow": 1549,
+      "origViaCountNow": 785,
+      "trackCountUnchanged": true,
+      "trackHashUnchanged": true,
+      "rulesStillMatchBefore": true,
+      "modeNow": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleNow": [
+        "V4.1.128 | 全在线"
+      ],
+      "neverCalledSave": true,
+      "cloudPcbListStillMatchesBaseline": true
+    }
+  },
+  "screenshots": [
+    "s01-pcb1-canvas-online.png",
+    "s02-plan-stackup-compare.png",
+    "s03-impedance-auto-labels.png",
+    "s04-impedance-quick-targets.png",
+    "s05a-copy-cleanup-banner.png",
+    "s05-copy-width-verify.png",
+    "s06-rule-applied-verified.png",
+    "s07-rule-restored.png",
+    "s08-process-default.png",
+    "s09-process-strict15-change.png",
+    "s10-process-multilayer-ruleset.png",
+    "s11-audit-plane-integrity.png",
+    "s13-report-view.png",
+    "s14-ai-local-ready.png",
+    "s15-final-pcb1-unchanged-canvas.png"
+  ],
+  "failures": [],
+  "elapsedSec": 119.6,
+  "verdictPass": true
+}

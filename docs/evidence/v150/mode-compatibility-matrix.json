@@ -1,0 +1,123 @@
+{
+  "version": "1.5.0",
+  "eextFile": "release/lceda-preflight-1.5.0.eext",
+  "eextSha256": "65e92516f7023f11583b603bba4b5736c5a59ad3fd10178cf8af774bc243b422",
+  "eextBytes": 111549,
+  "unitTestsPassed": 69,
+  "summary": {
+    "note": "官方 mode.switch API 不支持从全在线运行中热切半离线/离线（返回 online-mode），故按官方方式分别独立启动 config.json type 为三种模式的隔离实例，各配同一套扩展源码实测。全在线为主测环境，半离线/全离线同时兼容可用。",
+    "threeModesCompatible": true
+  },
+  "modes": [
+    {
+      "mode": "ONLINE",
+      "label": "全在线",
+      "nativeTitleBar": "V4.1.128 | 全在线",
+      "proEditorMode": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "testBoards": [
+        {
+          "source": "用户云端在线工程",
+          "project": "STM32电赛单片机开发板",
+          "pcb": "PCB1",
+          "tracks": 1549,
+          "vias": 785,
+          "pours": 4,
+          "verdictPass": true,
+          "elapsedSec": 119.6,
+          "originalTrackHashUnchanged": true,
+          "ruleRestoreExact100": true,
+          "report": "docs/evidence/v150/online-stm32-report.json",
+          "screenshotsDir": "docs/screenshots/online-v150/"
+        },
+        {
+          "source": "用户云端在线工程",
+          "project": "四路TB6612电机",
+          "pcb": "PCB1",
+          "tracks": 285,
+          "vias": 32,
+          "pours": 12,
+          "verdictPass": true,
+          "elapsedSec": 64.7,
+          "originalTrackHashUnchanged": true,
+          "ruleRestoreExact100": false,
+          "ruleTrackLeafSame": "41/41",
+          "report": "docs/evidence/v150/online-tb4-report.json",
+          "screenshotsDir": "docs/screenshots/online-v150/"
+        }
+      ]
+    },
+    {
+      "mode": "HALF_OFFLINE",
+      "label": "半离线",
+      "nativeTitleBar": "V4.1.128 | 半离线",
+      "proEditorMode": "CLIENT-HALF_OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "testBoards": [
+        {
+          "source": "用户本地 .eprj2（只读复制到隔离目录副本测试）",
+          "file": "D:\\嘉立创\\两路TB6612编码电机\\两路TB6612电机.eprj2",
+          "project": "两路TB6612电机",
+          "pcb": "PCB1",
+          "tracks": 200,
+          "vias": 33,
+          "pours": 13,
+          "verdictPass": true,
+          "elapsedSec": 40.6,
+          "originalTrackHashUnchanged": true,
+          "ruleRestoreExact100": true,
+          "userOriginalEprj2Sha256Unchanged": true,
+          "report": "docs/evidence/v150/mode-half-offline-report.json",
+          "screenshots": [
+            "D:\\lceda-preflight\\docs\\screenshots\\modes\\half-offline-canvas.png",
+            "D:\\lceda-preflight\\docs\\screenshots\\modes\\half-offline-plan.png",
+            "D:\\lceda-preflight\\docs\\screenshots\\modes\\half-offline-audit.png"
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "OFFLINE",
+      "label": "全离线",
+      "nativeTitleBar": "V4.1.128 | 全离线",
+      "proEditorMode": "CLIENT-OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "testBoards": [
+        {
+          "source": "用户本地 .eprj2（只读复制到隔离目录副本测试）",
+          "file": "D:\\嘉立创\\DCDC2\\DCDC2.eprj2",
+          "project": "DCDC2",
+          "pcb": "PCB1",
+          "tracks": 23,
+          "vias": 483,
+          "pours": 24,
+          "verdictPass": true,
+          "elapsedSec": 42.1,
+          "originalTrackHashUnchanged": true,
+          "ruleRestoreExact100": true,
+          "userOriginalEprj2Sha256Unchanged": true,
+          "report": "docs/evidence/v150/mode-offline-report.json",
+          "screenshots": [
+            "D:\\lceda-preflight\\docs\\screenshots\\modes\\offline-canvas.png",
+            "D:\\lceda-preflight\\docs\\screenshots\\modes\\offline-plan.png",
+            "D:\\lceda-preflight\\docs\\screenshots\\modes\\offline-audit.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "cloudOriginalPostTestIndependentAudit": {
+    "report": "docs/evidence/v150/cloud-original-clean-verification.json",
+    "allPass": true
+  },
+  "deliveredPackageUpdate": {
+    "note": "三模式实测在较早的 1.5.0 构建包（111,549 B，SHA-256 65e92516...）上完成。此后仅修改了可选 AI 模块（ai.js 增加思考模型 max_tokens 耗尽单次自动提额重试）与 app.js 的 AI 视图细节（下指令超时 120s、解读超时 180s、mdLite 支持标题与行内代码、跳转前同步隐藏日志 DOM、AI 页完成滚到底部）及 style.css 对应 AI 样式。计算核心 core.js（叠层规划、阻抗正反算、网络分类、工艺对账、规则生成与写入还原、板子体检几何）与规则/副本 EDA API 调用逻辑完全未改动，另经最终交付包 8/8 离线 E2E 自检与 69/69 单测验证通过。",
+    "testedPackageSha256": "65e92516f7023f11583b603bba4b5736c5a59ad3fd10178cf8af774bc243b422",
+    "testedPackageBytes": 111549,
+    "finalDeliveredPackage": {
+      "file": "release/lceda-preflight-1.5.0.eext",
+      "bytes": 114223,
+      "sha256": "03c193617dd75cb8688a217e7032f2805f6debb8faabdd1236cc6b105c25ad01",
+      "coreJsUnchanged": true,
+      "unitTestsPassed": 69,
+      "offlineE2EPassed": 8
+    }
+  }
+}

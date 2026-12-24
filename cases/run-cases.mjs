@@ -27,7 +27,7 @@ function getByPath(obj, expr) {
         const idx = pair.indexOf('=');
         return [pair.slice(0, idx).trim(), pair.slice(idx + 1).trim()];
       });
-      cur = cur.find((item) => item && conds.every(([k, v]) => String(item[k]) === v));
+      cur = cur.find((item) => item && conds.every(([k, v]) => (k === 'net' && Array.isArray(item.nets)) ? item.nets.includes(v) : String(item[k]) === v));
     }
   }
   return cur;
@@ -67,7 +67,10 @@ function checkAssertion(report, a) {
 }
 
 function findGroup(report, net, layerId) {
-  return report.analysis.groups.find((g) => g.net === net && (layerId === undefined || g.layerId === layerId));
+  return report.analysis.groups.find((g) => {
+    const netMatch = Array.isArray(g.nets) ? g.nets.includes(net) : g.net === net;
+    return netMatch && (layerId === undefined || g.layerId === layerId);
+  });
 }
 
 function findCheck(checks, id) {
@@ -87,42 +90,77 @@ const CUSTOM_CHECKS = {
     const dp = findGroup(report, 'USB_DP');
     const dm = findGroup(report, 'USB_DM');
     const okOne = (g) => g && g.kind === 'diff' && g.diffBest && g.diffBest.feasible === true && Math.abs(g.diffBest.zDiff - 90) <= 2;
-    const ok = Boolean(okOne(dp) && okOne(dm));
+    const mergedSame = Boolean(dp && dm && dp === dm && dp.paired === true && dp.nets.includes('USB_DP') && dp.nets.includes('USB_DM'));
+    const nonWrongClass = ['OSCL2', 'MDIO'].every((n) => {
+      const g = findGroup(report, n);
+      return g && g.kind === 'none' && !report.analysis.controlled.some((cg) => cg.nets.includes(n) || cg.net === n);
+    });
+    const rg = findGroup(report, 'RGMII_TXD0');
+    const candOk = Boolean(rg && rg.kind === 'candidate' && rg.status === 'INFO' && (report.analysis.candidates || []).some((cg) => cg.nets.includes('RGMII_TXD0')));
+    const ok = okOne(dp) && mergedSame && nonWrongClass && candOk;
     return {
       ok,
-      desc: `USB_DP/USB_DM 均识别为 90Ω 差分且给出工艺可行差分方案（DP w=${dp && dp.diffBest ? dp.diffBest.wMil : '-'}mil/s=${dp && dp.diffBest ? dp.diffBest.sMil : '-'}mil zDiff=${dp && dp.diffBest ? dp.diffBest.zDiff : '-'}Ω）`
+      desc: `USB_DP/USB_DM 合并为 1 组 90Ω 差分（paired=${dp && dp.paired}, w=${dp && dp.diffBest ? dp.diffBest.wMil : '-'}mil/s=${dp && dp.diffBest ? dp.diffBest.sMil : '-'}mil）且工艺可行；OSCL2/MDIO 不自动控阻、RGMII_TXD0 仅列候选（分类准确=${nonWrongClass}，候选=${candOk}）`
     };
   },
-  case2FourLayerAndMarkdown(report) {
-    const p4 = report.plans.find((p) => p.layers === 4);
-    const g = findGroup(report, 'USB_DP');
-    const md = report.markdown || '';
+  case1AdjacentRefCoverageFull(report) {
+    const p08 = findCheck(report.checks, 'P08');
+    const usb = findGroup(report, 'USB_DP');
+    const g01 = report.audit && report.audit.items.find((it) => it.id === 'G01');
     const ok = Boolean(
-      p4 && p4.singleW && p4.singleW.mm < 0.6 &&
-      g && g.kind === 'diff' && g.z0 > 120 && g.status === 'FAIL' &&
-      md.includes(String(g.z0)) && md.includes(String(p4.singleW.mm)) && md.includes('差分 90Ω') && md.includes('FAIL')
+      p08 && p08.status === 'OK' &&
+      usb && usb.refPlaneMissing === false && usb.refCoveragePct === 100 && usb.refGeometryBasis === 'polygon_geometry' &&
+      g01 && g01.level === 'OK' &&
+      report.summary.ok === report.summary.controlledCount && report.summary.warn === 0 && report.summary.fail === 0 &&
+      report.checks.status === 'OK' && report.status === 'OK'
     );
     return {
       ok,
-      desc: `4 层首项规划 singleW.mm=${p4 ? p4.singleW.mm : '-'}（<0.6）且 Markdown 同步包含 z0=${g ? g.z0 : '-'}Ω 与建议线宽结论`
+      desc: `相邻 Inner1 实心 GND 覆盖 100%（refCoveragePct=${usb && usb.refCoveragePct}%, 口径=${usb && usb.refGeometryBasis}），P08=${p08 && p08.status}、G01=${g01 && g01.level}、工艺对账=${report.checks.status}、综合=${report.status}，无 FAIL/WARN`
+    };
+  },
+  case2PairImpedanceFailButRefOk(report) {
+    const g = findGroup(report, 'USB_DP');
+    const dmG = findGroup(report, 'USB_DM');
+    const p4 = report.plans.find((p) => p.layers === 4);
+    const p08 = findCheck(report.checks, 'P08');
+    const g01 = report.audit && report.audit.items.find((it) => it.id === 'G01');
+    const md = report.markdown || '';
+    const ok = Boolean(
+      p4 && p4.singleW && p4.singleW.mm < 0.6 &&
+      g && dmG === g && g.paired === true && g.kind === 'diff' &&
+      g.z0 > 120 && g.zDiff > 130 && g.status === 'FAIL' &&
+      p08 && p08.status === 'OK' && g01 && g01.level === 'OK' &&
+      report.summary.fail === 1 && report.summary.ok === 0 && report.status === 'FAIL' &&
+      md.includes(String(g.z0)) && md.includes('差分 90Ω') && md.includes('FAIL')
+    );
+    return {
+      ok,
+      desc: `Bottom 相邻 GND 参考存在（P08=${p08 && p08.status}, G01=${g01 && g01.level}），但 2 层 1.6mm 上 USB 差分合并 1 组：单端 Z0=${g && g.z0}Ω、差分 Zdiff=${g && g.zDiff}Ω 均远超 90Ω → FAIL（FAIL 计数=${report.summary.fail}，未把参考存在误报为缺失）`
     };
   },
   case3NotAllPassAndProcessSensitive(report) {
     const p09Now = findCheck(report.checks, 'P09');
     const p09Base = findCheck(report.baselineChecks, 'P09');
     const p08Now = findCheck(report.checks, 'P08');
-    const rf = findGroup(report, 'RF_85');
+    const p08Base = findCheck(report.baselineChecks, 'P08');
+    const usb = findGroup(report, 'USB_DP');
+    const rf = findGroup(report, 'RF_ANT');
+    const allLayerIds = report.analysis.groups.map((g) => g.layerId);
+    const noFakeLayer = !allLayerIds.includes(99) && report.stackup.coppers.length === 4 && !allLayerIds.includes(4);
+    const rfCheck = rf && rf.suggestMm > 0 && rf.suggestMm < 0.2032 && rf.suggestStatus === 'FAIL' && rf.target === 75;
     const ok = Boolean(
-      report.process.minTraceMm === 1.5 &&
+      report.process.minTraceMm === 0.2032 &&
       p09Now && p09Now.status === 'FAIL' &&
       p09Base && p09Base.status === 'OK' &&
       p08Now && p08Now.status === 'FAIL' &&
-      rf && rf.suggestMm < 1.5 && rf.suggestStatus === 'FAIL' &&
-      report.summary.fail > 0 && report.summary.ok === 0 && report.status === 'FAIL'
+      p08Base && p08Base.status === 'FAIL' &&
+      usb && usb.refPlaneMissing === true && usb.refCoveragePct === 0 && usb.status === 'FAIL' &&
+      rfCheck && noFakeLayer && report.summary.fail > 0 && report.summary.ok === 0 && report.status === 'FAIL'
     );
     return {
       ok,
-      desc: `工艺下限 1.5mm 使 P09 由 OK 变 FAIL（建议线宽 ${rf ? rf.suggestMm : '-'}mm 低于 1.5mm），参考平面 P08 同为 FAIL，未误判全过`
+      desc: `Inner1 有 GND 但走线被优先级 10 的 3V3 铜岛覆盖：覆盖=${usb && usb.refCoveragePct}% → P08 基准(${p08Base && p08Base.status})/当前(${p08Now && p08Now.status})均 FAIL；minTraceMm 0.102→0.2032mm 使 RF_ANT(75Ω) 建议线宽 ${rf && rf.suggestMm}mm 低于下限，P09 由 ${p09Base && p09Base.status} 变 ${p09Now && p09Now.status}；无伪造 layerId=4/99（${noFakeLayer}）`
     };
   }
 };

@@ -1,0 +1,153 @@
+{
+  "startedAt": "2026-12-24T06:51:15.161Z",
+  "projects": {
+    "e74294ccdf1f4d658794ff39eb397772": {
+      "name": "STM32电赛单片机开发板",
+      "before": [
+        {
+          "name": "PCB1_规划副本_0044",
+          "uuid": "dcb35d14a4453166"
+        },
+        {
+          "name": "PCB1_规划副本_1499",
+          "uuid": "bebc2afedbc5a8ee"
+        },
+        {
+          "name": "PCB1_规划副本",
+          "uuid": "779f506e916bcfb3"
+        },
+        {
+          "name": "PCB1",
+          "uuid": "3bdba4c37dccc493"
+        }
+      ],
+      "deletedResults": [
+        {
+          "uuid": "bebc2afedbc5a8ee",
+          "result": "ok",
+          "stillInSession": false,
+          "remainingUuids": [
+            "dcb35d14a4453166",
+            "779f506e916bcfb3",
+            "3bdba4c37dccc493"
+          ],
+          "visibleConfirmButtons": []
+        },
+        {
+          "uuid": "dcb35d14a4453166",
+          "result": "ok",
+          "stillInSession": false,
+          "remainingUuids": [
+            "779f506e916bcfb3",
+            "3bdba4c37dccc493"
+          ],
+          "visibleConfirmButtons": []
+        }
+      ],
+      "afterInSession": [
+        {
+          "name": "PCB1_规划副本",
+          "uuid": "779f506e916bcfb3"
+        },
+        {
+          "name": "PCB1",
+          "uuid": "3bdba4c37dccc493"
+        }
+      ],
+      "afterFreshReload": [
+        {
+          "name": "PCB1_规划副本",
+          "uuid": "779f506e916bcfb3"
+        },
+        {
+          "name": "PCB1",
+          "uuid": "3bdba4c37dccc493"
+        }
+      ],
+      "origTupleBeforeCleanup": {
+        "count": 1549,
+        "sha256": "6290109fa1566171cb07b1525e5f5d622ca396b29370d76d34c6e311ab7e6be3"
+      },
+      "testCopiesReappearedOnCloudReload": [],
+      "restoredExactOriginalPcbList": true,
+      "origPcbAfter": {
+        "count": 1549,
+        "viaCount": 785,
+        "sha256": "6290109fa1566171cb07b1525e5f5d622ca396b29370d76d34c6e311ab7e6be3",
+        "unchangedFromSessionBefore": true,
+        "titleEls": [
+          "V4.1.128 | 全在线"
+        ],
+        "mode": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-"
+      },
+      "origPcbMatchesKnownBaseline1549": true
+    },
+    "74189a39ade6494a989050cc07e54f23": {
+      "name": "四路TB6612电机",
+      "before": [
+        {
+          "name": "PCB1_规划副本",
+          "uuid": "3e6c9aa943b80404"
+        },
+        {
+          "name": "PCB1_规划副本_1849",
+          "uuid": "f74659c7ba71c5ff"
+        },
+        {
+          "name": "PCB1",
+          "uuid": "797b03a836258f7f"
+        }
+      ],
+      "deletedResults": [
+        {
+          "uuid": "3e6c9aa943b80404",
+          "result": "ok",
+          "stillInSession": false,
+          "remainingUuids": [
+            "f74659c7ba71c5ff",
+            "797b03a836258f7f"
+          ],
+          "visibleConfirmButtons": []
+        },
+        {
+          "uuid": "f74659c7ba71c5ff",
+          "result": "ok",
+          "stillInSession": false,
+          "remainingUuids": [
+            "797b03a836258f7f"
+          ],
+          "visibleConfirmButtons": []
+        }
+      ],
+      "afterInSession": [
+        {
+          "name": "PCB1",
+          "uuid": "797b03a836258f7f"
+        }
+      ],
+      "afterFreshReload": [
+        {
+          "name": "PCB1",
+          "uuid": "797b03a836258f7f"
+        }
+      ],
+      "origTupleBeforeCleanup": {
+        "count": 285,
+        "sha256": "a2fa7004e9fd4b7736e65393355c2f84d701e2ff2f9d3a3cd0207a7b91136dfb"
+      },
+      "testCopiesReappearedOnCloudReload": [],
+      "restoredExactOriginalPcbList": true,
+      "origPcbAfter": {
+        "count": 285,
+        "viaCount": 32,
+        "sha256": "a2fa7004e9fd4b7736e65393355c2f84d701e2ff2f9d3a3cd0207a7b91136dfb",
+        "unchangedFromSessionBefore": true,
+        "titleEls": [
+          "V4.1.128 | 全在线"
+        ],
+        "mode": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-"
+      }
+    }
+  },
+  "allPass": true
+}

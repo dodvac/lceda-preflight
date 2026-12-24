@@ -16,7 +16,15 @@ function runCli(args, opts = {}) {
   return spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', cwd: root, ...opts });
 }
 
-test('cases/run-cases.mjs 顺序执行三个案例全部符合预期，退出码 0', () => {
+test('cases/run-cases.mjs 顺序执行三个案例全部符合预期，退出码 0；help/--help/version 入口正常', () => {
+  for (const flag of ['help', '--help', '-h']) {
+    const h = runCli([flag]);
+    assert.equal(h.status, 0, flag + ' 应返回退出码 0：' + h.stderr);
+    assert.ok(h.stdout.includes('lceda-preflight 1.5.0') && h.stdout.includes('plan'), h.stdout.slice(0, 80));
+  }
+  const v = runCli(['version']);
+  assert.equal(v.status, 0);
+  assert.ok(v.stdout.trim().includes('1.5.0'), v.stdout);
   const out = execFileSync(process.execPath, [path.join(casesDir, 'run-cases.mjs')], {
     cwd: root,
     encoding: 'utf8',
@@ -58,6 +66,24 @@ test('--markdown 输出 Markdown 报告，--out 写入 Markdown 文件且不影�
     assert.ok(written.includes('130.1'));
     const j = JSON.parse(rOut.stdout);
     assert.equal(j.status, 'FAIL');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('--json-out 直接写 UTF-8 JSON 文件，避免 PowerShell > 重定向 UTF-16 编码问题，且不污染 stdout', () => {
+  const caseDir = path.join(casesDir, 'case-1-4layer-usb');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lceda-json-out-'));
+  try {
+    const jsonFile = path.join(tmpDir, 'nested', 'result.json');
+    const r = runCli(['plan', caseDir, '--json-out', jsonFile]);
+    assert.equal(r.status, 0, r.stderr);
+    const raw = fs.readFileSync(jsonFile, 'utf8');
+    const parsed = JSON.parse(raw);
+    assert.equal(parsed.version, '1.5.0');
+    assert.equal(parsed.status, 'OK');
+    assert.equal(parsed.analysis.controlled.length, 2);
+    assert.ok(r.stdout.includes('Zdiff=90.18'), '人类可读输出应明确打印差分阻抗 Zdiff 而不是把单端 Z0 当差分阻抗：' + r.stdout.slice(0, 400));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -113,7 +139,7 @@ test('原有 help/version/rules 命令不受新增 plan 子命令影响', () => 
 
   const version = runCli(['version']);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), '1.4.8');
+  assert.equal(version.stdout.trim(), '1.5.0');
 
   const rules = runCli(['rules']);
   assert.equal(rules.status, 0);

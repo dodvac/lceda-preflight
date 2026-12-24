@@ -286,7 +286,7 @@ test('11. 工艺参数对账随参数变化：0.1mm 细线在 minTraceMm=0.09 �
   assert.ok(cTight.fail > cLoose.fail, '收紧工艺下限后 FAIL 项数应增加');
 });
 
-test('12. 参考平面异常与过孔对账：孤立铜层无参考 z0=null/P08=FAIL，layerId=99 回退映射不误报；小孔小环被抓出', () => {
+test('12. 参考平面异常与过孔对账：孤立铜层无参考 z0=null/P08=FAIL，未知 layerId=99 不静默映射到其他铜层；小孔小环被抓出', () => {
   // 阻焊 layerId=4，孤立铜层取 layerId=104 放在最外侧（zIndex 最大），使其上侧紧贴 Bottom 铜层、下侧无介质
   const stackWithIso = REAL_2L.slice().concat([
     { layerId: 104, layerName: '孤立铜层', kind: 'copper', material: 'Copper', thickness: 1.38, zIndex: 2000 }
@@ -296,16 +296,22 @@ test('12. 参考平面异常与过孔对账：孤立铜层无参考 z0=null/P08=
   const isoZ = C.z0For(model, 104, 0.254);
   assert.equal(isoZ.ok, false);
 
-  // 对照：2 层正常板上不存在的 layerId=99 会被 resolveCopper 映射到 Bottom Layer，z0 不为 null
+  // 修正后的严格口径：2 层板上不存在的 layerId=99 不应被静默回退映射成 Bottom Layer（否则会掩盖层 ID 错误）
   const m2 = C.buildStackup(REAL_2L);
-  assert.equal(C.resolveCopper(m2, 99).layerId, 2);
-  assert.equal(C.z0For(m2, 99, 0.254).ok, true);
+  assert.equal(C.resolveCopper(m2, 99), null, '不存在的 layerId=99 不得回退映射到 Bottom Layer');
+  const z99 = C.z0For(m2, 99, 0.254);
+  assert.equal(z99.ok, false);
+  assert.equal(z99.z0, undefined);
 
   const analysis = C.analyze(model, [
     { net: 'CLK_ISO', layerId: 104, wRaw: 10, x: 0, y: 0 },
+    { net: 'CLK_99', layerId: 99, wRaw: 10, x: 1, y: 1 },
     { net: 'GND', layerId: 1, wRaw: 20, x: 0, y: 0 },
     { net: 'SIG_THIN', layerId: 1, wRaw: 2, x: 3, y: 4 }
   ], { process: C.DEFAULT_PROCESS });
+  const g99 = analysis.groups.find((g) => g.net === 'CLK_99');
+  assert.equal(g99.z0, null, 'layerId=99 走线 z0 应为 null 而非套用 Bottom 介质');
+  assert.equal(g99.status, 'FAIL');
   const vias = [{ holeDiameter: 7.874, diameter: 15, x: 100, y: 100, net: 'GND' }]; // 0.2mm 孔 / ≈0.09mm 单边孔环
   const checks = C.processChecks(model, analysis, vias, C.MIL_TO_MM, C.DEFAULT_PROCESS);
   assert.equal(checkById(checks, 'P08').status, 'FAIL');

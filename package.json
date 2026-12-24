@@ -1,14 +1,17 @@
 {
   "name": "lceda-preflight",
-  "version": "1.4.8",
+  "version": "1.5.0",
   "description": "嘉立创EDA 叠层与阻抗规划助手：结合 PCB 真实叠层与板厂工艺参数规划板层结构与走线线宽（EDA 插件 + CLI） #嘉立创EDA AI生态热身赛",
   "type": "module",
   "bin": {
     "lceda-preflight": "bin/lceda-preflight.js"
   },
   "scripts": {
-    "test": "node --test",
-    "test:cases": "node cases/run-cases.mjs"
+    "test": "node --test test/*.test.js",
+    "test:cases": "node cases/run-cases.mjs",
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "test:eda": "node --test test/v150-app-safety.test.js",
+    "pack:eext": "powershell -ExecutionPolicy Bypass -File extension/pack.ps1"
   },
   "engines": {
     "node": ">=22"

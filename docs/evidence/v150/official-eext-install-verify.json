@@ -1,0 +1,310 @@
+{
+  "title": "官方扩展通道导入 .eext、权限开关与原生菜单/官方入口打开浮窗核验报告（v1.5.0）",
+  "version": "1.5.0",
+  "edaVersion": "V4.1.128",
+  "mode": "ONLINE",
+  "eext": {
+    "file": "release/lceda-preflight-1.5.0.eext",
+    "bytes": 114223,
+    "sha256": "03c193617dd75cb8688a217e7032f2805f6debb8faabdd1236cc6b105c25ad01"
+  },
+  "installSteps": [
+    {
+      "key": "official_import_default_flags",
+      "pass": true,
+      "detail": {
+        "key": "official_import_default_flags",
+        "pass": true,
+        "ok": true,
+        "importRet": true,
+        "entry": {
+          "uuid": "6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c",
+          "config": {
+            "name": "lceda-preflight",
+            "uuid": "6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c",
+            "displayName": "叠层与阻抗规划",
+            "description": "结合 PCB 真实叠层与嘉立创官方工艺参数，辅助工程师规划板层结构与走线线宽：目标阻抗反算、板层方案推荐、在规划副本上应用线宽并复验。",
+            "version": "1.5.0",
+            "publisher": "dodvac",
+            "engines": {
+              "eda": "^4.1.0"
+            },
+            "license": "MIT",
+            "repository": {
+              "type": "github",
+              "url": "https://github.com/dodvac/lceda-preflight"
+            },
+            "categories": [
+              "PCB",
+              "Project",
+              "Other"
+            ],
+            "keywords": [
+              "stackup",
+              "impedance",
+              "叠层",
+              "阻抗",
+              "线宽",
+              "工艺"
+            ],
+            "images": {},
+            "activationEvents": {},
+            "entry": "./dist/index",
+            "dependentExtensions": {},
+            "headerMenus": {
+              "home": [
+                {
+                  "id": "lceda-plan",
+                  "title": "叠层与阻抗规划",
+                  "menuItems": [
+                    {
+                      "id": "open-panel",
+                      "title": "打开叠层与阻抗规划",
+                      "registerFn": "openPreflightPanel"
+                    }
+                  ]
+                }
+              ],
+              "blank": [
+                {
+                  "id": "lceda-plan",
+                  "title": "叠层与阻抗规划",
+                  "menuItems": [
+                    {
+                      "id": "open-panel",
+                      "title": "打开叠层与阻抗规划",
+                      "registerFn": "openPreflightPanel"
+                    }
+                  ]
+                }
+              ],
+              "sch": [
+                {
+                  "id": "lceda-plan",
+                  "title": "叠层与阻抗规划",
+                  "menuItems": [
+                    {
+                      "id": "open-panel",
+                      "title": "打开叠层与阻抗规划",
+                      "registerFn": "openPreflightPanel"
+                    },
+                    {
+                      "id": "close-panel",
+                      "title": "关闭规划面板",
+                      "registerFn": "closePreflightPanel"
+                    }
+                  ]
+                }
+              ],
+              "pcb": [
+                {
+                  "id": "lceda-plan",
+                  "title": "叠层与阻抗规划",
+                  "menuItems": [
+                    {
+                      "id": "open-panel",
+                      "title": "打开叠层与阻抗规划",
+                      "registerFn": "openPreflightPanel"
+                    },
+                    {
+                      "id": "close-panel",
+                      "title": "关闭规划面板",
+                      "registerFn": "closePreflightPanel"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "fileIndex": [
+            "extension.json",
+            "dist/index.js",
+            "iframe/ai.js",
+            "iframe/app.js",
+            "iframe/core.js",
+            "iframe/index.html",
+            "iframe/style.css"
+          ],
+          "fileSize": 114223,
+          "installationTime": {},
+          "isEnable": true,
+          "isAllowExternalInteractions": false,
+          "isAutoUpdate": false,
+          "isOnlineSync": false,
+          "isShowAtHeaderMenu": false,
+          "isInExtensionStore": false
+        },
+        "totalInstalledExtensions": 1,
+        "verifiedFieldsNote": "官方 getExtensionsIndex 索引条目结构为 { uuid, config: { name, displayName, version, ... }, isEnable, isAllowExternalInteractions, ... }，版本号在 entry.config.version。首次导入默认 isEnable=true、isAllowExternalInteractions=false。"
+      }
+    },
+    {
+      "key": "enable_external_interaction_via_official_rpc",
+      "pass": true,
+      "detail": {
+        "key": "enable_external_interaction_via_official_rpc",
+        "ok": true,
+        "setRet": true,
+        "isAllowExternalInteractionsAfter": true,
+        "isEnable": true,
+        "pass": true
+      }
+    },
+    {
+      "key": "official_iframe_boot_and_real_stackup",
+      "pass": true,
+      "detail": {
+        "key": "official_iframe_boot_and_real_stackup",
+        "pass": true,
+        "boot": {
+          "href": "https://pro.lceda.cn/editor?cll=warn#id=e74294ccdf1f4d658794ff39eb397772,tab=*3bdba4c37dccc493@e74294ccdf1f4d658794ff39eb397772",
+          "origin": "https://pro.lceda.cn",
+          "title": "STM32电赛单片机开发板 | 嘉立创EDA(专业版) - V4.1.128",
+          "hasCore": true,
+          "hasAI": true,
+          "scriptsCount": 3,
+          "stylesheetsCount": 1,
+          "hasWindowEda": true,
+          "hasParentEda": false,
+          "hasDirectEda": false,
+          "cspMetas": [],
+          "projectName": "STM32电赛单片机开发板 · 原 PCB PCB1",
+          "stackSub": "2 铜层 · 1.6 mm",
+          "planPill": "有超工艺项",
+          "planTextLen": 3769,
+          "verBadge": "v1.5.0"
+        }
+      }
+    },
+    {
+      "key": "official_iframe_local_features_no_ai_key",
+      "pass": true,
+      "detail": {
+        "key": "official_iframe_local_features_no_ai_key",
+        "pass": true,
+        "planOk": true,
+        "auditOk": true,
+        "auditSnippet": "铺地与阻抗参考平面体检\n缺失 1 项\n覆铜框数量\n4 块（重建后实心铜区 107 个）\n地网络\nAGND / GND\n应控层参考状态\nTop Layer（相邻参考缺失）\n参考判定依据\n相邻铜层多边形几何逐点覆盖计算（实心铜面）\nTop Layer：2 块覆铜（AGND、GND、$2N32 等 11 网）\nBottom Layer：2 块覆铜（AGND、GND、USB+5V 等 4 网）\n这里只查「控阻抗线下面有没有连续的地」。间距、短路、未连接这类电气规则由嘉立创 DRC 负责，本工具不重复检测，也绝不修改你的板子。\n检查结果（9 项）\n缺失\nG01 控阻抗走线相邻参考平面缺失/严重断裂\nPCB 中定位\nTop Layer（网络 O",
+        "localModeBadge": "AI 助手",
+        "screenshots": [
+          "eext-official-00-full-editor-window.png",
+          "eext-official-02-native-plan-local.png",
+          "eext-official-01-native-audit.png"
+        ]
+      }
+    }
+  ],
+  "nativeMenuOpenProof": {
+    "method": "纯 CDP 真实鼠标事件 Input.dispatchMouseEvent 逐级点击顶部原生菜单（未调用任何 JS 入口函数代开面板）",
+    "viewport": "1920×1080（注：1440 宽视口下「高级」被 EDA 折叠进更多菜单下拉，加宽/最大化窗口后「高级」直接显示在菜单栏 x≈827,y≈16）",
+    "advancedClicked": {
+      "label": "高级",
+      "x": 827,
+      "y": 16
+    },
+    "groupClicked": {
+      "label": "叠层与阻抗规划",
+      "x": 888.8,
+      "y": 155,
+      "left": 836,
+      "top": 141,
+      "w": 106,
+      "h": 28,
+      "tag": "DIV",
+      "cls": "eda-menu-item-text_ClFKm"
+    },
+    "openItemClicked": {
+      "label": "打开叠层与阻抗规划",
+      "x": 1038.4,
+      "y": 153.7,
+      "left": 952,
+      "top": 139,
+      "w": 173,
+      "h": 29,
+      "tag": "DIV",
+      "cls": "eda-menu_Evt3D"
+    },
+    "panelDetected": {
+      "found": true,
+      "id": "",
+      "src": "blob:https://pro.lceda.cn/5e7d434f-f96a-48bb-97f3-dcdbc37450f7",
+      "rect": {
+        "x": 280,
+        "y": 134,
+        "width": 1360,
+        "height": 840
+      },
+      "projectName": "STM32电赛单片机开发板 · 原 PCB PCB1"
+    },
+    "panelInner": {
+      "projectName": "STM32电赛单片机开发板 · 原 PCB PCB1",
+      "stackSub": "2 铜层 · 1.6 mm",
+      "ver": "v1.5.0",
+      "iframeSrc": "blob:https://pro.lceda.cn/5e7d434f-f96a-48bb-97f3-dcdbc37450f7",
+      "hasCore": true,
+      "localStorageManualTargets": [
+        "lceda-plan-targets-v1"
+      ]
+    },
+    "importIndexSummary": {
+      "ret": true,
+      "mineKeys": [
+        "uuid",
+        "config",
+        "fileIndex",
+        "fileSize",
+        "installationTime",
+        "isEnable",
+        "isAllowExternalInteractions",
+        "isAutoUpdate",
+        "isOnlineSync",
+        "isShowAtHeaderMenu",
+        "isInExtensionStore"
+      ],
+      "uuid": "6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c",
+      "isEnable": true,
+      "isAllowExternalInteractions": true
+    },
+    "pass": true
+  },
+  "panelBootInOfficialIframe": {
+    "href": "https://pro.lceda.cn/editor?cll=warn#id=e74294ccdf1f4d658794ff39eb397772,tab=*3bdba4c37dccc493@e74294ccdf1f4d658794ff39eb397772",
+    "origin": "https://pro.lceda.cn",
+    "title": "STM32电赛单片机开发板 | 嘉立创EDA(专业版) - V4.1.128",
+    "hasCore": true,
+    "hasAI": true,
+    "scriptsCount": 3,
+    "stylesheetsCount": 1,
+    "hasWindowEda": true,
+    "hasParentEda": false,
+    "hasDirectEda": false,
+    "cspMetas": [],
+    "projectName": "STM32电赛单片机开发板 · 原 PCB PCB1",
+    "stackSub": "2 铜层 · 1.6 mm",
+    "planPill": "有超工艺项",
+    "planTextLen": 3769,
+    "verBadge": "v1.5.0"
+  },
+  "integrityAfterAllAiSteps": {
+    "trackCountBefore": 1549,
+    "trackCountAfter": 1549,
+    "viaCountBefore": 785,
+    "viaCountAfter": 785,
+    "trackTupleShaBefore": "6290109fa1566171cb07b1525e5f5d622ca396b29370d76d34c6e311ab7e6be3",
+    "trackTupleShaAfter": "6290109fa1566171cb07b1525e5f5d622ca396b29370d76d34c6e311ab7e6be3",
+    "rulesHashBefore": "95ca569b07c408021932557739c2e8b6eabf687e1ee32a58409195a8b88f0c10",
+    "rulesHashAfter": "95ca569b07c408021932557739c2e8b6eabf687e1ee32a58409195a8b88f0c10",
+    "ruleNameBefore": "自定义配置",
+    "ruleNameAfter": "自定义配置",
+    "tracksUnchanged": true,
+    "rulesUnchanged": true
+  },
+  "screenshotFiles": [
+    "docs/screenshots/online-v150/eext-official-00-full-editor-window.png",
+    "docs/screenshots/online-v150/eext-official-01-native-audit.png",
+    "docs/screenshots/online-v150/eext-official-02-native-plan-local.png",
+    "docs/screenshots/online-v150/eext-official-menu-dropdown.png",
+    "docs/screenshots/online-v150/eext-official-menu-open-full.png"
+  ],
+  "allPass": true
+}

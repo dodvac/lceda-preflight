@@ -1,0 +1,91 @@
+{
+  "version": "1.5.0",
+  "generatedAt": "2026-12-24T09:43:30.130Z",
+  "repoFile": "docs/demo.mp4",
+  "sizeBytes": 4684408,
+  "sizeMB": 4.47,
+  "sha256": "e660935fa8c0c0e5f4afcaa0f221b5b022dd49eb67076235bcd6187695dd1deb",
+  "durationSec": 278.55,
+  "width": 1280,
+  "height": 800,
+  "fps": 20,
+  "videoCodec": "h264",
+  "pixFmt": "yuv420p",
+  "audioCodec": "aac",
+  "chosenCrf": 30,
+  "faststartMoovBeforeMdat": true,
+  "topic": "#嘉立创EDA AI生态热身赛",
+  "topicInIntroAndOutro": true,
+  "topicInMetadata": true,
+  "onlineUrls": {
+    "blob": "https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4",
+    "raw": "https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4",
+    "rawGithub": "https://raw.githubusercontent.com/dodvac/lceda-preflight/main/docs/demo.mp4"
+  },
+  "chapters": [
+    {
+      "id": "sec1",
+      "title": "片头与方向痛点",
+      "start": 0,
+      "end": 30.8
+    },
+    {
+      "id": "sec2",
+      "title": "全在线核心实操",
+      "start": 30.8,
+      "end": 77.9
+    },
+    {
+      "id": "sec3",
+      "title": "条件变化与板子体检",
+      "start": 77.9,
+      "end": 140.35
+    },
+    {
+      "id": "sec4",
+      "title": "三模式与AI边界",
+      "start": 140.35,
+      "end": 191.4
+    },
+    {
+      "id": "sec5",
+      "title": "CLI实跑复现",
+      "start": 191.4,
+      "end": 238.45
+    },
+    {
+      "id": "sec6",
+      "title": "立项目标与复现",
+      "start": 238.45,
+      "end": 278.5
+    }
+  ],
+  "localBrowserPlayback": {
+    "pass": true,
+    "error": null,
+    "duration": 278.55,
+    "videoWidth": 1280,
+    "videoHeight": 800,
+    "seeks": [
+      {
+        "target": 13.9,
+        "currentTime": 15.1,
+        "advanced": true,
+        "readyState": 4
+      },
+      {
+        "target": 125.3,
+        "currentTime": 126.5,
+        "advanced": true,
+        "readyState": 4
+      },
+      {
+        "target": 245.1,
+        "currentTime": 246.3,
+        "advanced": true,
+        "readyState": 4
+      }
+    ]
+  },
+  "sceneCount": 38
+}

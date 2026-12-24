@@ -3,7 +3,7 @@
   "uuid": "6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c",
   "displayName": "叠层与阻抗规划",
   "description": "结合 PCB 真实叠层与嘉立创官方工艺参数，辅助工程师规划板层结构与走线线宽：目标阻抗反算、板层方案推荐、在规划副本上应用线宽并复验。",
-  "version": "1.4.8",
+  "version": "1.5.0",
   "publisher": "dodvac",
   "engines": {
     "eda": "^4.1.0"
@@ -13,8 +13,19 @@
     "type": "github",
     "url": "https://github.com/dodvac/lceda-preflight"
   },
-  "categories": ["PCB", "Project", "Other"],
-  "keywords": ["stackup", "impedance", "叠层", "阻抗", "线宽", "工艺"],
+  "categories": [
+    "PCB",
+    "Project",
+    "Other"
+  ],
+  "keywords": [
+    "stackup",
+    "impedance",
+    "叠层",
+    "阻抗",
+    "线宽",
+    "工艺"
+  ],
   "images": {},
   "activationEvents": {},
   "entry": "./dist/index",
@@ -25,7 +36,11 @@
         "id": "lceda-plan",
         "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" }
+          {
+            "id": "open-panel",
+            "title": "打开叠层与阻抗规划",
+            "registerFn": "openPreflightPanel"
+          }
         ]
       }
     ],
@@ -34,7 +49,11 @@
         "id": "lceda-plan",
         "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" }
+          {
+            "id": "open-panel",
+            "title": "打开叠层与阻抗规划",
+            "registerFn": "openPreflightPanel"
+          }
         ]
       }
     ],
@@ -43,8 +62,16 @@
         "id": "lceda-plan",
         "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" },
-          { "id": "close-panel", "title": "关闭规划面板", "registerFn": "closePreflightPanel" }
+          {
+            "id": "open-panel",
+            "title": "打开叠层与阻抗规划",
+            "registerFn": "openPreflightPanel"
+          },
+          {
+            "id": "close-panel",
+            "title": "关闭规划面板",
+            "registerFn": "closePreflightPanel"
+          }
         ]
       }
     ],
@@ -53,8 +80,16 @@
         "id": "lceda-plan",
         "title": "叠层与阻抗规划",
         "menuItems": [
-          { "id": "open-panel", "title": "打开叠层与阻抗规划", "registerFn": "openPreflightPanel" },
-          { "id": "close-panel", "title": "关闭规划面板", "registerFn": "closePreflightPanel" }
+          {
+            "id": "open-panel",
+            "title": "打开叠层与阻抗规划",
+            "registerFn": "openPreflightPanel"
+          },
+          {
+            "id": "close-panel",
+            "title": "关闭规划面板",
+            "registerFn": "closePreflightPanel"
+          }
         ]
       }
     ]

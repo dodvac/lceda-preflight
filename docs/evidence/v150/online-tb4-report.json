@@ -1,0 +1,157 @@
+{
+  "boardLabel": "四路TB6612电机（云端在线工程原板）",
+  "targetProjectUuid": "74189a39ade6494a989050cc07e54f23",
+  "version": "1.5.0",
+  "edaVersion": "V4.1.128",
+  "startedAt": "2026-12-24T07:58:12.903Z",
+  "mode": "ONLINE",
+  "stages": {
+    "baseline": {
+      "url": "https://pro.lceda.cn/editor?cll=warn#id=74189a39ade6494a989050cc07e54f23,tab=*797b03a836258f7f@74189a39ade6494a989050cc07e54f23",
+      "PRO_EDITOR_MODE": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleEls": [
+        "V4.1.128 | 全在线"
+      ],
+      "existingPcbPages": [
+        {
+          "name": "PCB1",
+          "uuid": "797b03a836258f7f"
+        }
+      ],
+      "chosenPcb": "PCB1",
+      "origPcbUuid": "797b03a836258f7f",
+      "copperCount": 2,
+      "trackCount": 285,
+      "viaCount": 32,
+      "pourCount": 12,
+      "pouredCount": 10,
+      "ruleName": "JLCPCB Capability(Two Layers Board)",
+      "trackTupleSha256": "a2fa7004e9fd4b7736e65393355c2f84d701e2ff2f9d3a3cd0207a7b91136dfb"
+    },
+    "panelBoot": {
+      "ok": true,
+      "projectName": "四路TB6612电机 · 原 PCB PCB1",
+      "stackSub": "2 铜层 · 1.6 mm",
+      "planPill": "需确认",
+      "notice": ""
+    },
+    "impedanceLabels": {
+      "vagueTextPresent": false,
+      "hasQuickBtn": true,
+      "bodyHead": "网络目标设定 先在下拉框选好网络（选完会一直保持），再点预设或填自定义阻抗；电源网络已自动排除不误判 网络 AO1（不控·功率/驱动输出（非传输线）） AO2（不控·功率/驱动输出（非传输线）） BO1（不控·功率/驱动输出（非传输线）） BO2（不控·功率/驱动输出（非传输线）） CO1（不控·功率/驱动输出（非传输线）） CO2（不控·功率/驱动输出（非传输线）） DO1（不控·功率/驱动输出（非传输线）） DO2（不控·功率/驱动输出（非传输线）） 3V3（电源/地·默认不控） AIN1（普通信号·未设目标（不强行控阻）） AIN2（普通信号·未设目标（不强行控阻）） BIN1（普通信号·未设目标（不强行控阻）） BIN2（普通信号·未设目标（不强行控阻）） CIN1（普通信号·未设目标（不强行控阻）） CIN2（普通信号·未设目标（不强行控阻）） DIN1（普通信号·未设目标（不强行控阻）） DIN2（普通信号·未设目标",
+      "sampleBlocks": []
+    },
+    "quickTargets": {
+      "chipCount": 4,
+      "chips": [
+        "AIN1 → 50Ω ×",
+        "AIN2 → 50Ω ×",
+        "BIN1 → 50Ω ×",
+        "BIN2 → 50Ω ×"
+      ],
+      "applyWidthBtnDisabled": false
+    },
+    "copyWidthApply": {
+      "hasLastApplyCard": true,
+      "cardHint": "直接改写 31 段 · 合并达标 1 段（差分行的阻抗列为 Zdiff，未改间距时 Zdiff 会随线宽变化）",
+      "rowCount": 6,
+      "notice": "在新建规划副本「PCB1_规划副本」（2 铜层）复验完成：31 段直接改写，1 段因相邻同宽线加宽被 EDA 自动合并并已达标，全部 32 段达到目标线宽。原 PCB 未修改。\n×",
+      "projectName": "四路TB6612电机 · 规划副本 PCB1_规划副本"
+    },
+    "backToOriginal": {
+      "panelProjectName": "四路TB6612电机 · 原 PCB PCB1",
+      "trackCountNow": 285,
+      "trackHashUnchanged": true,
+      "cloudPcbListRestoredToBaseline": true
+    },
+    "ruleApply": {
+      "present": true,
+      "dataOk": "1",
+      "text": "EDA 规则写入后逐项读回核对（15:58:51 · 规则表「自定义配置5」）：导线规则数值一致 1/1，差分规则数值一致 0/0，网络 Track 绑定读回一致 4/4。\n注：上述结论仅代表已列出的数值与 Track 绑定读回一致。\n规则名/类名\t类型\t线宽/间距设置\t绑定网络/对象\tEDA 读回复验\nPlan_W_2p748mm\t导线规则\t默认 2.748mm（2.4732~3.0228）\tAIN1、AIN2、BIN1、BIN2\t✓ 读回一致"
+    },
+    "ruleRestore": {
+      "rulesRestoredExact": false,
+      "ruleFootExact100": false,
+      "trackLeafSameCount": 41,
+      "trackLeafTotal": 41,
+      "mismatchNets": [],
+      "planNetBindingsLeft": 0,
+      "planTrackRulesLeft": [],
+      "noPlanResidue": true,
+      "diffSamplePaths": [
+        "$.cfg.Spacing.Safe Spacing.copperThickness1oz.tables.1.content.12.0",
+        "$.cfg.Spacing.Safe Spacing.copperThickness1oz.tables.1.content.12.1",
+        "$.cfg.Spacing.Safe Spacing.copperThickness1oz.tables.1.content.12.2",
+        "$.cfg.Spacing.Safe Spacing.copperThickness1oz.tables.1.content.12.3",
+        "$.cfg.Spacing.Safe Spacing.copperThickness1oz.tables.1.content.12.4",
+        "$.cfg.Spacing.Safe Spacing.copperThickness1oz.tables.1.content.12.5"
+      ],
+      "foot": "● 规则还原完成（核心规则、表名与绑定已恢复）",
+      "noticeText": "规则还原完成：已执行还原并逐项读回：导线/差分规则定义一致：是，当前规则表名一致：是，叶子网络 Track 绑定一致 41/41。核心导线/差分规则、表名与全部网络绑定已恢复，仅安全间距矩阵类级默认值经 EDA 规范化补齐；本工具不虚报整体 JSON 100%。\n×"
+    },
+    "processChange": {
+      "pDefault": {
+        "banner": "普通版无 DFM（getDfmAvailability=false），以下为按板厂工艺参数对账。当前生效参数：JLCPCB Capability(Two Layers Board)",
+        "left": "来源 | EDA 嘉立创表 | 最小线宽 | 0.127 mm | 常规线宽 | 0.254 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%"
+      },
+      "pStrict": {
+        "p04Text": "P04\n最小走线线宽\n不通过\n当前\n0.254 mm (10 mil)\n要求\n≥ 0.381 mm 常规 / ≥ 0.381 mm 工艺下限\n有走线低于板厂最小线宽 0.381 mm\nPCB 中定位",
+        "p04Class": "FAIL",
+        "banner": "普通版无 DFM（getDfmAvailability=false），以下为按板厂工艺参数对账。当前生效参数：JLCPCB Capability(Two Layers Board) + 自定义微调",
+        "left": "自定义覆盖 | 2 项生效中 | 来源 | EDA 嘉立创表 | 最小线宽 | 0.381 mm | 常规线宽 | 0.381 mm | 最小间距 | 0.102 mm | 差分间距下限 | 0.152 mm | 最小孔径 | 0.3 mm | 阻抗公差 | ±10%"
+      }
+    },
+    "audit": {
+      "projectName": "四路TB6612电机 · 原 PCB PCB1",
+      "onOriginalPcb": true,
+      "auditPills": [
+        "缺失 2 项"
+      ],
+      "layerBtns": [
+        "Top Layer：11 块覆铜（+5V、VIN、VIN_IN 等 8 网）",
+        "Bottom Layer：1 块覆铜（GND）"
+      ],
+      "excerpt": "铺地与阻抗参考平面体检\n缺失 2 项\n覆铜框数量\n12 块（重建后实心铜区 25 个）\n地网络\nGND\n应控层参考状态\nTop Layer（相邻参考缺失） / Bottom Layer（相邻参考缺失）\n参考判定依据\n相邻铜层多边形几何逐点覆盖计算（实心铜面）\n有 1 块覆铜未读到重建后的实际铜区（Poured），已暂按覆铜框轮廓估算，避让/孤岛可能未完全扣除；建议在 EDA 中执行「重建覆铜」后点「重新读取」。\nTop Layer：11 块覆铜（+5V、VIN、VIN_IN 等 8 网）\nBottom Layer：1 块覆铜（GND）\n这里只查「控阻抗线下面有没有连续的地」。间距、短路、未连接这类电气规则由嘉立创 DRC 负责，本工具不重复检测，也绝不修改你的板子。\n检查结果（9 项）\n缺失\nG01 控阻抗走线相邻参考平面缺失/严重断裂\nPCB 中定位\nTop Layer（网络 BIN1/AIN1/AIN2；相邻层：Bottom Layer(有地铜但局部覆盖不足)）；Bottom Layer（网络 AIN1/AIN2；相邻层：Top Layer(无地铜)）：走线下方实心参考地覆盖不足 20% 或相邻层无地铜\n会影响什么查的是走线所在层的「相邻铜层」（上方/下方物理邻层）是否有连续地参考，不要求走线所在层"
+    },
+    "auditLocate": {
+      "clickedLocate": true,
+      "fabFound": true,
+      "fabText": "已定位并高亮：Top Layer 的控阻抗相关走线 23 段 · 23 段已高亮\n▶ 点这里返回「叠层与阻抗规划」面板",
+      "panelFoot": "● 已定位「Top Layer 的控阻抗相关走线 23 段」（高亮选中 23 段走线，未修改任何数据）",
+      "clickedFab": true,
+      "fabStillExists": false,
+      "footAfterReturn": "● 已返回面板（定位高亮不会修改任何走线，如需取消选中可在 PCB 空白处点一下）"
+    },
+    "finalSessionCheck": {
+      "origTrackCountNow": 285,
+      "origViaCountNow": 32,
+      "trackCountUnchanged": true,
+      "trackHashUnchanged": true,
+      "rulesStillMatchBefore": false,
+      "rulesTrackLeafRestoredSameCount": 41,
+      "rulesTrackLeafTotal": 41,
+      "noPlanRuleResidueAfterRestore": true,
+      "cloudPcbListMatchesBaseline": true,
+      "titleNow": [
+        "V4.1.128 | 全在线"
+      ],
+      "modeNow": "CLIENT-ONLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "neverCalledSave": true
+    }
+  },
+  "screenshots": [
+    "b01-tb4-canvas-online.png",
+    "b02-tb4-labels.png",
+    "b03-tb4-quick-targets.png",
+    "b04a-tb4-copy-cleanup-bar.png",
+    "b04-tb4-copy-width-verify.png",
+    "b05-tb4-rule-applied.png",
+    "b06-tb4-process-strict15.png",
+    "b07-tb4-audit.png",
+    "b08-tb4-audit-locate-fab.png",
+    "b09-tb4-final-unchanged-canvas.png"
+  ],
+  "failures": [],
+  "elapsedSec": 64.7,
+  "verdictPass": true
+}

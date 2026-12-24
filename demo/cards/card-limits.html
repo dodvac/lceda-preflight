@@ -3,41 +3,33 @@
 <head>
 <meta charset="utf-8">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { width: 1280px; height: 800px; background: #0b1322; color: #e6edf7; font-family: "Microsoft YaHei", sans-serif; padding: 34px 46px; overflow: hidden; }
-  .bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 16px; margin-bottom: 22px; }
-  .bar h2 { font-size: 38px; color: #fbbf24; }
-  .bar .sec { font-size: 22px; color: #94a3b8; }
-  .grid { display: flex; flex-wrap: wrap; gap: 22px; }
-  .card { width: 574px; background: #111c31; border: 1px solid #334155; border-left: 6px solid #f59e0b; border-radius: 14px; padding: 22px 26px; }
-  .card h3 { font-size: 27px; color: #fcd34d; margin-bottom: 12px; }
-  .card p { font-size: 22px; line-height: 1.5; color: #dbe4f0; margin-bottom: 10px; }
-  .card .how { font-size: 21px; color: #99f6e4; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1280px;height:800px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#0b1220;color:#e5e7eb;padding:24px 36px}
+  .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #7c2d12;padding-bottom:10px;margin-bottom:14px}
+  .hd h2{font-size:29px;color:#fdba74}
+  .hd span{font-size:16px;color:#94a3b8}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .item{background:#0f172a;border:1px solid #334155;border-left:5px solid #f59e0b;border-radius:10px;padding:11px 15px}
+  .item h3{font-size:19px;color:#fcd34d;margin-bottom:5px}
+  .item p{font-size:16px;line-height:1.38;color:#cbd5e1}
+  .note{margin-top:12px;background:#1e293b;border-radius:10px;padding:9px 16px;font-size:16px;color:#e2e8f0;line-height:1.38}
+  .foot{margin-top:9px;display:flex;justify-content:space-between;font-size:15px;color:#94a3b8}
+  .foot b{color:#fde047}
 </style>
 </head>
 <body>
-<div class="bar"><h2>三、完成情况（2/3）· 现有限制</h2><span class="sec">全部经真机 API 探测确认，不夸大能力</span></div>
+<div class="hd"><h2>④ 现有限制与工程边界（不包装、不夸大，评委实测前请知悉）</h2><span>与 ACCEPTANCE.md 第 7 节完全一致</span></div>
 <div class="grid">
-  <div class="card">
-    <h3>L1 · 阻抗为近似公式结果（约 ±10% 量级）</h3>
-    <p>采用 IPC-2141A 微带/带状解析公式 + 奇模耦合近似，未做板厂 2.5D/3D 场求解与阻焊精确建模。</p>
-    <div class="how">应对：定位为“规划选叠层与线宽”，界面与报告均注明正式阻抗以板厂阻抗报告为准。</div>
-  </div>
-  <div class="card">
-    <h3>L2 · 叠层介质厚度不能经 API 写入，getStackup 不刷新内层</h3>
-    <p>4.1.128 实测：介质厚度写入接口返回 false；setTheNumberOfCopperLayers(4) 后 getStackup 仍只返回 Top/Bottom。</p>
-    <div class="how">应对：副本只改铜层数；内层间介质按板厚均摊估算并明确标「估算」，弹窗提示到层管理核对真实 PP 厚度。</div>
-  </div>
-  <div class="card">
-    <h3>L3 · 差分副本写回只改线宽 w，不自动移动走线改间距 s</h3>
-    <p>自动移动差分对坐标极易引发短路或间距 DRC 风险，因此不自动挪线。</p>
-    <div class="how">应对：给出推荐 w/s 并写入 w，面板注明「间距 s 需布线配合」；相邻共线被 EDA 自动合并时自动做覆盖核验。</div>
-  </div>
-  <div class="card">
-    <h3>L4 · 普通版 EDA 无 DFM 接口</h3>
-    <p>实测 getDfmAvailability() 返回 available:false / NOT_PRIVATE，无法调用板厂在线 DFM。</p>
-    <div class="how">应对：直读 EDA 内置嘉立创官方规则表参数做几何与线宽工艺对账（P01–P10），如实说明非正式 CAM 审核。</div>
-  </div>
+  <div class="item"><h3>1. 阻抗模型为近似公式（±10% 量级）</h3><p>采用 IPC-2141A 微带/带状线与奇模耦合近似，未叠加阻焊层、未做电磁场有限元仿真。适合画线前规划，正式阻抗订单以嘉立创板厂阻抗报告为准。</p></div>
+  <div class="item"><h3>2. 副本试改层数后内层介质为估算</h3><p>调用 setTheNumberOfCopperLayers 后 EDA 的 getStackup() 不自动刷新内层介质且不支持 API 写入；新增内层介质按剩余板厚均摊估算，面板与报告明确标「估算」，下板前需在 EDA 层管理核对真实 PP。</p></div>
+  <div class="item"><h3>3. 差分对→差分规则绑定 API 未开放</h3><p>overwriteNetRules 只绑定普通 Track 规则。本工具把差分线宽 w 经 Track 绑正负网络立即生效，w/s 写入差分规则列表；特定差分对间距需在 EDA 规则管理指定或勾选更新默认差分规则。</p></div>
+  <div class="item"><h3>4. 普通版客户端无正式 DFM</h3><p>getDfmAvailability() 返回 false 时，工艺对账是按内置嘉立创规则表参数做的几何阈值对账（P01–P10），不等同板厂正式 CAM 审核报告。</p></div>
+  <div class="item"><h3>5. 板子体检边界与 Poured 依赖</h3><p>只查参考平面与铺地结构（G01–G09），不重复做间距/短路 DRC；若覆铜未在 EDA 中「重建覆铜」（缺 Poured），按覆铜框轮廓估算并显示黄色提示，不冒充实测铜区。</p></div>
+  <div class="item"><h3>6. 规则试算与落库的安全边界</h3><p>写规则会改当前会话规则配置。试算期间请勿手动 Ctrl+S；点「还原写入前规则」会恢复原规则、原表名、清理临时模板并自动 save() 落库。原生复制弹窗只点【否】。</p></div>
+  <div class="item"><h3>7. 三模式导入与工作区隔离</h3><p>全在线、半离线、全离线的扩展列表互相独立，需在每种模式的「扩展管理器 → 已安装」各导入一次 .eext；官方 mode.switch 不支持从全在线热切全离线，需按模式启动。</p></div>
+  <div class="item"><h3>8. 商业付费云端大模型 API 未实测（本地模型已实测）</h3><p>本地开源模型 Ollama qwen3:4b 已实测通过（8/8 样例）；但未提供商业付费云端 API Key 实测任何厂商，商业云端实测厂商数申报为 0，不冒充商业云端兼容。</p></div>
 </div>
+<div class="note">我们的态度：把这些限制提前写进 README、验收表和演示视频，并提供隔离云端重拉证据与单测证明——宁可把边界说清楚，也不让评委一测觉得「货不对板」。</div>
+<div class="foot"><span>所有规则回写均支持一键还原快照并落库核验</span><span>参赛话题 <b>#嘉立创EDA AI生态热身赛</b></span></div>
 </body>
 </html>

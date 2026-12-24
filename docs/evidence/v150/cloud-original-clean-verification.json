@@ -1,0 +1,78 @@
+{
+  "checkedAt": "2026-12-24T08:05:10.830Z",
+  "method": "两个项目各自使用全新独立全在线隔离实例，不注入面板、不写规则、不建副本、不保存；openProject 重新从云端拉取最新工程状态核验",
+  "projects": [
+    {
+      "projectName": "STM32电赛单片机开发板",
+      "projectUuid": "e74294ccdf1f4d658794ff39eb397772",
+      "title": [
+        "V4.1.128 | 全在线"
+      ],
+      "pcbPages": [
+        {
+          "uuid": "3bdba4c37dccc493",
+          "name": "PCB1"
+        },
+        {
+          "uuid": "779f506e916bcfb3",
+          "name": "PCB1_规划副本"
+        }
+      ],
+      "pcbUuidSetMatchesOriginalBaseline": true,
+      "originalPcbUuid": "3bdba4c37dccc493",
+      "originalPcbName": "PCB1",
+      "trackCount": 1549,
+      "viaCount": 785,
+      "trackTupleSha256": "6290109fa1566171cb07b1525e5f5d622ca396b29370d76d34c6e311ab7e6be3",
+      "trackHashMatchesOriginalBaseline": true,
+      "activeRuleConfigName": "自定义配置",
+      "activeRuleConfigMatchesOriginal": true,
+      "planTrackRulesInCloudConfig": [],
+      "planDiffRulesInCloudConfig": [],
+      "planNetBindingsInCloud": 0,
+      "allUserRuleTemplatesContainingPlan": [],
+      "toolTemplateStillExists": false,
+      "noPlanResidueInCloud": true,
+      "pass": true
+    },
+    {
+      "projectName": "四路TB6612电机",
+      "projectUuid": "74189a39ade6494a989050cc07e54f23",
+      "title": [
+        "V4.1.128 | 全在线"
+      ],
+      "pcbPages": [
+        {
+          "uuid": "797b03a836258f7f",
+          "name": "PCB1"
+        }
+      ],
+      "pcbUuidSetMatchesOriginalBaseline": true,
+      "originalPcbUuid": "797b03a836258f7f",
+      "originalPcbName": "PCB1",
+      "trackCount": 285,
+      "viaCount": 32,
+      "trackTupleSha256": "a2fa7004e9fd4b7736e65393355c2f84d701e2ff2f9d3a3cd0207a7b91136dfb",
+      "trackHashMatchesOriginalBaseline": true,
+      "activeRuleConfigName": "JLCPCB Capability(Two Layers Board)",
+      "activeRuleConfigMatchesOriginal": true,
+      "planTrackRulesInCloudConfig": [],
+      "planDiffRulesInCloudConfig": [],
+      "planNetBindingsInCloud": 0,
+      "allUserRuleTemplatesContainingPlan": [],
+      "toolTemplateStillExists": false,
+      "noPlanResidueInCloud": true,
+      "pass": true
+    }
+  ],
+  "localSafety": {
+    "userConfigJsonSha256": "e5ef66ceda0416104f39b5a94a77d336717d819c9335ca7e36e1764d828b1441",
+    "userConfigModeType": "ONLINE",
+    "userConfigModeStillOnline": true,
+    "note": "测试进程全部运行于 D:/lceda-iso-data-* 隔离目录（各自独立 config.json）。用户桌面正常使用的 EDA 若在测试后被本人正常关闭，EDA 会重写自身窗口状态导致 config.json 文件哈希变化，此处核验其核心配置有效且工作模式仍为 ONLINE；用户本地 .eprj2 原件哈希由半离线/全离线实测单独核验。",
+    "localEprj2OriginalsUnchanged": true,
+    "leftoverIsolatedProcesses": 0,
+    "noLeftoverIsolatedEda": true
+  },
+  "allPass": true
+}

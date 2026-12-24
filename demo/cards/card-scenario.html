@@ -3,53 +3,49 @@
 <head>
 <meta charset="utf-8">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { width: 1280px; height: 800px; background: #0b1322; color: #e6edf7; font-family: "Microsoft YaHei", sans-serif; padding: 36px 48px; overflow: hidden; }
-  .bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 18px; margin-bottom: 24px; }
-  .bar h2 { font-size: 40px; color: #5eead4; }
-  .bar .sec { font-size: 22px; color: #94a3b8; }
-  .cols { display: flex; gap: 22px; }
-  .col { background: #111c31; border: 1px solid #263449; border-radius: 16px; padding: 22px 24px; }
-  .col.s { width: 360px; }
-  .col.m { width: 390px; }
-  .col.p { width: 478px; }
-  .col h3 { font-size: 28px; color: #38bdf8; margin-bottom: 16px; }
-  .col p, .col li { font-size: 23px; line-height: 1.52; color: #dbe4f0; }
-  ul { padding-left: 24px; }
-  li { margin-bottom: 12px; }
-  li b { color: #fbbf24; }
-  .bottom { margin-top: 22px; background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.4); border-radius: 14px; padding: 18px 26px; font-size: 25px; color: #99f6e4; text-align: center; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1280px;height:800px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#0b1220;color:#e5e7eb;padding:24px 38px}
+  .hd{border-bottom:2px solid #1e3a5f;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline}
+  .hd h2{font-size:30px;color:#5eead4}
+  .hd span{font-size:16px;color:#94a3b8}
+  .users{display:flex;gap:14px;margin-bottom:14px}
+  .u{flex:1;background:#0f1d33;border:1px solid #1e3a5f;border-radius:12px;padding:12px 16px;font-size:17.5px;line-height:1.42}
+  .u b{color:#7dd3fc;display:block;font-size:19px;margin-bottom:4px}
+  .cards{display:flex;flex-direction:column;gap:12px}
+  .c{background:#0f172a;border:1px solid #24324a;border-left:6px solid #f59e0b;border-radius:12px;padding:12px 20px}
+  .c h3{font-size:22px;color:#fcd34d;margin-bottom:5px}
+  .c p{font-size:18px;line-height:1.42;color:#e2e8f0}
+  .c .solve{margin-top:5px;color:#6ee7b7;font-weight:700;font-size:17.5px;line-height:1.38}
+  .c:nth-child(2){border-left-color:#38bdf8}.c:nth-child(2) h3{color:#7dd3fc}
+  .c:nth-child(3){border-left-color:#f43f5e}.c:nth-child(3) h3{color:#fda4af}
+  .foot{margin-top:11px;display:flex;justify-content:space-between;font-size:15px;color:#94a3b8}
+  .foot b{color:#fde047}
 </style>
 </head>
 <body>
-<div class="bar"><h2>一、使用场景</h2><span class="sec">目标用户 · 使用场景 · 要解决的问题</span></div>
-<div class="cols">
-  <div class="col s">
-    <h3>目标用户</h3>
-    <ul>
-      <li>画 USB / CAN / 以太网 / 时钟 / 射频等控阻抗信号的<b>硬件工程师与学生</b></li>
-      <li>在<b>打样前</b>要做 2 层 / 4 层叠层选型的人</li>
-      <li>想核对嘉立创工艺能不能做、又怕改坏原图的人</li>
-    </ul>
+<div class="hd"><h2>① 目标用户与真实使用场景（视频要素 1：场景与问题）</h2><span>演示话题：#嘉立创EDA AI生态热身赛</span></div>
+<div class="users">
+  <div class="u"><b>目标用户</b>硬件 / Layout 工程师、电赛与单片机课程设计者（画线前需决定板层数与线宽的人）</div>
+  <div class="u"><b>使用场景</b>嘉立创EDA 专业版打开已有 PCB → 画高速线前定层数与线宽 / 改板前核工艺与参考平面</div>
+  <div class="u"><b>测试真实性</b>直接用用户已有 4 块真实板测试（STM32 板、两块 TB6612 电机板、DCDC2 板），不自画演示小板</div>
+</div>
+<div class="cards">
+  <div class="c">
+    <h3>痛点 1：画线前拿不准板层数，2 层板硬布 50Ω/90Ω 导致线宽失控</h3>
+    <p>2 层板 1.6mm 厚介质下强算 50Ω 单端，线宽要 <b>2.78mm 左右（约 108mil）</b>根本布不开；若按普通 10mil 画，实测单端阻抗约 <b>130.1Ω</b>、90Ω 差分约 <b>146.8Ω</b>。</p>
+    <div class="solve">→ 本工具：直读当前板真实叠层，2/4/6 层 9 组候选并排对比，给出「优先 4 层」结论，并提示线宽超差与相邻参考缺失。</div>
   </div>
-  <div class="col m">
-    <h3>使用场景</h3>
-    <ul>
-      <li>PCB 画完后，选 2 层还是改 4 层、<b>介质厚度怎么配</b></li>
-      <li>给定目标阻抗（50/90Ω 等）确定<b>线宽与差分间距</b></li>
-      <li>对照嘉立创板厂工艺参数逐项核对线宽、孔径、板厚</li>
-    </ul>
+  <div class="c">
+    <h3>痛点 2：网上阻抗计算器读不到工程，手工对照板厂 PDF 填规则低效易错</h3>
+    <p>网页计算器要手填介质厚度与介电常数 εr，填错全错，更不认识 PCB 里的网络；EDA 规则管理虽强，但要自己建规则、填 min/default/max 再绑网络。</p>
+    <div class="solve">→ 本工具：直读叠层与内置 6 套工艺表，自动反算线宽并生成 Plan_ 规则写入 EDA、逐项读回核对、一键还原快照。</div>
   </div>
-  <div class="col p">
-    <h3>需要解决的问题（痛点）</h3>
-    <ul>
-      <li>EDA 自带「阻抗计算 / 层压结构」是<b>手输计算器</b>：要手抄介质厚、εr，算不出当前板子每条线实际多少欧姆</li>
-      <li>普通版 EDA <b>无 DFM</b>（实测 getDfmAvailability = false），线宽/孔径超工艺没人提前提醒</li>
-      <li>2 层 1.6mm 板控 50Ω 需线宽 <b>约 2.75mm</b>，布不下；改 4 层又不知线宽配多少</li>
-      <li>直接在原图上改线宽、改层数试错，<b>怕改坏原 PCB</b>；也怕面板藏起来找不到、改完不知道去哪看</li>
-    </ul>
+  <div class="c">
+    <h3>痛点 3：把电源/晶振/电机驱动误判为高速差分；跨分割断回流 DRC 不报</h3>
+    <p>把 <b>USB+5V</b> 误判成 90Ω 差分、晶振 <b>OSCL1/OSCL2</b> 当成 50Ω 射频线、电机输出 <b>AO1</b> 当传输线；内层 GND 被 3V3 铜岛切开，DRC 查间距短路却查不出回流断点。</p>
+    <div class="solve">→ 本工具：电源地、晶振、功率/驱动输出、PWM 调速标「不控」并解释原因；「板子体检」几何算相邻参考覆盖并画布定位。</div>
   </div>
 </div>
-<div class="bottom">本工具定位：自动读真实叠层与走线 + 直读嘉立创内置工艺表 + 只在「规划副本」写回复验</div>
+<div class="foot"><span>核心计算全部本地完成（IPC-2141A 近似，规划参考，正式以板厂阻抗报告为准）</span><span>参赛话题 <b>#嘉立创EDA AI生态热身赛</b></span></div>
 </body>
 </html>

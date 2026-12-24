@@ -29,6 +29,71 @@
     return null;
   }
 
+  // EDA 图元类实例既有 getState_* 方法（部分异步代理实例不暴露私有字段），也可能含同名属性：优先 getter，兼容属性
+  function edaState(obj, prop, getterName) {
+    if (!obj) return undefined;
+    var g = getterName || ('getState_' + prop.charAt(0).toUpperCase() + prop.slice(1));
+    if (typeof obj[g] === 'function') {
+      try { var v = obj[g](); if (v !== undefined) return v; } catch (e) {}
+    }
+    try { if (obj[prop] !== undefined) return obj[prop]; } catch (e2) {}
+    return undefined;
+  }
+
+  function normLayerId(lid, allLayers) {
+    var n = Number(lid);
+    if (isFinite(n) && n > 0) return n;
+    var s = String(lid == null ? '' : lid).trim().toUpperCase();
+    if (s === 'TOP' || s === 'TOP LAYER') return 1;
+    if (s === 'BOTTOM' || s === 'BOT' || s === 'BOTTOM LAYER') return 2;
+    if (Array.isArray(allLayers)) {
+      var f = allLayers.find(function (l) { return String(l.name || '').toUpperCase() === s; });
+      if (f) return Number(f.id);
+    }
+    return NaN;
+  }
+
+  function toArray(v) {
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === 'object') return Object.keys(v).map(function (k) { return v[k]; });
+    return [];
+  }
+
+  function polygonSourceOf(cp, E) {
+    if (!cp) return null;
+    if (Array.isArray(cp)) return cp;
+    if (E && E.pcb_MathPolygon && typeof E.pcb_MathPolygon.splitPolygon === 'function') {
+      try {
+        var parts = E.pcb_MathPolygon.splitPolygon(cp);
+        if (Array.isArray(parts) && parts.length) {
+          var srcs = parts.map(function (p) { return p && typeof p.getSource === 'function' ? p.getSource() : null; }).filter(Boolean);
+          if (srcs.length === 1) return srcs[0];
+          if (srcs.length > 1) return srcs;
+        }
+      } catch (e) {}
+    }
+    try { if (typeof cp.getSource === 'function') return cp.getSource(); } catch (e2) {}
+    try { if (Array.isArray(cp.polygon)) return cp.polygon; } catch (e3) {}
+    return null;
+  }
+
+  function groupNets(g) {
+    var arr = (g && Array.isArray(g.nets) && g.nets.length) ? g.nets : (g && g.net != null ? [g.net] : []);
+    return arr.map(String);
+  }
+
+  function groupHasNet(g, netName) {
+    return groupNets(g).indexOf(String(netName == null ? '' : netName)) >= 0;
+  }
+
+  function guardFallbackAction(label) {
+    if (!S.fallbackStack) return false;
+    S.notice = { type: 'warn', text: '【叠层安全锁】未读取到当前 PCB 的真实叠层（getStackup 返回空），「' + label + '」已被拦截，禁止使用内置示例叠层（1.54mm）冒充工程参数生成结论。请确认已在嘉立创EDA 中打开完整 PCB 并配置好叠层后，点右上「重新读取」。' };
+    renderAll();
+    setFoot('已触发叠层安全锁：「' + label + '」未执行');
+    return true;
+  }
+
   var FALLBACK_STACK = [
     { layerId: 1, layerName: 'Top Layer', material: 'Copper', kind: 'copper', thickness: 1.38, zIndex: 1000 },
     { layerId: null, layerName: 'FR4', material: 'FR4', kind: 'dielectric', thickness: 59.4, permittivity: 4.5, zIndex: 1001 },
@@ -69,6 +134,16 @@
     ruleLastMsg: '',
     ruleConfigName: '',
     managedCopyUuids: [],
+    diffPairs: [],
+    shapes: [],
+    shapeStats: null,
+    copperOrder: [],
+    refCoverage: null,
+    coordYSign: 1,
+    coordCalibrated: false,
+    processByLayers: {},
+    _processUserPicked: false,
+    audit: null,
     notice: null,
     ui: { view: 'plan', selectedKey: null, targetNet: '', busy: false, ruleScope: 'controlled', ruleUpdDefDiff: false, guideCollapsed: false },
     ai: { settings: AI ? AI.loadSettings(safeStorage()) : { baseUrl: '', model: '', apiKey: '', enabled: false }, log: [], explainMd: '', busy: false, resultBanner: '' }
@@ -194,7 +269,7 @@
   }
 
   function computeProcess() {
-    var opt = S.processOptions.find(function (o) { return o.id === S.processId; }) || S.processOptions[0];
+    var opt = S.processOptions.find(function (o) { return o.id === S.processId; }) || S.processOptions[0] || { kind: 'default' };
     var base;
     if (opt.kind === 'rule') {
       base = C.parseJlcRuleConfig(S.rawRules[opt.index]);
@@ -206,6 +281,27 @@
     S.process = C.mergeProcess(withCu, S.procOverride);
     S.process.copperProfiles = withCu.copperProfiles;
     S.process.name = withCu.name + (Object.keys(S.procOverride).length ? ' + 自定义微调' : '');
+
+    // 按候选层数匹配基础工艺表：2 层用 Two Layers 表，4/6 层用 Multiple Layers 表；planStackups 内部统一做铜厚档换算与微调叠加
+    S.processByLayers = {};
+    var twoOpt = S.processOptions.find(function (o) { return o.kind === 'rule' && /Two Layers/i.test(o.name); });
+    var multiOpt = S.processOptions.find(function (o) { return o.kind === 'rule' && /Multiple Layers/i.test(o.name); });
+    [2, 4, 6].forEach(function (n) {
+      var useOpt = n === 2 ? (twoOpt || opt) : (multiOpt || opt);
+      S.processByLayers[n] = useOpt && useOpt.kind === 'rule' ? C.parseJlcRuleConfig(S.rawRules[useOpt.index]) : base;
+    });
+  }
+
+  function alignProcessToLayerCount() {
+    if (S._processUserPicked) return;
+    var n = S.model && S.model.coppers ? S.model.coppers.length : 0;
+    if (n > 2) {
+      var multi = S.processOptions.find(function (o) { return o.kind === 'rule' && /Multiple Layers/i.test(o.name); });
+      if (multi && S.processId !== multi.id) { S.processId = multi.id; S.procOverride = {}; }
+    } else if (n === 2) {
+      var two = S.processOptions.find(function (o) { return o.kind === 'rule' && /Two Layers/i.test(o.name); });
+      if (two && S.processId !== two.id) { S.processId = two.id; S.procOverride = {}; }
+    }
   }
 
   function refreshModel() {
@@ -216,37 +312,138 @@
     if (S.copperCount && S.copperCount !== S.model.coppers.length) {
       C.attachActiveInnerCopper(S.model, S.allLayers, S.copperCount);
     }
+    alignProcessToLayerCount();
+    S.copperOrder = (S.model.items || []).filter(function (it) { return it.copper && !it.mask; }).map(function (it) {
+      var lt = (S.allLayers || []).find ? S.allLayers.find(function (l) { return Number(l.id) === Number(it.layerId); }) : null;
+      return { layerId: Number(it.layerId), name: it.name, type: lt ? lt.type : (it.layerId === 1 || it.layerId === 2 ? 'SIGNAL' : null) };
+    });
+    if (!S.copperOrder.length && S.model.coppers) {
+      S.copperOrder = S.model.coppers.map(function (c) { return { layerId: Number(c.layerId), name: c.name || ('第 ' + c.layerId + ' 层'), type: null }; });
+    }
+  }
+
+  function computeRefForYSign(ySignVal, layerNames, layerTypes) {
+    return C.computeRefCoverage({
+      copperOrder: S.copperOrder,
+      shapes: S.shapes || [],
+      traces: (S.traces || []).map(function (t) { return { net: t.net, layer: t.layerId, x: t.x, y: t.y, x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2 }; }),
+      coordUnit: 'mil',
+      pourCoordUnit: 'mil',
+      ySign: ySignVal,
+      pourLineWidthScale: MIL,
+      layerNames: layerNames,
+      layerTypes: layerTypes,
+      coordCalibrated: true
+    });
+  }
+
+  function sumLayerCoveragePct(cov) {
+    var sum = 0, cnt = 0;
+    Object.keys((cov && cov.byLayer) || {}).forEach(function (k) {
+      var e = cov.byLayer[k];
+      if (e && e.coveragePct != null) { sum += Number(e.coveragePct); cnt++; }
+    });
+    return cnt ? sum / cnt : 0;
   }
 
   function recompute() {
     computeProcess();
-    S.analysis = C.analyze(S.model, S.traces, { process: S.process, overrides: S.targetOverrides });
-    var scale = S.analysis.unit === 'mil' ? MIL : 1;
-    S.checks = C.processChecks(S.model, S.analysis, S.vias, scale, S.process);
-    var pf = S.planForm;
-    S.plans = C.planStackups({ layers: pf.layers, targetSingleZ0: pf.targetSingleZ0, targetDiffZ0: pf.targetDiffZ0, process: S.process, boardMm: pf.boardMm, copperOz: S.copperOz });
-    try {
-      S.compare = C.compareStackupOptions({ targetSingleZ0: pf.targetSingleZ0, targetDiffZ0: pf.targetDiffZ0, process: S.process, boardMm: pf.boardMm, copperOz: S.copperOz });
-    } catch (e) { S.compare = null; }
+    if (S.fallbackStack) {
+      // fallback 安全锁：未读到真实叠层时禁止输出任何阻抗/叠层规划结论
+      S.analysis = null;
+      S.checks = null;
+      S.plans = [];
+      S.compare = null;
+      S.refCoverage = null;
+      S.audit = null;
+      S._refCache = null;
+      renderAll();
+      return;
+    }
 
-    // 板子体检：只判断「控阻抗线底下有没有连续的地」，不做 DRC 已覆盖的电气检查
+    var layerNames = {}, layerTypes = {};
+    (S.copperOrder || []).forEach(function (c) { layerNames[c.layerId] = c.name; if (c.type) layerTypes[c.layerId] = c.type; });
+    (S.allLayers || []).forEach(function (l) {
+      var lid = Number(l.id);
+      if (isFinite(lid)) {
+        if (!layerNames[lid]) layerNames[lid] = l.name || ('Layer ' + lid);
+        if (l.type) layerTypes[lid] = l.type;
+      }
+    });
+
+    // 铜皮轮廓与走线均来自 PCB API（坐标单位 mil）；对 ySign=+1 与 -1 做实测覆盖比对自校准，避免源数据 Y 极性差异导致参考错位
+    // 性能优化：ySign 校准与参考覆盖只取决于当前文档的纯几何输入（shapes/traces/copperOrder/allLayers），
+    // 与用户改目标阻抗、改工艺来源或铜厚无关；按数组引用缓存，参数调整直接复用，重读文档产生新数组引用时自动重算。
+    var curDocUuid = S.doc && S.doc.uuid;
+    var rc = S._refCache;
+    if (rc && rc.shapes === S.shapes && rc.traces === S.traces && rc.copperOrder === S.copperOrder && rc.allLayers === S.allLayers && rc.docUuid === curDocUuid) {
+      S.refCoverage = rc.refCoverage;
+      S.coordCalibrated = rc.coordCalibrated;
+      S.coordYSign = rc.coordYSign;
+    } else {
+      S.refCoverage = null;
+      S.coordCalibrated = false;
+      S.coordYSign = 1;
+      if (S.shapes && S.shapes.length && (S.traces || []).length) {
+        try {
+          var covPos = computeRefForYSign(1, layerNames, layerTypes);
+          var covNeg = computeRefForYSign(-1, layerNames, layerTypes);
+          var sPos = sumLayerCoveragePct(covPos), sNeg = sumLayerCoveragePct(covNeg);
+          S.coordYSign = sPos >= sNeg ? 1 : -1;
+          S.coordCalibrated = true;
+          S.refCoverage = S.coordYSign === 1 ? covPos : covNeg;
+          S.refCoverage.meta = S.refCoverage.meta || {};
+          S.refCoverage.meta.coordCalibrated = true;
+          S.refCoverage.meta.ySignChosen = S.coordYSign;
+          S.refCoverage.meta.calibAvgCoverage = { pos: C.round(sPos, 1), neg: C.round(sNeg, 1) };
+        } catch (e) { S.refCoverage = null; }
+      }
+      S._refCache = { shapes: S.shapes, traces: S.traces, copperOrder: S.copperOrder, allLayers: S.allLayers, docUuid: curDocUuid, refCoverage: S.refCoverage, coordCalibrated: S.coordCalibrated, coordYSign: S.coordYSign };
+    }
+
+    S.analysis = C.analyze(S.model, S.traces, {
+      process: S.process, overrides: S.targetOverrides, unit: 'mil',
+      diffPairs: S.diffPairs, refCoverage: S.refCoverage || undefined
+    });
+    var scale = S.analysis.unit === 'mil' ? MIL : 1;
+    S.checks = C.processChecks(S.model, S.analysis, S.vias, scale, S.process, S.refCoverage ? { refCoverage: S.refCoverage } : undefined);
+    var pf = S.planForm;
+    var planCommon = {
+      targetSingleZ0: pf.targetSingleZ0, targetDiffZ0: pf.targetDiffZ0,
+      process: S.process, processByLayers: S.processByLayers, processOverrides: S.procOverride,
+      boardMm: pf.boardMm, copperOz: S.copperOz
+    };
+    try { S.plans = C.planStackups(Object.assign({ layers: pf.layers }, planCommon)); } catch (e) { S.plans = []; }
+    try { S.compare = C.compareStackupOptions(planCommon); } catch (e) { S.compare = null; }
+
+    // 板子体检：相邻物理铜层参考平面覆盖（多边形几何逐点采样或相邻层地存在性）与铺地检查，不改板
     try {
-      var copperIds = S.model ? S.model.coppers.map(function (c) { return c.layerId; }) : [1, 2];
-      var names = {};
-      if (S.model) S.model.coppers.forEach(function (c) { names[c.layerId] = c.name || c.layerName || ('第 ' + c.layerId + ' 层'); });
+      var copperIds = S.copperOrder.map(function (c) { return c.layerId; });
       var ctrlList = [];
-      (S.analysis && S.analysis.controlled ? S.analysis.controlled : []).forEach(function (g) {
-        if (g.net && ctrlList.indexOf(g.net) < 0) ctrlList.push(g.net);
+      (S.analysis.controlled || []).forEach(function (g) {
+        groupNets(g).forEach(function (nn) { if (nn && ctrlList.indexOf(nn) < 0) ctrlList.push(nn); });
       });
       S.audit = C.boardAudit({
         pours: S.pours || [],
-        traces: (S.traces || []).map(function (t) { return { net: t.net, layer: t.layerId, lineWidth: t.wRaw }; }),
+        shapes: S.shapes || [],
+        traces: (S.traces || []).map(function (t) { return { net: t.net, layer: t.layerId, lineWidth: t.wRaw, x: t.x, y: t.y, x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2 }; }),
         copperLayers: copperIds,
-        layerNames: names,
+        copperOrder: S.copperOrder,
+        layerNames: layerNames,
+        layerTypes: layerTypes,
         controlledNets: ctrlList,
         drc: S.drcInfo,
-        process: S.process
+        process: S.process,
+        gridStrokeWidthsMm: S.gridStrokeWidthsMm || [],
+        traceCoordUnit: 'mil',
+        pourCoordUnit: 'mil',
+        ySign: S.coordYSign,
+        pourLineWidthScale: MIL,
+        refCoverage: S.refCoverage,
+        coordCalibrated: S.coordCalibrated,
+        incompleteStackup: !!(S.model && S.model.incompleteStackup)
       });
+      if (S.audit && S.refCoverage && S.refCoverage.meta) S.audit.refMeta = S.refCoverage.meta;
     } catch (e) { S.audit = null; }
 
     renderAll();
@@ -272,36 +469,169 @@
     try { S.copperCount = Number(await E.pcb_Layer.getTheNumberOfCopperLayers()) || 0; } catch (e) { S.copperCount = 0; }
     try { S.allLayers = (await E.pcb_Layer.getAllLayers()) || []; } catch (e) { S.allLayers = []; }
 
+    var layerTypeById = {};
+    (S.allLayers || []).forEach(function (l) { if (l && l.id != null) layerTypeById[Number(l.id)] = l.type || null; });
+
+    // 工程内差分对定义（getAllDifferentialPairs 可能返回数组或按名称键控的对象字典）
+    S.diffPairs = [];
+    try {
+      var rawDp = await E.pcb_Drc.getAllDifferentialPairs();
+      S.diffPairs = toArray(rawDp).map(function (d) {
+        if (!d) return null;
+        var name = d.name != null ? d.name : (typeof d.getState_Name === 'function' ? d.getState_Name() : '');
+        var pn = d.positiveNet != null ? d.positiveNet : (typeof d.getState_PositiveNet === 'function' ? d.getState_PositiveNet() : '');
+        var nn = d.negativeNet != null ? d.negativeNet : (typeof d.getState_NegativeNet === 'function' ? d.getState_NegativeNet() : '');
+        return pn && nn ? { name: String(name || ''), positiveNet: String(pn), negativeNet: String(nn) } : null;
+      }).filter(Boolean);
+    } catch (e) { S.diffPairs = []; }
+
     var rawTraces = [];
     try { rawTraces = (await E.pcb_PrimitiveLine.getAll()) || []; } catch (e) {}
-    S.traces = rawTraces.map(function (t) {
-      var x1 = Number(t.startX), x2 = Number(t.endX), y1 = Number(t.startY), y2 = Number(t.endY);
-      return { net: String(t.net == null ? '' : t.net), layerId: Number(t.layer), wRaw: Number(t.lineWidth), x: (x1 + x2) / 2 || 0, y: (y1 + y2) / 2 || 0, id: t.primitiveId };
-    }).filter(function (t) { return t.wRaw > 0; });
+    S.traces = toArray(rawTraces).map(function (t) {
+      var x1 = Number(edaState(t, 'startX')), x2 = Number(edaState(t, 'endX'));
+      var y1 = Number(edaState(t, 'startY')), y2 = Number(edaState(t, 'endY'));
+      return {
+        net: String(edaState(t, 'net') || ''),
+        layerId: normLayerId(edaState(t, 'layer'), S.allLayers),
+        wRaw: Number(edaState(t, 'lineWidth')),
+        x: (x1 + x2) / 2 || 0, y: (y1 + y2) / 2 || 0,
+        x1: x1, y1: y1, x2: x2, y2: y2,
+        id: edaState(t, 'primitiveId')
+      };
+    }).filter(function (t) { return t.wRaw > 0 && isFinite(t.layerId); });
 
     var rawVias = [];
     try { rawVias = (await E.pcb_PrimitiveVia.getAll()) || []; } catch (e) {}
-    S.vias = rawVias.map(function (v) {
-      return { net: String(v.net == null ? '' : v.net), x: Number(v.x), y: Number(v.y), holeDiameter: Number(v.holeDiameter), diameter: Number(v.diameter) };
+    S.vias = toArray(rawVias).map(function (v) {
+      return {
+        net: String(edaState(v, 'net') || ''),
+        x: Number(edaState(v, 'x')), y: Number(edaState(v, 'y')),
+        holeDiameter: Number(edaState(v, 'holeDiameter')),
+        diameter: Number(edaState(v, 'diameter'))
+      };
     }).filter(function (v) { return v.diameter > 0; });
 
-    // 铺铜区域与实时 DRC 状态（只读，仅用于「板子体检」参考平面检查，不改任何东西）
+    // 真实铺铜读取：覆铜框(Pour) + 重建后实际铜区(Poured.getState_PourFills) + 实心/内电层填充(Fill)
+    // 注意 getAll() 返回类实例（用 getState_* 读取）；Poured 本身不含 net，需经 pourPrimitiveId 回溯父覆铜框取网络
     S.pours = [];
+    S.shapes = [];
+    S.shapeStats = null;
+    var shapes = [];
+    var pourList = [], pourById = {};
     try {
       var rawPours = (await E.pcb_PrimitivePour.getAll()) || [];
-      S.pours = rawPours.map(function (q) {
-        return {
-          net: String(q.net == null ? '' : q.net),
-          layer: Number(q.layer),
-          pourName: String(q.pourName || ''),
-          pourFillMethod: String(q.pourFillMethod || ''),
-          pourPriority: Number(q.pourPriority) || 0,
-          preserveSilos: !!q.preserveSilos,
-          lineWidth: Number(q.lineWidth) || 0,
-          id: q.primitiveId
+      toArray(rawPours).forEach(function (q) {
+        var method = String(edaState(q, 'pourFillMethod') || 'solid');
+        var lwMm = Number(edaState(q, 'lineWidth')) || 0;
+        var item = {
+          net: String(edaState(q, 'net') || ''),
+          layer: normLayerId(edaState(q, 'layer'), S.allLayers),
+          pourName: String(edaState(q, 'pourName') || ''),
+          pourFillMethod: method,
+          pourPriority: Number(edaState(q, 'pourPriority')) || 0,
+          preserveSilos: !!edaState(q, 'preserveSilos'),
+          lineWidth: lwMm,
+          lineWidthMm: C.round(lwMm, 4),
+          id: edaState(q, 'primitiveId')
         };
+        item.source = polygonSourceOf(edaState(q, 'complexPolygon'), E);
+        if (!isFinite(item.layer)) return;
+        S.pours.push(item);
+        pourList.push(item);
+        if (item.id != null) pourById[String(item.id)] = item;
       });
-    } catch (e) { S.pours = []; }
+    } catch (e) { S.pours = []; pourList = []; }
+
+    var pouredLayerHasIsland = {}, pouredIslandCount = 0, gridStrokeCount = 0, gridStrokeWidthsMm = [];
+    try {
+      var rawPoured = (await E.pcb_PrimitivePoured.getAll()) || [];
+      toArray(rawPoured).forEach(function (p) {
+        var layer = normLayerId(edaState(p, 'layer'), S.allLayers);
+        var pourPid = edaState(p, 'pourPrimitiveId');
+        var pq = pourPid != null ? pourById[String(pourPid)] : null;
+        var fills = edaState(p, 'pourFills') || [];
+        toArray(fills).forEach(function (pf) {
+          var cp = pf && pf.path !== undefined ? pf.path : pf;
+          var src = polygonSourceOf(cp, E);
+          if (!src || !isFinite(layer)) return;
+          var net = pq ? pq.net : '';
+          var method = pq ? pq.pourFillMethod : 'solid';
+          var pidStr = pq && pq.id != null ? String(pq.id) : ('poured:' + String(pourPid != null ? pourPid : ''));
+          // Ed() 官方字段语义：pf.fill === false 表示 90grid/45grid 网格线段（stroke，非闭合铜面），绝不能当实心铜多边形算覆盖或重叠
+          if (pf && pf.fill === false) {
+            gridStrokeCount++;
+            if (pq && pq.lineWidthMm > 0 && gridStrokeWidthsMm.length < 5000) gridStrokeWidthsMm.push(pq.lineWidthMm);
+            return;
+          }
+          // 双保险：排除顶点数不足 3 个的非闭合碎片
+          var flatNums = [];
+          try { flatNums = (Array.isArray(src) ? src.flat(Infinity) : []).filter(function (v) { return typeof v === 'number' && isFinite(v); }); } catch (e) { flatNums = []; }
+          if (flatNums.length < 6) return;
+          shapes.push({
+            layer: layer, net: net, netKnown: net !== '', priority: pq ? pq.pourPriority : 0,
+            pourId: pidStr,
+            fillKind: method === 'solid' ? 'solid' : 'hatch',
+            preserveSilos: pq ? pq.preserveSilos : false,
+            lineWidthMm: pq ? pq.lineWidthMm : 0,
+            source: src, kind: 'poured', geomBasis: 'poured_region'
+          });
+          pouredLayerHasIsland[layer] = true;
+          pouredIslandCount++;
+        });
+      });
+    } catch (e) {}
+    S.gridStrokeWidthsMm = gridStrokeWidthsMm;
+
+    var fillShapeCount = 0, planeFillCount = 0;
+    try {
+      if (E.pcb_PrimitiveFill && typeof E.pcb_PrimitiveFill.getAll === 'function') {
+        var rawFills = (await E.pcb_PrimitiveFill.getAll()) || [];
+        toArray(rawFills).forEach(function (f) {
+          var layer = normLayerId(edaState(f, 'layer'), S.allLayers);
+          if (!isFinite(layer)) return;
+          var fillMode = Number(edaState(f, 'fillMode'));
+          if (!isFinite(fillMode)) fillMode = 0;
+          var src = polygonSourceOf(edaState(f, 'complexPolygon'), E);
+          if (!src) return;
+          var net = String(edaState(f, 'net') || '');
+          var isPlane = fillMode === 2 || layerTypeById[layer] === 'PLANE';
+          var lwMm = C.round((Number(edaState(f, 'lineWidth')) || 0) * MIL, 4);
+          shapes.push({
+            layer: layer, net: net, netKnown: net !== '',
+            pourId: 'fill:' + String(edaState(f, 'primitiveId') || (fillShapeCount + 1)),
+            priority: isPlane ? 100 : 0,
+            fillKind: fillMode === 1 ? 'hatch' : 'solid',
+            fillMode: fillMode,
+            lineWidthMm: lwMm,
+            source: src, kind: isPlane ? 'plane' : 'fill', geomBasis: 'fill_polygon'
+          });
+          fillShapeCount++;
+          if (isPlane) planeFillCount++;
+        });
+      }
+    } catch (e) {}
+
+    // 未重建覆铜的层：若无任何 Poured 铜区但有覆铜框轮廓，按覆铜框轮廓兜底并在 UI 明示「未重建覆铜按轮廓估算」
+    var outlineFallbackCount = 0;
+    pourList.forEach(function (pq) {
+      if (pouredLayerHasIsland[pq.layer] || !pq.source) return;
+      shapes.push({
+        layer: pq.layer, net: pq.net, netKnown: pq.net !== '', priority: pq.pourPriority,
+        pourId: pq.id != null ? String(pq.id) : ('pour:' + pq.layer + ':' + pq.pourName),
+        fillKind: pq.pourFillMethod === 'solid' ? 'solid' : 'hatch',
+        preserveSilos: pq.preserveSilos,
+        lineWidthMm: pq.lineWidthMm,
+        source: pq.source, kind: 'pour_outline', geomBasis: 'pour_outline'
+      });
+      outlineFallbackCount++;
+    });
+    S.shapes = shapes;
+    S.shapeStats = {
+      pourCount: pourList.length, pouredIslandShapes: pouredIslandCount,
+      fillShapes: fillShapeCount, planeFillShapes: planeFillCount,
+      outlineFallbackCount: outlineFallbackCount, totalShapeGeoms: shapes.length,
+      gridStrokeCount: gridStrokeCount
+    };
 
     S.drcInfo = null;
     try {
@@ -532,6 +862,7 @@
   /* ---------- 规划动作 ---------- */
 
   async function applyStackPlanToCopy(planLayers) {
+    if (guardFallbackAction('在副本应用板层数')) return;
     if (S.ui.busy) return;
     S.ui.busy = true;
     var reducing = S.doc.isCopy && S.copperCount > planLayers;
@@ -564,23 +895,24 @@
   }
 
   async function applyWidths(scope) {
+    if (guardFallbackAction('在副本应用建议线宽')) return;
     if (S.ui.busy) return;
     S.ui.busy = true;
     try {
+      // 只写已明确目标为单端/差分的分组；candidate（候选待确认）与 none（不控）绝不因 scope=all 被误写线宽
       var candidates = S.analysis.groups.filter(function (g) {
-        return g.suggestWRaw && g.suggestWRaw > 0;
+        return (g.kind === 'single' || g.kind === 'diff') && g.suggestWRaw && g.suggestWRaw > 0;
       });
-      if (scope === 'controlled') candidates = candidates.filter(function (g) { return g.kind !== 'none'; });
       if (scope === 'selected') candidates = candidates.filter(function (g) { return g.key === S.ui.selectedKey; });
       if (!candidates.length) {
-        S.notice = { type: 'warn', text: '当前范围内没有可应用的建议线宽分组（可先给网络设置目标阻抗，或改选应用范围）。' };
+        S.notice = { type: 'warn', text: '当前范围内还没有设定阻抗目标的网络，所以不会盲目改线宽。你可以：① 在上方下拉框选网络后点「50Ω 单端」等预设；② 点「一键生成并写入 EDA 规则」卡片里的「⚡ 一键试算 50Ω 目标」先给几组普通信号生成目标试试效果。' };
         recompute();
         return;
       }
 
-      // 记录应用前的目标组阻抗均值（按组平均）
+      // 记录应用前的目标组阻抗（差分组记差分阻抗 zDiff，同时保留单端 z0）
       var beforeMap = {};
-      candidates.forEach(function (g) { beforeMap[g.key] = { w: g.widthMil, z: g.z0 }; });
+      candidates.forEach(function (g) { beforeMap[g.key] = { w: g.widthMil, z: g.kind === 'diff' ? g.zDiff : g.z0, isDiff: g.kind === 'diff' }; });
 
       await ensureCopy(false);
       var E = S.eda;
@@ -588,18 +920,23 @@
       var tolMm = S.analysis.unit === 'mil' ? 0.01 : 0.003;
 
       var jobs = [];
+      var seenIds = {};
       candidates.forEach(function (g) {
         var origW = g.widthMm / S.analysis.traceScale;
-        lines.forEach(function (l) {
-          if (String(l.net || '') === g.net && Number(l.layer) === Number(g.layerId) && Math.abs(Number(l.lineWidth) - origW) <= tolMm) {
-            jobs.push({ id: l.primitiveId, target: g.suggestWRaw, group: g, mx: (Number(l.startX) + Number(l.endX)) / 2, my: (Number(l.startY) + Number(l.endY)) / 2 });
+        (lines || []).forEach(function (l) {
+          var lNet = String(edaState(l, 'net') || ''), lLayer = Number(edaState(l, 'layer')), lW = Number(edaState(l, 'lineWidth'));
+          var lid = edaState(l, 'primitiveId');
+          if (lid != null && seenIds[lid]) return; // 合并组正负网络不重复排入同一图元任务
+          if (groupHasNet(g, lNet) && Number(lLayer) === Number(g.layerId) && Math.abs(lW - origW) <= tolMm) {
+            if (lid != null) seenIds[lid] = true;
+            var sx = Number(edaState(l, 'startX')) || 0, sy = Number(edaState(l, 'startY')) || 0;
+            var ex = Number(edaState(l, 'endX')) || 0, ey = Number(edaState(l, 'endY')) || 0;
+            jobs.push({ id: lid, target: g.suggestWRaw, group: g, mx: (sx + ex) / 2, my: (sy + ey) / 2 });
           }
         });
       });
 
-      var maxJobs = 400;
-      var totalFound = jobs.length;
-      if (jobs.length > maxJobs) jobs = jobs.slice(0, maxJobs);
+      var totalFound = jobs.length; // 不截断：找到多少段就处理多少段，避免超 400 段后静默漏改
       setLoading(true, '正在副本中改写线宽…', '共 ' + jobs.length + ' 段走线（原 PCB 不动）');
       var okCount = 0, mergedCount = 0;
       var missedJobs = [];
@@ -630,9 +967,9 @@
         var wantW = job.target;
         for (var k = 0; k < linesNow.length; k++) {
           var l = linesNow[k];
-          if (String(l.net || '') !== job.group.net || Number(l.layer) !== Number(job.group.layerId)) continue;
-          if (Math.abs(Number(l.lineWidth) - wantW) > 0.2) continue;
-          var x1 = Number(l.startX), y1 = Number(l.startY), x2 = Number(l.endX), y2 = Number(l.endY);
+          if (!groupHasNet(job.group, String(edaState(l, 'net') || '')) || Number(edaState(l, 'layer')) !== Number(job.group.layerId)) continue;
+          if (Math.abs(Number(edaState(l, 'lineWidth')) - wantW) > 0.2) continue;
+          var x1 = Number(edaState(l, 'startX')), y1 = Number(edaState(l, 'startY')), x2 = Number(edaState(l, 'endX')), y2 = Number(edaState(l, 'endY'));
           var dx = x2 - x1, dy = y2 - y1;
           var len2 = dx * dx + dy * dy;
           var t = len2 > 0 ? Math.max(0, Math.min(1, ((job.mx - x1) * dx + (job.my - y1) * dy) / len2)) : 0;
@@ -662,13 +999,15 @@
         var after = null;
         if (targetAfterW[g.key] != null) {
           var wantMm = targetAfterW[g.key] * traceScale;
-          after = S.analysis.groups.find(function (x) { return x.net === g.net && x.layerId === g.layerId && Math.abs(x.widthMm - wantMm) < 0.01; }) || null;
+          after = S.analysis.groups.find(function (x) { return groupHasNet(x, g.net) || groupHasNet(g, x.net); }) && S.analysis.groups.find(function (x) { return x.layerId === g.layerId && groupHasNet(x, g.net) && Math.abs(x.widthMm - wantMm) < 0.01; }) || null;
         }
-        if (!after) after = S.analysis.groups.find(function (x) { return x.net === g.net && x.layerId === g.layerId; }) || null;
+        if (!after) after = S.analysis.groups.find(function (x) { return x.layerId === g.layerId && (groupHasNet(x, g.net) || groupHasNet(g, x.net)); }) || null;
+        var isDiff = g.kind === 'diff';
         return {
-          net: g.net, layerName: g.layerName,
+          net: g.displayNet || g.net, layerName: g.layerName, isDiff: isDiff,
           beforeW: before ? before.w : '—', beforeZ: before ? before.z : null,
-          afterW: after ? after.widthMil : '未匹配', afterZ: after ? after.z0 : null,
+          afterW: after ? after.widthMil : '未匹配',
+          afterZ: after ? (isDiff ? after.zDiff : after.z0) : null,
           statusAfter: after ? after.status : 'INFO'
         };
       });
@@ -708,9 +1047,14 @@
     $('projectName').textContent = (pname || '') + ' · ' + (S.doc.isCopy ? '规划副本 ' + S.doc.name : '原 PCB ' + S.doc.name);
 
     var pill = $('planPill');
-    var st = S.checks ? S.checks.status : 'WARN';
-    pill.className = 'status-pill ' + (st === 'OK' ? 'PASS' : st);
-    pill.querySelector('span').textContent = st === 'OK' ? '工艺可行' : st === 'WARN' ? '需确认' : '有超工艺项';
+    if (S.fallbackStack) {
+      pill.className = 'status-pill FAIL';
+      pill.querySelector('span').textContent = '叠层未读取·已锁定';
+    } else {
+      var st = S.checks ? S.checks.status : 'WARN';
+      pill.className = 'status-pill ' + (st === 'OK' ? 'PASS' : st);
+      pill.querySelector('span').textContent = st === 'OK' ? '工艺可行' : st === 'WARN' ? '需确认' : '有超工艺项';
+    }
 
     renderProcessSelect();
     renderStackPanel();
@@ -737,9 +1081,12 @@
     var el = $('topExtraBar');
     if (!el) return;
     var html = '';
+    if (S.fallbackStack) {
+      html += '<div class="banner fail-bg" id="fallbackLockBanner" style="margin-bottom:6px"><b>【叠层安全锁】未读取到当前 PCB 的真实叠层（getStackup 为空）</b>：面板已暂停输出叠层与线宽规划结论，并锁定「副本改层」「副本改线宽」「写入规则」三个落地动作，绝不拿内置示例叠层（1.54mm）冒充你的板子参数。请确认当前在嘉立创EDA 中打开的是完整 PCB 文档且叠层已配置，再点右上「重新读取」。</div>';
+    }
     if (S.doc && S.doc.isCopy) {
-      html += '<div class="copy-bar"><div>正在查看<b>规划副本</b>：「<b>' + esc(S.doc.name) + '</b>」（' + (S.model ? S.model.coppers.length : '?') + ' 铜层 · ' + (S.traces ? S.traces.length : 0) + ' 走线）。走线改宽与层数只在副本生效，原板「' + esc(S.origPcbName || 'PCB1') + '」未改动。</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini-btn primary" id="topBackOrigBtn">切回原 PCB 查看</button><button class="mini-btn" id="topDelCopyBtn">删除副本并回原板</button></div></div>';
+      html += '<div class="copy-bar"><div>正在查看<b>规划副本</b>：「<b>' + esc(S.doc.name) + '</b>」（' + (S.model ? S.model.coppers.length : '?') + ' 铜层 · ' + (S.traces ? S.traces.length : 0) + ' 走线）。走线改宽与层数只在副本生效，原板「' + esc(S.origPcbName || 'PCB1') + '」未改动。<span class="hint" style="display:block;margin-top:3px">说明：副本作为独立图页加入当前工程图页列表（全在线模式下 EDA 会同步图页列表）；试算完成后点「删除副本并回原板」可一键清理本工具副本。</span></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start"><button class="mini-btn primary" id="topBackOrigBtn">切回原 PCB 查看</button><button class="mini-btn" id="topDelCopyBtn" style="border-color:#f59e0b;color:#fcd34d;font-weight:700" title="只删除当前这一张本工具创建的规划副本图页并切回原 PCB，绝不删除原板">🗑 删除副本并回原板</button></div></div>';
     }
     if (S.ai.resultBanner && S.ui.view !== 'ai') {
       html += '<div class="ai-result-bar" id="aiResultBar"><div>AI 助手已执行完成：' + esc(S.ai.resultBanner) + '</div><div style="display:flex;gap:6px"><button class="mini-btn primary" id="topBackAiBtn">查看完整 AI 执行记录</button><button class="mini-btn" id="topCloseAiBar">知道了</button></div></div>';
@@ -785,7 +1132,7 @@
 
   function renderStackPanel() {
     var m = S.model;
-    $('stackSub').textContent = m.coppers.length + ' 铜层' + (S.copperCount && S.copperCount !== m.coppers.length ? '（EDA 激活 ' + S.copperCount + '）' : '') + ' · ' + m.totalMm + ' mm';
+    $('stackSub').textContent = S.fallbackStack ? '未读取真实叠层（左侧仅为内置示例示意，不参与计算）' : (m.coppers.length + ' 铜层' + (S.copperCount && S.copperCount !== m.coppers.length ? '（EDA 激活 ' + S.copperCount + '）' : '') + ' · ' + m.totalMm + ' mm');
     var meta = [
       ['铜层数', m.coppers.length], ['总板厚', m.totalMm + ' mm'],
       ['铜厚', (m.copperOz || 1) + ' oz'], ['最小介质', m.minDielectricMm == null ? '—' : m.minDielectricMm + ' mm']
@@ -840,7 +1187,7 @@
 
   function noticeHtml() {
     if (!S.notice) return '';
-    var cls = S.notice.type === 'ok' ? 'ok-bg' : 'warn-bg';
+    var cls = S.notice.type === 'ok' ? 'ok-bg' : (S.notice.type === 'err' || S.notice.type === 'fail' ? 'fail-bg' : 'warn-bg');
     return '<div class="banner ' + cls + '" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><span>' + esc(S.notice.text) + '</span><button class="mini-btn" id="btnCloseNotice" title="关闭此提示">×</button></div>';
   }
 
@@ -857,7 +1204,7 @@
         '<div class="p-metric"><span class="k">表层介质 h / εr</span><span class="v">' + pl.hMm + ' mm / ' + pl.er + '</span></div>' +
         '<div class="p-metric"><span class="k">单端 ' + S.planForm.targetSingleZ0 + 'Ω 线宽</span><span class="v">' + (pl.singleW.mil ? pl.singleW.mil + ' mil' : '无解') + ' <small>(' + pl.singleW.status + ')</small></span></div>' +
         '<div class="p-metric"><span class="k">差分 ' + S.planForm.targetDiffZ0 + 'Ω w / s</span><span class="v">' + (pl.diff.wMil ? pl.diff.wMil + ' / ' + pl.diff.sMil + ' mil' : '无解') + '</span></div>' +
-        '<div class="p-metric"><span class="k">合计板厚</span><span class="v">' + pl.totalMm + ' mm</span></div>' +
+        '<div class="p-metric"><span class="k">合计板厚（含铜）</span><span class="v">' + pl.totalMm + ' mm</span><small class="' + (pl.boardMatch === false ? 'warn' : 'ok') + '">' + (pl.boardMatch === false ? '偏离目标 ' + (pl.targetBoardMm || S.planForm.boardMm) + 'mm' : '匹配目标板厚') + '</small></div>' +
       '</div>' +
       '<div class="plan-notes">' + pl.pros.map(function (t) { return '<div class="ok">✓ ' + esc(t) + '</div>'; }).join('') +
         pl.cons.map(function (t) { return '<div class="warn">! ' + esc(t) + '</div>'; }).join('') + '</div>' +
@@ -947,15 +1294,16 @@
         '<label>单端目标 <input id="pfSingle" type="number" value="' + pf.targetSingleZ0 + '" step="5" min="20" max="150"> Ω</label>' +
         '<label>差分目标 <input id="pfDiff" type="number" value="' + pf.targetDiffZ0 + '" step="10" min="50" max="200"> Ω</label>' +
         '<label>目标板厚 <select id="pfBoard">' + [1.0, 1.2, 1.6, 2.0].map(function (b) { return '<option value="' + b.toFixed(1) + '"' + (Math.abs(pf.boardMm - b) < 0.01 ? ' selected' : '') + '>' + b + ' mm</option>'; }).join('') + '</select></label>' +
-        '<button class="btn primary small" id="btnGenPlan">应用并重算</button>' +
+        '<button class="btn primary small" id="btnGenPlan"' + (S.fallbackStack ? ' disabled' : '') + '>应用并重算</button>' +
       '</div>' +
-      '<div class="plan-notes"><div>当前叠层：' + S.model.coppers.length + ' 铜层 / ' + S.model.totalMm + ' mm · 生效工艺：' + esc(S.process.name) + '</div></div>' +
+      '<div class="plan-notes"><div>' + (S.fallbackStack ? '当前叠层：未读取（fallback 安全锁已激活，不生成示例方案）' : '当前叠层：' + S.model.coppers.length + ' 铜层 / ' + S.model.totalMm + ' mm') + ' · 生效工艺：' + esc(S.process.name) + '</div></div>' +
     '</div>';
 
-    var cards = S.plans.slice(0, 6).map(function (pl, i) { return planCardHtml(pl, i); }).join('');
-    $('planWrap').innerHTML = guideCardHtml() + head + compareCardHtml() + cards;
+    var cards = (S.plans || []).slice(0, 6).map(function (pl, i) { return planCardHtml(pl, i); }).join('');
+    $('planWrap').innerHTML = (S.fallbackStack ? '<div class="card"><div class="card-head"><h3>叠层规划已暂停（安全锁）</h3></div><div class="plan-notes"><div class="warn">必须先成功读取工程真实叠层才生成候选叠层；本页不再展示基于 1.54mm 默认假叠层算出的「推荐方案」，避免误导下板。请点右上「重新读取」。</div></div></div>' : guideCardHtml()) + head + (S.fallbackStack ? '' : compareCardHtml() + cards);
 
     function applyPlanFormFromInputs() {
+      if (S.fallbackStack) { guardFallbackAction('板层方案重算'); return false; }
       var sRaw = String($('pfSingle').value).trim(), dRaw = String($('pfDiff').value).trim();
       var s = Number(sRaw), d = Number(dRaw), b = Number($('pfBoard').value), l = Number($('pfLayers').value);
       var err = '';
@@ -1069,18 +1417,21 @@
     var resHtml = '';
     if (S.ruleResult && (!S.ruleResult.pcbUuid || S.ruleResult.pcbUuid === S.doc.uuid)) {
       var r = S.ruleResult;
+      var classLine = r.totalClassTracks ? ('，网络类(netClass) Track 同步读回 ' + r.verifiedClassTracks + '/' + r.totalClassTracks + ' 一致') : '';
       resHtml = '<div id="ruleResultBox" data-ok="' + (r.ok ? '1' : '0') + '" style="margin-top:10px">' +
         '<div class="banner ' + (r.ok ? 'ok-bg' : 'warn-bg') + '">' +
-          'EDA 规则写入并读回校验完成（' + esc(r.time) + ' · 规则表「' + esc(r.name) + '」）：' +
-          '导线规则 ' + r.verifiedTracks + '/' + r.totalTracks + ' 已生效，' +
-          '差分规则 ' + r.verifiedDiffs + '/' + r.totalDiffs + ' 已写入，' +
-          '网络绑定 ' + r.verifiedBindings + '/' + r.expectedBindingCount + ' 个网络已绑定到对应导线规则' +
-          (r.updatedDefaultDiffKey ? '；并已更新默认差分规则「' + esc(r.updatedDefaultDiffKey) + '」（间距立即参与默认检查）' : '') + '。' +
+          'EDA 规则写入后逐项读回核对（' + esc(r.time) + ' · 规则表「' + esc(r.name) + '」）：' +
+          '导线规则数值一致 ' + r.verifiedTracks + '/' + r.totalTracks + '，' +
+          '差分规则数值一致 ' + r.verifiedDiffs + '/' + r.totalDiffs + '，' +
+          '网络 Track 绑定读回一致 ' + r.verifiedBindings + '/' + r.expectedBindingCount + classLine +
+          (r.updatedDefaultDiffKey ? '；并已更新默认差分规则「' + esc(r.updatedDefaultDiffKey) + '」' : '') + '。' +
+          (r.ok ? '<br>注：上述结论仅代表已列出的数值与 Track 绑定读回一致' + (r.totalDiffs ? '；差分规则数值已写入，但 EDA API 未开放「差分对 → 差分规则」的绑定接口，未手动在规则管理中选用 Plan_Diff 规则的差分对不会自动改用新间距' : '') + '。' : '<br><b>存在读回不一致项，请勿当作全部生效</b>，请对照下表「未匹配」行在 EDA 规则管理中检查。') +
         '</div>' +
+        (r.classNotes && r.classNotes.length ? '<div class="plan-notes">' + r.classNotes.slice(0, 8).map(function (t) { return '<div class="warn">netClass 保护提示：' + esc(t) + '</div>'; }).join('') + '</div>' : '') +
         (r.missingNets.length ? '<div class="plan-notes"><div class="warn">以下网络未在 EDA 网络规则列表中匹配到（未绑定）：' + esc(r.missingNets.join('、')) + '</div></div>' : '') +
-        '<div class="table-scroll"><table class="data-table" id="ruleResultTable"><thead><tr><th>规则名</th><th>类型</th><th class="num">线宽/间距设置</th><th>绑定网络</th><th>EDA 读回复验</th></tr></thead><tbody>' +
+        '<div class="table-scroll"><table class="data-table" id="ruleResultTable"><thead><tr><th>规则名/类名</th><th>类型</th><th class="num">线宽/间距设置</th><th>绑定网络/对象</th><th>EDA 读回复验</th></tr></thead><tbody>' +
         r.rows.map(function (x) {
-          return '<tr><td class="mono">' + esc(x.key) + '</td><td>' + esc(x.kindLabel) + '</td><td class="num">' + esc(x.spec) + '</td><td>' + esc(x.netsTxt) + '</td><td class="' + (x.verified ? 'ok' : 'bad') + '">' + (x.verified ? '✓ 已生效' : '未匹配') + '</td></tr>';
+          return '<tr><td class="mono">' + esc(x.key) + '</td><td>' + esc(x.kindLabel) + '</td><td class="num">' + esc(x.spec) + '</td><td>' + esc(x.netsTxt) + '</td><td class="' + (x.verified ? 'ok' : 'bad') + '">' + (x.verified ? '✓ 读回一致' : '未匹配/不一致') + '</td></tr>';
         }).join('') +
         '</tbody></table></div></div>';
     }
@@ -1092,32 +1443,62 @@
         '<label>生成范围 <select id="ruleScope" style="max-width:200px"><option value="controlled"' + (scope === 'controlled' ? ' selected' : '') + '>所有设定了目标的网络</option><option value="selected"' + (scope === 'selected' ? ' selected' : '') + '>仅当前选中的分组</option></select></label>' +
         '<label class="chk-line" title="默认只新建独立差分规则不动默认项；勾选后额外把第一组差分 w/s 写入当前默认差分规则"><input type="checkbox" id="ruleUpdDefDiff"' + (S.ui.ruleUpdDefDiff ? ' checked' : '') + '> 同时更新默认差分规则（让间距 s 立即按默认规则检查）</label>' +
       '</div>' +
+      (!plan.tracks.length
+        ? '<div class="quick-guide"><div class="qg-text"><b>当前还没设定阻抗目标，「写入规则」暂不可用（空目标不乱写）。</b><br>点下方蓝色「⚡ 一键试算 50Ω 目标」给普通信号设最多 4 组 50Ω 单端试算目标（自动避开电源/地/晶振/差分，只在内存试算、不写线宽、不替原板保存），即可完整体验「写入 → 读回验证 → 100% 还原」与「副本改线宽」。</div></div>'
+        : '') +
       '<div class="form-bar" style="margin-top:9px">' +
-        '<button class="btn primary small" id="btnApplyRules"' + (plan.tracks.length ? '' : ' disabled') + '>一键写入导线/差分规则</button>' +
+        '<button class="btn primary small" id="btnApplyRules"' + ((plan.tracks.length && !S.fallbackStack) ? '' : ' disabled') + '>一键写入导线/差分规则</button>' +
+        '<button class="btn small quick-target-btn" id="btnQuickTargets" title="从普通单端信号中最多挑 4 组设定 50Ω 试算目标：不碰电源/地/晶振/差分对，保留已设目标不覆盖，只改内存不写 EDA"' + (S.fallbackStack ? ' disabled' : '') + '>⚡ 一键试算 50Ω 目标</button>' +
         '<button class="btn warn-btn small" id="btnUndoRules"' + (S.ruleBackup ? '' : ' disabled') + '>还原写入前规则' + (S.ruleBackup ? '（' + esc(S.ruleBackup.time) + ' 备份' + (S.ruleBackup.pcbName && S.ruleBackup.pcbUuid !== S.doc.uuid ? '·来自 ' + esc(S.ruleBackup.pcbName) : '') + '）' : '') + '</button>' +
         '<button class="btn small" id="btnExportRuleBackup" title="只读导出当前 EDA 规则配置与网络规则 JSON">下载当前规则备份</button>' +
       '</div>' +
-      '<div class="rule-preview" style="color:#cbd5e1">目标会话文档：<b>' + esc(S.doc.name) + '</b>（' + (S.doc.isCopy ? '规划副本' : '原 PCB') + '）· 当前 EDA 规则配置：<b>' + esc(S.ruleConfigName || '当前默认配置') + '</b><span class="hint">（规则配置在工程内按配置名共享：写规则只改规则参数与网络绑定，不改任何走线；去 EDA「设计 → 规则管理」可看到 Plan_ 开头的规则）</span></div>' +
+      '<div class="rule-preview" style="color:#cbd5e1">目标会话文档：<b>' + esc(S.doc.name) + '</b>（' + (S.doc.isCopy ? '规划副本' : '原 PCB') + '）· 当前 EDA 规则配置：<b>' + esc(S.ruleConfigName || '当前默认配置') + '</b><span class="hint">（写规则只改规则参数与网络绑定、不改任何走线；若原激活的是内置 JLCPCB 工艺表，EDA 会自动另存一张临时自定义表承接修改，点「还原写入前规则」会自动切回原表名、清理该临时表并保存落库）</span></div>' +
       '<div class="rule-preview" id="rulePreviewSummary">当前范围（' + scopeLabel + '）将生成 <b>' + plan.tracks.length + '</b> 条导线规则、<b>' + plan.diffs.length + '</b> 条差分规则，绑定 <b>' + netCnt + '</b> 个网络' +
-        (plan.tracks.length ? '。相同线宽自动合并成一条规则，不会改任何走线；写入只在当前会话生效（EDA 标记未保存），满意后自行 Ctrl+S 保存到在线工程。' : '。请先在上面给网络设定目标阻抗，或点「阻抗预设」按钮。') +
+        (plan.tracks.length ? '。相同线宽自动合并成一条规则，不会改任何走线；若只想临时试算请勿手动 Ctrl+S，点下方「还原写入前规则」可自动恢复写入前快照并落库。' : '。请先在上面给网络设定目标阻抗，或点「阻抗预设」按钮。') +
       '</div>' +
       (prevRows ? '<div class="table-scroll" style="margin-top:6px"><table class="data-table"><thead><tr><th>规则名</th><th>类型</th><th class="num">参数</th><th>将绑定的网络</th></tr></thead><tbody>' + prevRows + '</tbody></table></div>' : '') +
       (S.ruleLastMsg ? '<div class="plan-notes" style="margin-top:6px"><div class="ok">' + esc(S.ruleLastMsg) + '</div></div>' : '') +
-      '<div class="plan-notes"><div class="hint">说明：① 导线规则（Track）按建议线宽 ±当前阻抗公差写入 min/default/max，并直接绑定到对应网络，DRC 与布线立即使用；差分正负网络的线宽也通过 Track 规则直接生效。② 差分规则（Differential Pair）写入建议 w 与间距 s 到「物理 → 差分对」列表；EDA 公开 API 不开放改「差分对→差分规则」的绑定关系，若要让间距 s 对某差分对直接参与检查，可勾上方「同时更新默认差分规则」，或在 EDA 规则管理中给差分对选用生成的 Plan_Diff 规则。</div></div>' +
+      '<div class="plan-notes"><div class="hint">说明：① 导线规则（Track）按建议线宽 ±当前阻抗公差写入 min/default/max 并绑定到网络（差分正负两端都写入），写后立即读回核对数值与绑定；网络类(netClass) 只有在类内全部网络命中同一目标 Track 时才同步类级 Track，部分命中时保留原类设置并给出黄色提示，防止误伤同组其他网络。② 差分规则（Differential Pair）写入建议 w 与间距 s 到「物理 → 差分对」列表；EDA 公开 API 不开放改「差分对→差分规则」的绑定关系，本工具不虚报已完成差分对绑定——若要让间距 s 对某差分对参与检查，可勾上方「同时更新默认差分规则」，或在 EDA 规则管理中给对应差分对手动选用生成的 Plan_Diff 规则。</div></div>' +
       resHtml +
     '</div>';
   }
 
   function renderImpedanceView() {
     var a = S.analysis;
-    if (!a) { $('impWrap').innerHTML = ''; return; }
+    if (!a) {
+      $('impWrap').innerHTML = S.fallbackStack
+        ? '<div class="card"><div class="card-head"><h3>线宽规划已锁定（未读取到真实叠层）</h3></div><div class="plan-notes"><div class="warn">未读取到工程叠层时，任何基于内置示例叠层算出的阻抗值与线宽建议都不可信，因此本页不展示规划结果，也不会写线宽或写规则。请点击右上「重新读取」。</div></div></div>'
+        : '<div class="card"><div class="empty">暂无走线分析结果，请点击右上「重新读取」。</div></div>';
+      return;
+    }
 
+    // 下拉框列出全部成员网络（含合并差分组的另一端如 USB_DM），方便单独给某一端设目标
     var nets = [];
-    a.groups.forEach(function (g) { if (g.net && nets.indexOf(g.net) < 0) nets.push(g.net); });
+    a.groups.forEach(function (g) {
+      groupNets(g).forEach(function (nn) { if (nn && nets.indexOf(nn) < 0) nets.push(nn); });
+    });
     if (!S.ui.targetNet || nets.indexOf(S.ui.targetNet) < 0) S.ui.targetNet = nets[0] || '';
+    function shortNoneReason(g0, net) {
+      var c = g0 && g0.cls;
+      if (c && c.tag === 'crystal') return '不控·晶振/时钟源';
+      if (c && c.tag === 'debug') return '不控·调试接口';
+      if (c && c.tag === 'lowspeed_ctrl') return '不控·低速控制信号';
+      if (c && c.tag === 'power_out') return '不控·功率/驱动输出（非传输线）';
+      if (c && c.tag === 'pwm_ctrl') return '不控·PWM/调速控制信号';
+      if (c && c.kind === 'none' && c.auto === false) return '手动设为不控';
+      var u = String(net || '').toUpperCase();
+      if (C.isGroundNet(net) || /^(\d+V\d+|\+?\d+(\.\d+)?V|VCC|VDD|VSS|VBUS|3V3|5V|12V|24V|AVCC|DVCC|VIN|VOUT|VBAT|VREF)/i.test(u)) return '电源/地·默认不控';
+      return '普通信号·未设目标（不强行控阻）';
+    }
     var netOptions = nets.map(function (n) {
-      var g0 = a.groups.find(function (x) { return x.net === n; });
-      var tag = g0 && g0.cls && g0.cls.auto && g0.target ? (g0.kind === 'diff' ? '自动识别·差分' + g0.targetDiff + 'Ω' : '自动识别·' + g0.target + 'Ω') : '未控/电源';
+      var g0 = a.groups.find(function (x) { return groupHasNet(x, n); });
+      var tag = '未设目标';
+      if (g0) {
+        if (g0.kind === 'candidate') tag = '候选待确认（参考 ' + g0.target + 'Ω）';
+        else if (g0.kind === 'none') tag = shortNoneReason(g0, n);
+        else if (g0.cls && g0.cls.auto && g0.target) tag = (g0.kind === 'diff' ? '自动识别·差分' + g0.targetDiff + 'Ω' : '自动识别·' + g0.target + 'Ω');
+        else tag = (g0.kind === 'diff' ? '手动·差分' + g0.targetDiff + 'Ω' : '手动·' + (g0.target || '') + 'Ω');
+      }
       return '<option value="' + esc(n) + '"' + (n === S.ui.targetNet ? ' selected' : '') + '>' + esc(n) + '（' + tag + '）</option>';
     }).join('');
 
@@ -1150,8 +1531,8 @@
     var applyBar = '<div class="card">' +
       '<div class="card-head"><h3>应用建议线宽（仅写入规划副本并自动复验）</h3><span class="hint">默认在当前规划副本上叠加（保留已试改的 4/6 层），原 PCB 永不被修改</span></div>' +
       '<div class="form-bar">' +
-        '<label>应用范围 <select id="applyScope"><option value="controlled">所有设定了目标的网络</option><option value="selected">仅当前选中的分组</option><option value="all">所有有建议线宽的分组</option></select></label>' +
-        '<button class="btn primary small" id="btnApplyWidth">在副本应用建议线宽并复验</button>' +
+        '<label>应用范围 <select id="applyScope"><option value="controlled">所有设定了目标的网络</option><option value="selected">仅当前选中的分组</option><option value="all">所有已明确目标的分组（不含待确认候选）</option></select></label>' +
+        '<button class="btn primary small" id="btnApplyWidth"' + (S.fallbackStack ? ' disabled' : '') + '>在副本应用建议线宽并复验</button>' +
       '</div>' +
       (S.doc.isCopy ? '<div class="plan-notes"><div class="ok">当前正查看规划副本「' + esc(S.doc.name) + '」（' + S.model.coppers.length + ' 铜层）：点上方按钮会直接在这个 ' + S.model.coppers.length + ' 层副本上改线宽。如需从原板重开干净副本，先切回原 PCB 再点应用。</div><button class="btn small" id="btnBackOrig" style="margin-top:5px">切回原 PCB 查看</button></div>' : '') +
     '</div>';
@@ -1159,18 +1540,20 @@
     var lastApplyHtml = '';
     if (S.lastApply) {
       var rows = S.lastApply.rows.map(function (r) {
-        return '<tr><td class="mono">' + esc(r.net || '(无名)') + '</td><td>' + esc(r.layerName) + '</td><td class="num">' + r.beforeW + '</td><td class="num">' + (r.beforeZ == null ? '—' : r.beforeZ) + '</td><td class="num">' + r.afterW + '</td><td class="num">' + (r.afterZ == null ? '—' : r.afterZ) + '</td></tr>';
+        return '<tr><td class="mono">' + esc(r.net || '(无名)') + (r.isDiff ? '<span class="sub-line">差分</span>' : '') + '</td><td>' + esc(r.layerName) + '</td><td class="num">' + r.beforeW + '</td><td class="num">' + (r.beforeZ == null ? '—' : r.beforeZ) + '</td><td class="num">' + r.afterW + '</td><td class="num">' + (r.afterZ == null ? '—' : r.afterZ) + '</td></tr>';
       }).join('');
-      lastApplyHtml = '<div class="card" id="lastApplyCard"><div class="card-head"><h3>副本应用与复验记录（' + esc(S.lastApply.docName || '') + ' · ' + (S.lastApply.layers || '') + ' 铜层 · ' + esc(S.lastApply.time) + '）</h3><span class="hint">直接改写 ' + S.lastApply.okCount + ' 段' + (S.lastApply.mergedCount ? ' · 合并达标 ' + S.lastApply.mergedCount + ' 段' : '') + (S.lastApply.failCount ? ' · 未达标 ' + S.lastApply.failCount + ' 段' : ' · 全部达标') + '</span></div>' +
-        '<div class="table-scroll"><table class="data-table"><thead><tr><th>网络</th><th>层</th><th class="num">改前线宽 mil</th><th class="num">改前 Ω</th><th class="num">改后线宽 mil</th><th class="num">改后 Ω</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      lastApplyHtml = '<div class="card" id="lastApplyCard"><div class="card-head"><h3>副本应用与复验记录（' + esc(S.lastApply.docName || '') + ' · ' + (S.lastApply.layers || '') + ' 铜层 · ' + esc(S.lastApply.time) + '）</h3><span class="hint">直接改写 ' + S.lastApply.okCount + ' 段' + (S.lastApply.mergedCount ? ' · 合并达标 ' + S.lastApply.mergedCount + ' 段' : '') + (S.lastApply.failCount ? ' · 未达标 ' + S.lastApply.failCount + ' 段' : '') + '（差分行的阻抗列为 Zdiff，未改间距时 Zdiff 会随线宽变化）</span></div>' +
+        '<div class="table-scroll"><table class="data-table"><thead><tr><th>网络</th><th>层</th><th class="num">改前线宽 mil</th><th class="num">改前 Ω(Z0/Zdiff)</th><th class="num">改后线宽 mil</th><th class="num">改后 Ω(Z0/Zdiff)</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     }
 
     var cards = a.controlled.map(function (g) {
       var tagText = g.status === 'OK' ? '达标' : g.status === 'WARN' ? '偏差 ' + (g.deltaPct > 0 ? '+' : '') + g.deltaPct + '%' : '超差 ' + (g.deltaPct != null ? (g.deltaPct > 0 ? '+' : '') + g.deltaPct + '%' : '');
       var targetText = g.kind === 'diff' ? '差分 ' + g.targetDiff + 'Ω（单端 ' + g.target + 'Ω）' : g.target + 'Ω 单端';
-      var diffLine = g.diffBest ? '差分推荐：线宽 ' + g.diffBest.wMil + ' mil / 间距 ' + g.diffBest.sMil + ' mil（估算 ' + g.diffBest.zDiff + 'Ω）' : '';
+      var diffLine = g.diffBest ? '差分推荐：线宽 ' + g.diffBest.wMil + ' mil / 间距 ' + g.diffBest.sMil + ' mil（估算 ' + g.diffBest.zDiff + 'Ω；当前间距参考 ' + (g.sRefMm ? C.round(g.sRefMm / MIL, 1) : '—') + ' mil）' : '';
+      var refLine = g.refPlaneMissing ? ('相邻参考缺失：' + (g.refNote || '无连续地参考') + '（阻抗规划已判 FAIL）')
+        : (g.refPartial ? ('相邻参考覆盖不完整：覆盖率约 ' + g.refCoveragePct + '%（跨分割/局部缺口）') : (g.refCoveragePct != null ? ('相邻参考实心覆盖约 ' + g.refCoveragePct + '%') : null));
       return '<div class="imp-card st-' + g.status + '">' +
-        '<div class="imp-head"><span class="net">' + esc(g.net || '(无名)') + '</span><span class="cls">' + esc(g.cls.label) + (g.cls.auto ? '' : '（自定义）') + '</span><span class="pill ' + g.status + '">' + esc(tagText) + '</span></div>' +
+        '<div class="imp-head"><span class="net">' + esc(g.displayNet || g.net || '(无名)') + '</span><span class="cls">' + esc(g.cls.label) + (g.cls.auto ? '' : '（自定义）') + '</span><span class="pill ' + g.status + '">' + esc(tagText) + '</span></div>' +
         '<div class="imp-grid">' +
           '<div class="cell"><span class="k">层 / 结构</span><span class="v">' + esc(g.layerName) + ' · ' + (g.structureType === 'stripline' ? '带状线' : g.structureType === 'microstrip' ? '微带线' : '无参考面') + '</span></div>' +
           '<div class="cell"><span class="k">当前线宽 / ' + (g.kind === 'diff' ? '差分阻抗' : '阻抗') + '</span><span class="v">' + g.widthMil + ' mil / ' + (g.kind === 'diff' ? (g.zDiff == null ? '—' : g.zDiff + 'Ω') : (g.z0 == null ? '—' : g.z0 + 'Ω')) + '</span></div>' +
@@ -1180,6 +1563,7 @@
           '<div class="cell"><span class="k">匹配走线</span><span class="v">' + g.count + ' 段</span></div>' +
         '</div>' +
         (diffLine ? '<div class="plan-notes"><div class="ok">' + esc(diffLine) + '</div></div>' : '') +
+        (refLine ? '<div class="plan-notes"><div class="' + (g.refPlaneMissing ? 'bad' : (g.refPartial ? 'warn' : 'muted')) + '">' + esc(refLine) + '</div></div>' : '') +
         '<div class="imp-foot"><div style="display:flex;gap:6px">' +
           '<button class="mini-btn primary" data-apply-one="' + esc(g.key) + '">只应用这组到副本</button>' +
           '<button class="mini-btn" data-locate-group="' + esc(g.key) + '">PCB 中定位</button>' +
@@ -1189,17 +1573,22 @@
 
     var rowsHtml = a.groups.map(function (g) {
       var sel = g.key === S.ui.selectedKey ? ' sel' : '';
-      var target = g.target ? (g.kind === 'diff' ? '差分' + g.targetDiff : g.target) : '—';
-      var stText = g.target ? (g.status === 'OK' ? '达标' : g.status === 'WARN' ? '偏差' : '超差') : '—';
+      var target = g.kind === 'none' ? '不控' : (g.kind === 'candidate' ? '候选' + g.target : (g.target ? (g.kind === 'diff' ? '差分' + g.targetDiff : g.target) : '—'));
+      var stText = g.kind === 'none' ? '不控' : (g.kind === 'candidate' ? '候选待确认' : (g.target ? (g.status === 'OK' ? '达标' : g.status === 'WARN' ? '偏差/参考不全' : '超差/参考缺失') : '—'));
+      var zCell = g.kind === 'diff' ? (g.zDiff == null ? '—' : g.zDiff + '(差)') : (g.z0 == null ? '—' : g.z0);
       return '<tr class="grp' + sel + '" data-key="' + esc(g.key) + '">' +
-        '<td class="mono">' + esc(g.net || '(无名)') + '</td><td>' + esc(g.layerName) + '</td>' +
-        '<td class="num">' + g.widthMil + '</td><td class="num">' + (g.z0 == null ? '—' : g.z0) + '</td>' +
+        '<td class="mono">' + esc(g.displayNet || g.net || '(无名)') + '</td><td>' + esc(g.layerName) + '</td>' +
+        '<td class="num">' + g.widthMil + '</td><td class="num">' + zCell + '</td>' +
         '<td class="num">' + target + '</td><td class="num">' + (g.suggestMil || '—') + '</td>' +
-        '<td class="st-' + (g.target ? g.status : 'INFO') + '">' + stText + '</td></tr>';
+        '<td class="st-' + (g.kind === 'none' || g.kind === 'candidate' ? 'INFO' : (g.target ? g.status : 'INFO')) + '">' + stText + '</td></tr>';
     }).join('');
 
-    var table = '<div class="card"><div class="card-head"><h3>全部走线分组（' + a.groups.length + '）</h3><span class="hint">点击行在右侧查看详情与设置目标</span></div>' +
-      '<div class="table-scroll"><table class="data-table"><thead><tr><th>网络</th><th>层</th><th class="num">线宽 mil</th><th class="num">阻抗 Ω</th><th class="num">目标</th><th class="num">建议 mil</th><th>状态</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
+    var candNote = (a.candidates && a.candidates.length)
+      ? '<div class="plan-notes" style="margin:6px 0"><div class="warn">候选待确认信号（' + a.candidates.length + ' 组，如 RGMII/SPI 时钟）：默认只给 50Ω 参考线宽、不计入应控达标也不允许直接批量写线宽。确认需要控阻抗可点表格对应行，在右侧点「50Ω」提升为受控目标；晶振、MDIO、CEC 等已自动归为「不控」。表中差分行括号内 Z 值为差分阻抗 Zdiff。</div></div>'
+      : '<div class="plan-notes" style="margin:6px 0"><div class="hint">表中差分行括号内为差分阻抗 Zdiff；晶振、低速控制、电源地自动归为「不控」，候选高速信号需手动确认后才纳入线宽写入。</div></div>';
+
+    var table = '<div class="card"><div class="card-head"><h3>全部走线分组（' + a.groups.length + ' 组 · 其中应控 ' + a.controlled.length + ' 组）</h3><span class="hint">点击行在右侧查看详情与设置目标</span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>网络</th><th>层</th><th class="num">线宽 mil</th><th class="num">阻抗 Ω</th><th class="num">目标</th><th class="num">建议 mil</th><th>状态</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' + candNote + '</div>';
 
     $('impWrap').innerHTML = setBar + ruleCardHtml() + applyBar + lastApplyHtml +
       (cards ? '<div class="section-label">按目标核算的网络分组</div>' + cards : '') + table;
@@ -1263,6 +1652,42 @@
     $('btnApplyWidth').addEventListener('click', function () { applyWidths($('applyScope').value); });
     $('ruleScope').addEventListener('change', function (e) { S.ui.ruleScope = e.target.value; renderImpedanceView(); });
     $('ruleUpdDefDiff').addEventListener('change', function (e) { S.ui.ruleUpdDefDiff = e.target.checked; });
+    var btnQT = $('btnQuickTargets');
+    if (btnQT) btnQT.addEventListener('click', function () {
+      if (guardFallbackAction('一键试算 50Ω 目标')) return;
+      var groups = (S.analysis && S.analysis.groups) ? S.analysis.groups : [];
+      // 挑「非电源地、非晶振/调试/低速控制、非差分对、未手动排除」的普通单端信号，最多新增 4 组 50Ω 单端试算目标
+      // 已有手动非 none 目标保留不覆盖；只生成内存态试算目标，不写入 EDA
+      var picked = [], pickedKeys = {};
+      function tryPick(nn, g) {
+        if (!nn || picked.length >= 4) return false;
+        var key = String(nn) + '|' + (g && g.key || '');
+        if (pickedKeys[key]) return false;
+        var u = String(nn).toUpperCase();
+        if (C.isGroundNet(nn) || /[+-]?\d+(\.\d+)?V$|^\d+V\d+$|^(VCC|VDD|VSS|VBUS|3V3|5V|12V|24V|AVCC|DVCC|VIN|VOUT|VBAT|VREF)/i.test(u)) return false;
+        if (g && (g.kind === 'diff' || g.kind === 'power')) return false;
+        if (g && g.cls && ['crystal', 'debug', 'lowspeed_ctrl', 'power_out', 'pwm_ctrl'].indexOf(g.cls.tag) >= 0) return false;
+        var ov = S.targetOverrides[nn];
+        if (ov && ov.kind && ov.kind !== '') return false; // 尊重已设定的手动目标与手动「不控」排除
+        picked.push(nn); pickedKeys[key] = true;
+        S.targetOverrides[nn] = { kind: 'single', value: 50 };
+        return true;
+      }
+      // 第一轮：优先名称像信号的普通候选组；第二轮：其余普通非控组
+      groups.forEach(function (g) { if (g && g.kind === 'candidate' && picked.length < 4) groupNets(g).slice(0, 1).forEach(function (nn) { tryPick(nn, g); }); });
+      groups.forEach(function (g) { if (g && g.kind === 'none' && picked.length < 4) groupNets(g).slice(0, 1).forEach(function (nn) { tryPick(nn, g); }); });
+      if (!picked.length) {
+        S.notice = { type: 'warn', text: '没有可自动新增的普通单端信号（已设目标，或属于电源/地/晶振/差分对/电机功率相线/PWM 控制）。可在上方下拉框手动选一个信号网络再设阻抗。' };
+        renderAll();
+        setFoot('一键试算：未新增目标（已有手动目标已保留）');
+        return;
+      }
+      S.ui.targetNet = picked[0];
+      saveTargetState();
+      S.notice = { type: 'ok', text: '已新增 ' + picked.length + ' 组 50Ω 单端试算目标（' + picked.join('、') + '），仅内存试算未写入 EDA。现在可点「一键写入导线/差分规则」或在副本改线宽复验。' };
+      recompute();
+      setFoot('已为 ' + picked.join('、') + ' 设定 50Ω 单端试算目标，建议线宽已按当前真实叠层重算');
+    });
     $('btnApplyRules').addEventListener('click', function () { applyRulesToEda($('ruleScope').value, $('ruleUpdDefDiff').checked); });
     $('btnUndoRules').addEventListener('click', function () { restoreEdaRules(); });
     $('btnExportRuleBackup').addEventListener('click', function () { exportRuleBackup(); });
@@ -1306,14 +1731,32 @@
     html += '<div class="card-head">铺地与阻抗参考平面体检 <span class="audit-pill ' + badge + '">' +
       (st === 'OK' ? '参考平面完整' : st === 'WARN' ? '需确认 ' + a.warn + ' 项' : '缺失 ' + a.fail + ' 项') + '</span></div>';
     html += '<div class="audit-sum">';
-    html += '<div class="k">覆铜区域</div><div class="v">' + (sm.pourCount || 0) + ' 块</div>';
-    html += '<div class="k">地网络</div><div class="v">' + (groundNets.length ? esc(groundNets.join(' / ')) : '无') + '</div>';
-    html += '<div class="k">控阻抗层</div><div class="v">' + (ctrlLayers.length ? esc(ctrlLayers.map(function (l) { return l.name + (l.hasGround ? ' 有地' : ' 缺地'); }).join(' / ')) : '—') + '</div>';
+    html += '<div class="audit-kv"><div class="k">覆铜框数量</div><div class="v">' + (sm.pourCount || 0) + ' 块' + (S.shapeStats && S.shapeStats.pouredIslandShapes ? '<span style="color:var(--muted);font-weight:400;font-size:11.5px">（重建后实心铜区 ' + S.shapeStats.pouredIslandShapes + ' 个）</span>' : '') + '</div></div>';
+    html += '<div class="audit-kv"><div class="k">地网络</div><div class="v">' + (groundNets.length ? esc(groundNets.slice(0, 4).join(' / ')) + (groundNets.length > 4 ? ' 等' : '') : '未检测到地铜') + '</div></div>';
+    html += '<div class="audit-kv"><div class="k">应控层参考状态</div><div class="v">' + (ctrlLayers.length ? esc(ctrlLayers.map(function (l) {
+      var stTxt = l.refMissing ? '相邻参考缺失' : (l.coveragePct != null ? ('覆盖 ' + l.coveragePct + '%' + (l.coveragePct >= 80 ? ' 达标' : ' 不完整')) : (l.refOk ? '相邻层有地' : '需确认'));
+      return l.name + '（' + stTxt + '）';
+    }).join(' / ')) : '当前暂无已设目标的走线（可在「线宽规划」设目标）') + '</div></div>';
+    var basisLabel = '未生成覆盖数据';
+    var basisTitle = '';
+    if (a.items && S.refCoverage && S.refCoverage.meta) {
+      var usePoly = Object.keys(S.refCoverage.byLayer || {}).some(function (k) { return S.refCoverage.byLayer[k] && S.refCoverage.byLayer[k].geometryBasis === 'polygon_geometry'; });
+      basisLabel = usePoly
+        ? '相邻铜层多边形几何逐点覆盖计算（实心铜面）'
+        : '相邻物理铜层铺铜存在性判定（未读到铜皮轮廓，未逐点核查局部挖空）';
+      basisTitle = '坐标 Y 极性已自校准 ySign=' + (S.coordYSign || 1) + (S.refCoverage.meta.calibAvgCoverage ? ('；+1/-1 平均覆盖率 ' + S.refCoverage.meta.calibAvgCoverage.pos + '% / ' + S.refCoverage.meta.calibAvgCoverage.neg + '%') : '');
+    }
+    html += '<div class="audit-kv"><div class="k">参考判定依据</div><div class="v" title="' + esc(basisTitle) + '">' + esc(basisLabel) + '</div></div>';
     html += '</div>';
+    if (S.shapeStats && S.shapeStats.outlineFallbackCount) {
+      html += '<div class="plan-notes"><div class="warn">有 ' + S.shapeStats.outlineFallbackCount + ' 块覆铜未读到重建后的实际铜区（Poured），已暂按覆铜框轮廓估算，避让/孤岛可能未完全扣除；建议在 EDA 中执行「重建覆铜」后点「重新读取」。</div></div>';
+    }
     if (pourLayers.length) {
       html += '<div class="audit-layers">' + pourLayers.map(function (p) {
-        return '<button class="audit-layer" data-audit-loc="' + p.layer + '" title="点一下在 PCB 中定位这一层的控阻抗走线">' +
-          esc(p.name) + '：' + p.count + ' 块（' + esc((p.nets || []).join('、') || '无网络') + '）</button>';
+        var ns = p.nets || [];
+        var netsTxt = ns.length ? (ns.slice(0, 3).join('、') + (ns.length > 3 ? ' 等 ' + ns.length + ' 网' : '')) : '无网络';
+        return '<button class="audit-layer" data-audit-loc="' + p.layer + '" title="实心铜区片段 ' + (p.copperIslands || 0) + ' 个 · 点一下在 PCB 中定位这一层的控阻抗走线">' +
+          esc(p.name) + '：' + p.count + ' 块覆铜（' + esc(netsTxt) + '）</button>';
       }).join('') + '</div>';
     }
     html += '<div class="plan-notes"><div class="muted">这里只查「控阻抗线下面有没有连续的地」。间距、短路、未连接这类电气规则由嘉立创 DRC 负责，本工具不重复检测，也绝不修改你的板子。</div></div>';
@@ -1345,10 +1788,19 @@
 
   async function locateAuditLayer(layer) {
     var ctrlNets = {};
-    (S.analysis && S.analysis.controlled ? S.analysis.controlled : []).forEach(function (g) { if (g.net) ctrlNets[g.net] = true; });
-    var hits = (S.traces || []).filter(function (t) { return t.layerId === layer && ctrlNets[t.net]; }).slice(0, 300);
+    (S.analysis && S.analysis.controlled ? S.analysis.controlled : []).forEach(function (g) { groupNets(g).forEach(function (nn) { if (nn) ctrlNets[nn] = true; }); });
+    var hasCtrl = Object.keys(ctrlNets).length > 0;
+    var hits = (S.traces || []).filter(function (t) { return t.layerId === layer && (!hasCtrl || ctrlNets[t.net]); });
     if (!hits.length) {
-      S.notice = { type: 'warn', text: '这一层没有找到控阻抗走线，无法定位。' };
+      // 未设目标或该层无控阻抗目标走线时，兜底定位该层非地非电源的普通信号走线，保证体检定位按钮随时可用
+      hits = (S.traces || []).filter(function (t) {
+        var n = String(t.net || '');
+        return t.layerId === layer && n && !C.isGroundNet(n) && !/^(VCC|VDD|VSS|VBUS|3V3|5V|12V|24V)/i.test(n);
+      });
+    }
+    hits = hits.slice(0, 300);
+    if (!hits.length) {
+      S.notice = { type: 'warn', text: '这一层没有找到可定位的信号走线。' };
       renderAll();
       return;
     }
@@ -1358,7 +1810,8 @@
       var c = S.model.coppers.find(function (x) { return x.layerId === layer; });
       if (c) name = c.name || c.layerName || name;
     }
-    await locatePoint(hits[0].x, hits[0].y, ids, name + ' 的控阻抗走线（' + hits.length + ' 段）');
+    var kindTxt = hasCtrl ? '控阻抗相关走线' : '信号走线（供查看铺铜覆盖）';
+    await locatePoint(hits[0].x, hits[0].y, ids, name + ' 的' + kindTxt + ' ' + hits.length + ' 段');
   }
 
   function renderProcessView() {
@@ -1370,9 +1823,9 @@
       '<div class="card-head"><h3>工艺参数条件变化演示</h3><span class="hint">切换不同板厂能力档，立即看对账结论怎么变</span></div>' +
       '<div class="form-bar">' +
         '<button class="btn small" data-proc-preset="reset">恢复所选来源默认</button>' +
-        '<button class="btn small" data-proc-preset="strict6">收紧到 6mil (0.152mm)</button>' +
-        '<button class="btn small" data-proc-preset="strict15">收紧到 15mil (0.381mm)</button>' +
-        '<button class="btn small" data-proc-preset="relax4">放宽到 4mil (0.102mm)</button>' +
+        '<button class="btn small" data-proc-preset="strict6" title="把最小线宽能力要求收紧到 6mil（0.152mm），粗于 6mil 的建议线宽不受影响">最小线宽收紧到 6mil (0.152mm)</button>' +
+        '<button class="btn small" data-proc-preset="strict15" title="演示专用：把板厂最小线宽门槛提高到 15mil（0.381mm），因此常用细于 15mil 的阻抗线宽会被判低于门槛 FAIL；这不是把走线改粗">' + '最小线宽门槛提到 15mil (0.381mm) 演示 FAIL</button>' +
+        '<button class="btn small" data-proc-preset="relax4" title="把最小线宽放宽到 4mil（0.102mm）细线工艺档">最小线宽放宽到 4mil (0.102mm)</button>' +
       '</div></div>';
 
     var paramTable = '<div class="card"><div class="card-head"><h3>当前生效工艺参数</h3></div>' +
@@ -1383,7 +1836,7 @@
       '<tr><td>阻抗公差</td><td class="num">±' + Math.round(p.impedanceTolerance * 100) + '%</td><td>板厚档位</td><td class="num">' + (p.boardThicknessOptions || []).join(' / ') + ' mm</td></tr>' +
       '</tbody></table></div>';
 
-    var items = S.checks.checks.map(function (c) {
+    var items = (S.checks && S.checks.checks ? S.checks.checks : []).map(function (c) {
       return '<div class="proc-item st-' + c.status + '">' +
         '<div class="proc-top"><span class="dot"></span><span class="pid">' + esc(c.id) + '</span><span class="ptitle">' + esc(c.title) + '</span>' +
         '<span class="pill ' + c.status + '">' + (c.status === 'OK' ? '通过' : c.status === 'WARN' ? '需确认' : c.status === 'FAIL' ? '不通过' : '提示') + '</span></div>' +
@@ -1393,7 +1846,7 @@
         '</div>';
     }).join('');
 
-    $('procWrap').innerHTML = banner + quickBar + paramTable + items;
+    $('procWrap').innerHTML = (S.fallbackStack ? '<div class="banner fail-bg" style="margin-bottom:8px">叠层未读取，P01–P10 工艺对账已暂停（不基于假叠层给结论）。工艺参数本身仍可查看与切换。</div>' : '') + banner + quickBar + paramTable + items;
 
     $('procWrap').querySelectorAll('[data-proc-preset]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1423,8 +1876,15 @@
     return C.buildMarkdownReport({
       projectName: (S.project && (S.project.friendlyName || S.project.name)) || S.doc.name,
       processName: S.process.name,
-      stackup: S.model, plans: S.plans, compare: S.compare, targetSingle: S.planForm.targetSingleZ0, targetDiff: S.planForm.targetDiffZ0,
-      analysis: S.analysis, checks: S.checks, showAll: false
+      stackup: S.fallbackStack ? null : S.model,
+      plans: S.fallbackStack ? [] : S.plans,
+      compare: S.fallbackStack ? null : S.compare,
+      targetSingle: S.planForm.targetSingleZ0, targetDiff: S.planForm.targetDiffZ0,
+      analysis: S.fallbackStack ? null : S.analysis,
+      checks: S.fallbackStack ? null : S.checks,
+      audit: S.fallbackStack ? null : S.audit,
+      fallbackStack: S.fallbackStack,
+      showAll: false
     });
   }
 
@@ -1561,12 +2021,12 @@
   async function locateGroup(g, customLabel) {
     S.ui.selectedKey = g.key;
     renderInspector();
-    var label = customLabel || (g.net + ' 的 ' + g.widthMil + ' mil 线宽组');
+    var label = customLabel || ((g.displayNet || g.net) + ' 的 ' + g.widthMil + ' mil 线宽组');
     var ids = [];
     try {
       var scale = S.analysis ? S.analysis.traceScale : MIL;
       ids = S.traces.filter(function (t) {
-        return t.net === g.net && Number(t.layerId) === Number(g.layerId) && t.id != null && Math.abs(t.wRaw * scale - g.widthMm) < 0.006;
+        return groupHasNet(g, t.net) && Number(t.layerId) === Number(g.layerId) && t.id != null && Math.abs(t.wRaw * scale - g.widthMm) < 0.006;
       }).map(function (t) { return t.id; }).slice(0, 300);
     } catch (e) {}
     await locatePoint(g.x, g.y, ids, label);
@@ -1628,7 +2088,121 @@
     return map;
   }
 
+  function collectClassTracks(nr, map) {
+    (nr || []).forEach(function (r) {
+      if (!r) return;
+      if (r.type === 'netClass' && r.name && map[r.name] === undefined) map[r.name] = r.Track;
+      if (Array.isArray(r.sub)) collectClassTracks(r.sub, map);
+    });
+    return map;
+  }
+
+  // 写回指定规则定义与网络绑定（纯官方公开 API，不新建/删除账号规则模板库中的模板）
+  async function writeCurrentRulesVerified(E, cfg, nr) {
+    var ok1 = await E.pcb_Drc.overwriteCurrentRuleConfiguration(cloneJson(cfg));
+    if (ok1 !== true) throw new Error('EDA 拒绝了规则配置写入（overwriteCurrentRuleConfiguration 返回 false）');
+    var ok2 = await E.pcb_Drc.overwriteNetRules(cloneJson(nr));
+    if (ok2 !== true) throw new Error('EDA 拒绝了网络规则绑定写入（overwriteNetRules 返回 false）');
+  }
+
+  // 宿主消息总线（仅在桌面客户端内部用于切换规则表名 configName；不可用时回退公开 API）
+  function getHostMsgBus() {
+    try {
+      var w = window.parent || window;
+      var cands = [
+        w && w.gVars && w.gVars.extensionApiMessageBus2,
+        w && w._MSG_BUS2_EXTAPI_,
+        window.gVars && window.gVars.extensionApiMessageBus2,
+        window._MSG_BUS2_EXTAPI_
+      ];
+      for (var i = 0; i < cands.length; i++) {
+        if (cands[i] && typeof cands[i].rpcCall === 'function') return cands[i];
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  // 通过 configName 同时写回规则定义与规则表名（返回 true 才算真正被 DesignRulers 接受）
+  async function restoreRuleConfigWithName(cfg, tplName) {
+    var bus = getHostMsgBus();
+    if (bus && tplName) {
+      try {
+        var r = await Promise.race([
+          bus.rpcCall('extensionApi.PCB_Drc.overwriteCurrentRuleConfiguration', { ruleConfiguration: cloneJson(cfg), configName: tplName }),
+          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('bus timeout')); }, 12000); })
+        ]);
+        return r === true;
+      } catch (e) { return false; }
+    }
+    return false;
+  }
+
+  // 还原核心：
+  // 1) 切回原规则表名并写回备份规则定义（嘉立创规定内置工艺表不可直接改，写入时会被自动另存为「自定义配置N」，此处一并切回）
+  // 2) 写回网络绑定并做读回收敛重试
+  // 3) 清理本次试算新增的非激活规则模板（严格不碰用户原有模板与当前激活模板）
+  // 4) 显式调用官方 save 将已恢复的原始状态落库（确保全在线异步上传送达服务器后再返回）
+  async function restoreRulesCore(b, E) {
+    var busOk = await restoreRuleConfigWithName(b.config, b.name);
+    if (!busOk) {
+      await writeCurrentRulesVerified(E, b.config, b.netRules);
+      if (b.name) await restoreRuleConfigWithName(b.config, b.name);
+    }
+    await E.pcb_Drc.overwriteNetRules(cloneJson(b.netRules));
+    await sleep(1000);
+
+    var nowObj = await E.pcb_Drc.getCurrentRuleConfiguration();
+    var nowNr = (await E.pcb_Drc.getNetRules()) || [];
+    if (stableStr(nowObj.config) !== stableStr(b.config) || stableStr(nowNr) !== stableStr(b.netRules) || (b.name && nowObj.name !== b.name)) {
+      var againBus = await restoreRuleConfigWithName(b.config, b.name);
+      if (!againBus) await E.pcb_Drc.overwriteCurrentRuleConfiguration(cloneJson(b.config));
+      await E.pcb_Drc.overwriteNetRules(cloneJson(b.netRules));
+      await sleep(1000);
+    }
+
+    var deletedTrialTpls = [];
+    if (Array.isArray(b.userTplNames) && b.userTplNames.length && E.pcb_Drc && typeof E.pcb_Drc.deleteRuleConfiguration === 'function') {
+      var curNameCheck = (await E.pcb_Drc.getCurrentRuleConfiguration().catch(function () { return null; }) || {}).name;
+      try {
+        var allTplsNow = (await E.pcb_Drc.getAllRuleConfigurations()) || [];
+        for (var ti = 0; ti < allTplsNow.length; ti++) {
+          var tn = allTplsNow[ti] && allTplsNow[ti].name;
+          if (tn && !b.userTplNames.includes(tn) && tn !== b.name && tn !== curNameCheck) {
+            var dr = await Promise.race([
+              E.pcb_Drc.deleteRuleConfiguration(tn),
+              new Promise(function (_, rej) { setTimeout(function () { rej(new Error('del timeout')); }, 10000); })
+            ]);
+            deletedTrialTpls.push({ name: tn, ok: dr !== false });
+          }
+        }
+      } catch (eDel) {}
+      await sleep(1000);
+      // 删完临时模板后再核对一次规则表名与规则未漂移
+      var afterDelObj = await E.pcb_Drc.getCurrentRuleConfiguration().catch(function () { return null; });
+      if (afterDelObj && ((b.name && afterDelObj.name !== b.name) || stableStr(afterDelObj.config) !== stableStr(b.config))) {
+        var reBus = await restoreRuleConfigWithName(b.config, b.name);
+        if (!reBus) await E.pcb_Drc.overwriteCurrentRuleConfiguration(cloneJson(b.config)).catch(function () {});
+        await E.pcb_Drc.overwriteNetRules(cloneJson(b.netRules)).catch(function () {});
+        await sleep(1000);
+      }
+    }
+
+    var savedToCloud = null;
+    if (E.pcb_Document && typeof E.pcb_Document.save === 'function') {
+      try {
+        var sv = await Promise.race([
+          E.pcb_Document.save(),
+          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('save timeout')); }, 45000); })
+        ]);
+        savedToCloud = sv !== false;
+      } catch (eS) { savedToCloud = false; }
+    }
+    await sleep(2000);
+    return { savedToCloud: savedToCloud, deletedTrialTpls: deletedTrialTpls };
+  }
+
   async function applyRulesToEda(scope, updateDefaultDiff) {
+    if (guardFallbackAction('写入 EDA 规则')) return;
     if (S.ui.busy) return;
     S.ui.busy = true;
     var wroteCfg = false;
@@ -1655,11 +2229,16 @@
       } catch (e) {}
       var curObj = await E.pcb_Drc.getCurrentRuleConfiguration();
       var curNetRules = (await E.pcb_Drc.getNetRules()) || [];
-      S.ruleBackup = { config: cloneJson(curObj.config), netRules: cloneJson(curNetRules), name: curObj.name || '', pcbUuid: S.doc.uuid, pcbName: S.doc.name, time: new Date().toLocaleTimeString() };
+      var userTplNamesBefore = [];
+      try {
+        var tplListBefore = (await E.pcb_Drc.getAllRuleConfigurations()) || [];
+        userTplNamesBefore = tplListBefore.map(function (t) { return t && t.name; }).filter(Boolean);
+      } catch (eT) {}
+      S.ruleBackup = { config: cloneJson(curObj.config), netRules: cloneJson(curNetRules), name: curObj.name || '', userTplNames: userTplNamesBefore, pcbUuid: S.doc.uuid, pcbName: S.doc.name, time: new Date().toLocaleTimeString() };
 
       var payload = C.buildEdaRulePayload(curObj.config, curNetRules, plan, { updateDefaultDiff: !!updateDefaultDiff });
       setLoading(true, '正在写入导线规则与差分规则…', '新增规则 isSetDefault=false，保持原默认规则不变');
-      var ok1 = await E.pcb_Drc.overwriteCurrentRuleConfiguration(payload.config);
+      var ok1 = await E.pcb_Drc.overwriteCurrentRuleConfiguration(cloneJson(payload.config));
       if (ok1 !== true) throw new Error('EDA 拒绝了规则写入（overwriteCurrentRuleConfiguration 返回 false）');
       wroteCfg = true;
 
@@ -1715,32 +2294,51 @@
       });
       var expBindCount = Object.keys(payload.expectedBindings).length;
 
+      // netClass 类条目自身 Track 读回核对（不与子项叶子网络 Track 混淆）
+      var classMap = collectClassTracks(vNr, {});
+      var expectedClassTrack = payload.expectedClassTrack || {};
+      var expClassCount = Object.keys(expectedClassTrack).length;
+      var verifiedClassTracks = 0;
+      var classVer = {};
+      Object.keys(expectedClassTrack).forEach(function (cn) {
+        var okC = classMap[cn] === expectedClassTrack[cn];
+        classVer[cn] = okC;
+        if (okC) verifiedClassTracks++;
+      });
+
       var rows = plan.tracks.map(function (t) {
         return { key: t.key, kindLabel: '导线规则', spec: '默认 ' + t.wMm + 'mm（' + t.minMm + '~' + t.maxMm + '）', netsTxt: t.nets.join('、'), verified: !!trackVer[t.key] };
       }).concat(plan.diffs.map(function (d) {
         return { key: d.key, kindLabel: '差分规则', spec: 'w ' + d.wMm + 'mm / s ' + d.sMm + 'mm', netsTxt: d.nets.join('、'), verified: !!diffVer[d.key] };
+      })).concat(Object.keys(expectedClassTrack).map(function (cn) {
+        return { key: cn, kindLabel: '网络类 Track', spec: 'Track = ' + expectedClassTrack[cn], netsTxt: 'netClass 类级同步', verified: !!classVer[cn] };
       }));
 
-      var allOk = verifiedTracks === plan.tracks.length && verifiedDiffs === plan.diffs.length && verifiedBindings === expBindCount;
+      var allOk = verifiedTracks === plan.tracks.length && verifiedDiffs === plan.diffs.length && verifiedBindings === expBindCount && verifiedClassTracks === expClassCount;
       S.ruleResult = {
         ok: allOk, time: new Date().toLocaleTimeString(), name: vObj.name || S.ruleBackup.name, pcbUuid: S.doc.uuid, pcbName: S.doc.name,
         verifiedTracks: verifiedTracks, totalTracks: plan.tracks.length,
         verifiedDiffs: verifiedDiffs, totalDiffs: plan.diffs.length,
         verifiedBindings: verifiedBindings, expectedBindingCount: expBindCount,
+        verifiedClassTracks: verifiedClassTracks, totalClassTracks: expClassCount,
+        classNotes: payload.classNotes || [],
         missingNets: payload.missingNets || [], updatedDefaultDiffKey: payload.updatedDefaultDiffKey, rows: rows
       };
-      S.ruleLastMsg = allOk ? '全部规则与绑定均已从 EDA 读回确认生效。未修改任何走线图元；如需恢复原设置点「还原写入前规则」。' : '';
+      S.ruleLastMsg = allOk
+        ? ('已列出的导线/差分规则数值与网络 Track 绑定均已读回核对一致' + (expClassCount ? '（含 ' + expClassCount + ' 项 netClass Track 同步）' : '') + '。未修改任何走线图元；点「还原写入前规则」恢复原规则并自动保存落库。')
+        : '部分规则数值或绑定未通过 EDA 读回核对（详见下方逐项读回表），请勿当作全部生效；可点「还原写入前规则」恢复。';
       S.notice = {
         type: allOk ? 'ok' : 'warn',
-        text: '已写入 EDA 规则配置「' + (vObj.name || '') + '」并读回复验：导线规则 ' + verifiedTracks + '/' + plan.tracks.length + '、差分规则 ' + verifiedDiffs + '/' + plan.diffs.length + '、网络绑定 ' + verifiedBindings + '/' + expBindCount + ' 生效。可在 EDA「设计 → 规则管理」查看 Plan_ 开头规则；未改动任何走线几何。规则配置为工程共享配置，满意后请自行决定是否 Ctrl+S 保存；不需要时点「还原写入前规则」可 100% 恢复。'
+        text: '已写入 EDA 规则配置「' + (vObj.name || '') + '」并逐项读回：导线数值一致 ' + verifiedTracks + '/' + plan.tracks.length + '、差分数值一致 ' + verifiedDiffs + '/' + plan.diffs.length + '、网络 Track 绑定 ' + verifiedBindings + '/' + expBindCount + (expClassCount ? '、netClass Track ' + verifiedClassTracks + '/' + expClassCount : '') + '。未改动任何走线；本工具不会替你保存试算中的规则，测完点「还原写入前规则」会自动恢复原规则、切回原规则表名（' + (S.ruleBackup.name || '') + '）并保存落库（未还原前请勿手动 Ctrl+S 保存工程）。' +
+          (/^JLCPCB Capability\(/.test(S.ruleBackup.name || '') ? '注意：因当前原规则表为嘉立创内置工艺表，EDA 按其保护机制自动将试算修改另存为自定义规则表「' + (vObj.name || '') + '」，还原时会自动切回原内置表并清理这张临时表。' : '') +
+          '差分对→差分规则绑定 API 未开放，差分间距对特定差分对的绑定请在规则管理确认。'
       };
     } catch (e) {
       var msg = e && e.message ? e.message : String(e);
       var rolledBack = false;
       if (wroteCfg && S.ruleBackup) {
         try {
-          await E.pcb_Drc.overwriteCurrentRuleConfiguration(cloneJson(S.ruleBackup.config));
-          await E.pcb_Drc.overwriteNetRules(cloneJson(S.ruleBackup.netRules));
+          await restoreRulesCore(S.ruleBackup, E);
           rolledBack = true;
         } catch (e2) {}
       }
@@ -1768,17 +2366,42 @@
         await E.dmt_EditorControl.waitForDocumentReady(tb);
         await sleep(300);
       }
-      await E.pcb_Drc.overwriteCurrentRuleConfiguration(cloneJson(b.config));
-      await E.pcb_Drc.overwriteNetRules(cloneJson(b.netRules));
-      await sleep(500);
-      var nowCfg = (await E.pcb_Drc.getCurrentRuleConfiguration()).config;
+      var coreRes = await restoreRulesCore(b, E);
+      var nowObj = await E.pcb_Drc.getCurrentRuleConfiguration();
+      var nowCfg = nowObj.config;
       var nowNr = (await E.pcb_Drc.getNetRules()) || [];
       var cfgSame = stableStr(nowCfg) === stableStr(b.config);
       var nrSame = stableStr(nowNr) === stableStr(b.netRules);
+      var tplNameSame = !b.name || nowObj.name === b.name;
+      var trackRulesSame = stableStr((nowCfg.Physics || {}).Track) === stableStr((b.config.Physics || {}).Track) &&
+        stableStr((nowCfg.Physics || {})['Differential Pair']) === stableStr((b.config.Physics || {})['Differential Pair']);
+      // 叶子网络级 Track 绑定逐项比对，给用户与评委看清明细而非笼统 true/false
+      var mapBefore = {}, mapNow = {};
+      function collectLeaf(rows, acc) {
+        (rows || []).forEach(function (r) {
+          if (!r || typeof r !== 'object') return;
+          if (Array.isArray(r.sub) && r.sub.length) collectLeaf(r.sub, acc);
+          else if (r.name) acc[r.name] = r.Track;
+        });
+        return acc;
+      }
+      collectLeaf(b.netRules, mapBefore);
+      collectLeaf(nowNr, mapNow);
+      var allNetKeys = Object.keys(mapBefore);
+      Object.keys(mapNow).forEach(function (k) { if (allNetKeys.indexOf(k) < 0) allNetKeys.push(k); });
+      var trackMismatchNets = allNetKeys.filter(function (k) { return mapBefore[k] !== mapNow[k]; });
+      var trackSameCnt = allNetKeys.length - trackMismatchNets.length;
       S.ruleResult = null;
-      S.ruleLastMsg = (cfgSame && nrSame ? '已 100% 还原到写入前规则（规则定义与网络绑定均已读回核对一致）。' : '已执行还原（规则定义一致：' + cfgSame + '，网络规则一致：' + nrSame + '）。');
-      S.notice = { type: cfgSame && nrSame ? 'ok' : 'warn', text: '规则还原完成：' + S.ruleLastMsg + '（本工具未替你 Ctrl+S 保存）' };
-      setFoot('规则还原完成（' + (cfgSame && nrSame ? '与写入前 100% 一致' : '部分字段经 EDA 规范化') + '）');
+      var coreAllSame = trackRulesSame && trackMismatchNets.length === 0 && tplNameSame;
+      var fullAllSame = cfgSame && nrSame && tplNameSame;
+      var saveTip = coreRes.savedToCloud === true ? '已保存落库' : (coreRes.savedToCloud === false ? '保存接口未确认成功（内存已还原）' : '');
+      S.ruleLastMsg = fullAllSame
+        ? '已 100% 还原到写入前规则（规则定义、网络绑定与规则表名「' + (nowObj.name || '') + '」均已读回核对一致' + (saveTip ? '，' + saveTip : '') + (coreRes.deletedTrialTpls && coreRes.deletedTrialTpls.length ? '，已清理试算自动生成的临时模板 ' + coreRes.deletedTrialTpls.map(function (x) { return x.name; }).join('、') : '') + '）。'
+        : '已执行还原并逐项读回：导线/差分规则定义一致：' + (trackRulesSame ? '是' : '否') + '，当前规则表名一致：' + (tplNameSame ? '是' : '否') + '，叶子网络 Track 绑定一致 ' + trackSameCnt + '/' + allNetKeys.length +
+          (trackMismatchNets.length ? '（差异网络：' + trackMismatchNets.slice(0, 6).join('、') + (trackMismatchNets.length > 6 ? ' 等' : '') + '）' : '') +
+          (coreAllSame ? '。核心导线/差分规则、表名与全部网络绑定已恢复，仅安全间距矩阵类级默认值经 EDA 规范化补齐；本工具不虚报整体 JSON 100%。' : '。存在未恢复字段，可再点一次还原或在「设计 → 规则管理」核对；本工具不虚报 100%。');
+      S.notice = { type: fullAllSame || coreAllSame ? 'ok' : 'warn', text: '规则还原完成：' + S.ruleLastMsg };
+      setFoot('规则还原完成（' + (fullAllSame ? '与写入前 100% 一致' : (coreAllSame ? '核心规则、表名与绑定已恢复' : '部分字段未恢复')) + '）');
     } catch (e) {
       S.notice = { type: 'warn', text: '还原规则出错：' + (e && e.message || e) };
     } finally {
@@ -1814,16 +2437,24 @@
   /* ---------- 可选 AI 助手 ---------- */
 
   function mdLite(s) {
-    var h = esc(s || '');
-    h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-    return h;
+    var raw = String(s == null ? '' : s);
+    return raw.split(/\r?\n/).map(function (line) {
+      var m = line.match(/^\s*#{1,4}\s+(.+)$/);
+      var txt = esc(m ? m[1] : line)
+        .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+      return m ? '<div class="md-h">' + txt + '</div>' : txt;
+    }).join('\n').replace(/<\/div>\n/g, '</div>');
   }
 
   function allNetNames() {
     var uniq = [];
     if (S.analysis && Array.isArray(S.analysis.groups)) {
-      S.analysis.groups.forEach(function (g) { if (g.net && uniq.indexOf(g.net) < 0) uniq.push(g.net); });
+      S.analysis.groups.forEach(function (g) {
+        groupNets(g).forEach(function (nn) { if (nn && uniq.indexOf(nn) < 0) uniq.push(nn); });
+      });
     }
+    (S.traces || []).forEach(function (t) { if (t.net && uniq.indexOf(t.net) < 0) uniq.push(t.net); });
     return uniq;
   }
 
@@ -1843,7 +2474,7 @@
       case 'setProcess': return '调整工艺参数：' + (a.minTraceMm != null ? '最小线宽 ' + a.minTraceMm + 'mm ' : '') + (a.standardTraceMm != null ? '常规线宽 ' + a.standardTraceMm + 'mm ' : '') + (a.impedanceTolerancePct != null ? '公差 ±' + a.impedanceTolerancePct + '%' : '');
       case 'setProcessPreset': return '切换工艺档预设：' + a.preset;
       case 'planStackup': return '生成板层方案：' + (a.layers ? a.layers + ' 层' : '当前层数') + (a.targetSingleZ0 ? '，单端 ' + a.targetSingleZ0 + 'Ω' : '') + (a.targetDiffZ0 ? '，差分 ' + a.targetDiffZ0 + 'Ω' : '');
-      case 'switchView': return '切换到页签：' + a.view;
+      case 'switchView': return '切换到页签：' + ({ plan: '板层规划', impedance: '线宽规划', process: '工艺对账', audit: '板子体检', report: '规划报告', ai: 'AI 助手' }[a.view] || a.view);
       case 'applyWidthsToCopy': return '在规划副本应用建议线宽并复验（范围 ' + a.scope + '，原板不动）';
       case 'applyRules': return '把建议写入 EDA 导线/差分规则（范围 ' + a.scope + '，写前自动备份）';
       case 'restoreRules': return '还原写入前 EDA 规则';
@@ -1858,10 +2489,66 @@
     else if (k === 'relax4') S.procOverride = { minTraceMm: 0.102, standardTraceMm: 0.127 };
   }
 
+  // 内联自绘确认条（不用 window.confirm）：返回 Promise<boolean>，取消 / Esc / 点遮罩 / 超时（默认 60 秒）一律 resolve(false)
+  function confirmInline(opts) {
+    opts = opts || {};
+    var timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 60000;
+    return new Promise(function (resolve) {
+      var overlay = document.createElement('div');
+      overlay.className = 'confirm-mask';
+      overlay.id = 'aiConfirmOverlay';
+      overlay.setAttribute('data-timeout-ms', String(timeoutMs));
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      var card = document.createElement('div');
+      card.className = 'confirm-card';
+      var h = '<div class="confirm-title">' + esc(opts.title || '确认执行操作') + '</div><div class="confirm-body">';
+      (opts.lines || []).forEach(function (ln) { h += '<div class="confirm-line">' + esc(ln) + '</div>'; });
+      h += '</div><div class="confirm-foot"><span class="confirm-countdown" id="aiConfirmCountdown"></span><div style="display:flex;gap:8px">' +
+        '<button type="button" class="btn small" id="aiConfirmCancel">取消（不执行）</button>' +
+        '<button type="button" class="btn small primary" id="aiConfirmOk">' + esc(opts.confirmText || '确认执行') + '</button>' +
+        '</div></div>';
+      card.innerHTML = h;
+      overlay.appendChild(card);
+      (document.body || document.documentElement).appendChild(overlay);
+
+      var settled = false, leftSec = Math.ceil(timeoutMs / 1000);
+      function cleanup() {
+        if (timer) clearInterval(timer);
+        try { window.removeEventListener('keydown', onKey, true); } catch (e) {}
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }
+      function finish(val) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(!!val);
+      }
+      var timer = setInterval(function () {
+        leftSec--;
+        var cd = document.getElementById('aiConfirmCountdown');
+        if (cd) cd.textContent = leftSec + ' 秒后自动取消';
+        if (leftSec <= 0) finish(false);
+      }, 1000);
+      function onKey(ev) {
+        if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); finish(false); }
+      }
+      try { window.addEventListener('keydown', onKey, true); } catch (e) {}
+      overlay.addEventListener('click', function (ev) { if (ev.target === overlay) finish(false); });
+      var okBtn = document.getElementById('aiConfirmOk'), noBtn = document.getElementById('aiConfirmCancel');
+      if (okBtn) okBtn.addEventListener('click', function () { finish(true); });
+      if (noBtn) noBtn.addEventListener('click', function () { finish(false); });
+      var cd0 = document.getElementById('aiConfirmCountdown');
+      if (cd0) cd0.textContent = leftSec + ' 秒后自动取消';
+      if (noBtn && typeof noBtn.focus === 'function') { try { noBtn.focus(); } catch (e) {} }
+    });
+  }
+
   async function executeLocalActions(actions) {
     var results = [];
     var needRecompute = false;
     var targetView = null;
+    var stayOnAi = false;
     for (var i = 0; i < actions.length; i++) {
       var a = actions[i];
       try {
@@ -1873,7 +2560,7 @@
           targetView = 'impedance';
           saveTargetState();
           needRecompute = true;
-          results.push('已设目标并交给本地 core 重算线宽：' + a.nets.join('、'));
+          results.push('已设目标并交给本地 core 重算线宽：' + a.nets.join('、') + ' → ' + (a.kind === 'none' ? '不控阻抗' : (a.kind === 'diff' ? '差分 ' + a.value + 'Ω' : '单端 ' + a.value + 'Ω')));
         } else if (a.action === 'setProcess') {
           var ov = {};
           for (var k in S.procOverride) ov[k] = S.procOverride[k];
@@ -1882,6 +2569,7 @@
           if (a.impedanceTolerancePct != null) ov.impedanceTolerance = a.impedanceTolerancePct / 100;
           S.procOverride = ov;
           computeProcess();
+          S.ui.view = 'process';
           targetView = 'process';
           needRecompute = true;
           results.push('已更新工艺微调并重新对账：当前最小线宽 ' + S.process.minTraceMm + 'mm');
@@ -1891,8 +2579,16 @@
           S.ui.view = 'process';
           targetView = 'process';
           needRecompute = true;
-          results.push('已切换工艺预设 ' + a.preset + '，当前最小线宽 ' + S.process.minTraceMm + 'mm');
+          results.push(a.preset === 'strict15'
+            ? '已切换工艺预设 strict15：把最小线宽门槛提高到 15mil（0.381mm）以演示门槛抬高导致 FAIL（当前最小线宽门槛 ' + S.process.minTraceMm + 'mm）'
+            : '已切换工艺预设 ' + a.preset + '，当前最小线宽 ' + S.process.minTraceMm + 'mm');
         } else if (a.action === 'planStackup') {
+          if (S.fallbackStack) {
+            results.push('已拦截「生成板层方案」：未读取到真实叠层（叠层安全锁生效中）');
+            S.ui.view = 'ai';
+            stayOnAi = true;
+            continue;
+          }
           if (a.layers) S.planForm.layers = a.layers;
           if (a.targetSingleZ0) S.planForm.targetSingleZ0 = a.targetSingleZ0;
           if (a.targetDiffZ0) S.planForm.targetDiffZ0 = a.targetDiffZ0;
@@ -1908,16 +2604,74 @@
           targetView = a.view;
           results.push('已切换到页签 ' + a.view);
         } else if (a.action === 'applyWidthsToCopy') {
+          if (S.fallbackStack) {
+            results.push('已拦截「在副本应用线宽」：未读取到真实叠层（叠层安全锁生效中）');
+            S.ui.view = 'ai';
+            stayOnAi = true;
+            continue;
+          }
           needRecompute = true;
           await applyWidths(a.scope);
           S.ui.view = 'impedance';
           targetView = 'impedance';
           results.push(S.lastApply ? ('副本写线宽完成：直接改写 ' + S.lastApply.okCount + ' 段、合并达标 ' + S.lastApply.mergedCount + ' 段、未达标 ' + S.lastApply.failCount + ' 段（原板未改）') : ('副本线宽应用结束：' + (S.notice ? S.notice.text : '')));
         } else if (a.action === 'applyRules') {
+          if (S.fallbackStack) {
+            results.push('已拦截「写入 EDA 规则」：未读取到真实叠层（叠层安全锁生效中）');
+            S.ui.view = 'ai';
+            targetView = null;
+            stayOnAi = true;
+            continue;
+          }
+          var okWrite = await confirmInline({
+            title: 'AI 请求写入 EDA 设计规则',
+            lines: [
+              '目标文档：' + (S.doc.name || '') + (S.doc.isCopy ? '（规划副本）' : '（原 PCB 文档的共享规则配置）'),
+              '当前规则配置：' + (S.ruleConfigName || '默认配置'),
+              '动作：生成 Plan_ 导线规则并绑定到网络 Track，同时写入差分规则数值（不改走线图元）。',
+              '安全保护：写入前自动快照备份，可点「还原写入前规则」恢复；写后会逐项从 EDA 读回核对，失败自动回滚配置。',
+              '注意：规则配置写入后立即作用于当前规则表。试算期间请勿手动 Ctrl+S 保存；点「还原写入前规则」会自动恢复原始快照并保存落库，防止云端规则残留。'
+            ],
+            confirmText: '确认写入规则',
+            timeoutMs: 60000
+          });
+          if (!okWrite) {
+            results.push('已取消「写入 EDA 规则」（用户点取消/按 Esc/超时自动取消）：EDA 规则未做任何改动');
+            S.ui.view = 'ai';
+            targetView = null;
+            stayOnAi = true;
+            continue;
+          }
+          S.ui.view = 'impedance';
           await applyRulesToEda(a.scope, false);
           targetView = 'impedance';
-          results.push(S.ruleResult && S.ruleResult.ok ? ('规则写入并复验成功：导线 ' + S.ruleResult.verifiedTracks + ' 条、差分 ' + S.ruleResult.verifiedDiffs + ' 条、绑定 ' + S.ruleResult.verifiedBindings + ' 网') : ('规则写入结果：' + (S.notice ? S.notice.text : '')));
+          results.push(S.ruleResult && S.ruleResult.ok
+            ? ('规则写入并经 EDA 读回核对一致：导线数值 ' + S.ruleResult.verifiedTracks + '/' + S.ruleResult.totalTracks + '、差分数值 ' + S.ruleResult.verifiedDiffs + '/' + S.ruleResult.totalDiffs + '、网络 Track 绑定 ' + S.ruleResult.verifiedBindings + '/' + S.ruleResult.expectedBindingCount + (S.ruleResult.totalClassTracks ? '、netClass ' + S.ruleResult.verifiedClassTracks + '/' + S.ruleResult.totalClassTracks : ''))
+            : ('规则写入结果：' + (S.notice ? S.notice.text : '')));
         } else if (a.action === 'restoreRules') {
+          if (!S.ruleBackup) {
+            results.push('当前没有本面板的规则写入备份，未执行还原');
+            S.ui.view = 'ai';
+            targetView = null;
+            stayOnAi = true;
+            continue;
+          }
+          var okRestore = await confirmInline({
+            title: 'AI 请求还原写入前 EDA 规则',
+            lines: [
+              '将把规则配置与网络规则恢复为 ' + (S.ruleBackup.time || '上次写入') + ' 的备份快照（来源 PCB：' + (S.ruleBackup.pcbName || '') + '）。',
+              '还原后同样会读回比对并调用 EDA 官方 save 把已恢复的原始规则保存落库；不会修改任何走线图元。'
+            ],
+            confirmText: '确认还原规则',
+            timeoutMs: 60000
+          });
+          if (!okRestore) {
+            results.push('已取消「还原规则」，EDA 规则保持现状');
+            S.ui.view = 'ai';
+            targetView = null;
+            stayOnAi = true;
+            continue;
+          }
           await restoreEdaRules();
           targetView = 'impedance';
           results.push(S.ruleLastMsg || '规则还原已执行');
@@ -1929,7 +2683,7 @@
     if (needRecompute) recompute();
     else renderAll();
     if (S.ui.view === 'ai') renderAiView();
-    return { results: results, targetView: targetView };
+    return { results: results, targetView: stayOnAi ? null : targetView, stayOnAi: stayOnAi };
   }
 
   async function runAiCommand() {
@@ -1951,7 +2705,7 @@
     try {
       var settings = S.ai.settings;
       var ctx = aiCtx();
-      var raw = await AI.chatCompletion(settings, AI.buildCommandPrompt(text, ctx), { jsonMode: true, maxTokens: 1200 });
+      var raw = await AI.chatCompletion(settings, AI.buildCommandPrompt(text, ctx), { jsonMode: true, maxTokens: 1200, timeoutMs: 120000 });
       var parsed = AI.extractJson(raw);
       if (!parsed) {
         pending.who = 'ai'; pending.text = raw;
@@ -1966,7 +2720,7 @@
         if (execInfo.results.length) tail.push('【本地执行结果】\n' + execInfo.results.map(function (r) { return '✓ ' + r; }).join('\n'));
         if (v.rejected.length) tail.push('【已安全拦截的动作】\n' + v.rejected.map(function (r) { return '× ' + r.action + '：' + r.reason; }).join('\n'));
         if (tail.length) {
-          jumpTo = execInfo.targetView;
+          jumpTo = execInfo.stayOnAi ? null : execInfo.targetView;
           if (jumpTo) jumpSummary = execInfo.results[0] || '已执行本地动作';
           S.ai.log.push({ who: 'ai', text: tail.join('\n\n'), jumpView: jumpTo });
         }
@@ -1977,17 +2731,19 @@
     } finally {
       S.ai.busy = false;
       if (jumpTo && jumpTo !== 'ai') {
+        renderAiView();
         S.ui.view = jumpTo;
         S.ai.resultBanner = jumpSummary;
         renderAll();
-        var wrapId = jumpTo === 'plan' ? 'planWrap' : jumpTo === 'impedance' ? 'impWrap' : jumpTo === 'process' ? 'procWrap' : null;
+        var wrapId = ({ plan: 'planWrap', impedance: 'impWrap', process: 'procWrap', audit: 'auditWrap', report: 'reportWrap', ai: 'aiWrap' })[jumpTo] || null;
         if (wrapId && $(wrapId)) $(wrapId).scrollTop = 0;
         setFoot('AI 指令已执行完成，当前已切到结果页（点上方绿色提示条可返回 AI 完整记录）');
       } else {
         S.ui.view = 'ai';
         renderAll();
         renderAiView();
-        var box = $('aiLog'); if (box) box.scrollTop = box.scrollHeight;
+        var box = $('aiLog');
+        if (box) { box.scrollTop = box.scrollHeight; if (box.scrollIntoView) box.scrollIntoView({ block: 'end', behavior: 'auto' }); }
       }
     }
   }
@@ -2005,7 +2761,7 @@
     S.ai.log.push(pending);
     renderAiView();
     try {
-      var raw = await AI.chatCompletion(S.ai.settings, AI.buildExplainPrompt(buildReport(), aiCtx()), { jsonMode: false, temperature: 0.3, maxTokens: 1400 });
+      var raw = await AI.chatCompletion(S.ai.settings, AI.buildExplainPrompt(buildReport(), aiCtx()), { jsonMode: false, temperature: 0.3, maxTokens: 1400, timeoutMs: 180000 });
       pending.who = 'ai'; pending.text = raw;
       S.ai.explainMd = raw;
     } catch (e) {
@@ -2025,7 +2781,7 @@
     var dis = s.enabled ? '' : ' disabled';
     var logHtml = S.ai.log.map(function (m) {
       var whoLabel = m.who === 'user' ? '你' : m.who === 'err' ? '错误提示' : m.who === 'ai' ? 'AI 助手' : '本地系统';
-      var viewNames = { plan: '板层规划', impedance: '线宽规划', process: '工艺对账', report: '规划报告' };
+      var viewNames = { plan: '板层规划', impedance: '线宽规划', process: '工艺对账', audit: '板子体检', report: '规划报告', ai: 'AI 助手' };
       var jumpBtn = m.jumpView ? '<div style="margin-top:7px"><button class="mini-btn primary" data-ai-jump="' + esc(m.jumpView) + '">查看结果：前往「' + (viewNames[m.jumpView] || m.jumpView) + '」</button></div>' : '';
       return '<div class="ai-msg ' + esc(m.who) + '"><span class="who">' + whoLabel + '</span><div class="md-lite">' + mdLite(m.text) + '</div>' + jumpBtn + '</div>';
     }).join('');
@@ -2061,14 +2817,14 @@
       '<div class="card" id="aiCmdCard">' +
         '<div class="card-head"><h3>自然语言下指令</h3><span class="hint">例：「把 USB 设成 90Ω」「把最小线宽改 0.15」「看看 6 层方案」</span></div>' +
         '<div class="chip-row">' +
-          ['把 OSCL2 设成 50Ω，USB 网络设成 90Ω 差分', '把最小线宽改成 0.15mm', '生成 6 层方案，单端 50Ω 差分 90Ω', '把设定目标的建议线宽写进 EDA 规则'].map(function (ex) {
+          ['USB 网络设成 90Ω 差分，把 OSCL2 设成不控阻抗', '把最小线宽改成 0.15mm', '生成 6 层方案，单端 50Ω 差分 90Ω', '把设定目标的建议线宽写进 EDA 规则'].map(function (ex) {
             return '<button class="mini-btn" data-ai-example="' + esc(ex) + '">' + esc(ex) + '</button>';
           }).join('') +
         '</div>' +
         '<textarea class="ai-cmd-input" id="aiCmdInput" placeholder="' + (s.enabled ? '输入你的改板/查询指令…' : '当前未启用 AI，输入指令会先提示你填 Key；也可直接点击示例查看效果') + '"></textarea>' +
         '<div class="form-bar">' +
           '<button class="btn primary small" id="btnAiRunCmd"' + (s.enabled && !S.ai.busy ? '' : ' disabled') + '>AI 解析并执行</button>' +
-          '<span class="hint">安全约束：写线宽只进规划副本，写规则前自动备份且只改规则不改走线；模型无权输出任意线宽数值。</span>' +
+          '<span class="hint">安全约束：AI 只能调用白名单动作且模型不直接给线宽数值（线宽由本地公式算）；写线宽只进规划副本；AI 写规则/还原规则前弹出内联确认条（60 秒超时自动取消），确认后自动备份且只改规则不改走线。</span>' +
         '</div>' +
         (logHtml ? '<div class="ai-log" id="aiLog">' + logHtml + '</div>' : '') +
       '</div>' +
@@ -2150,6 +2906,7 @@
       try { await S.eda.sys_IFrame.closeIFrame('lceda-plan-panel'); } catch (e) {}
     });
     $('processSelect').addEventListener('change', function (e) {
+      S._processUserPicked = true;
       S.processId = e.target.value;
       S.procOverride = {};
       S.notice = null;

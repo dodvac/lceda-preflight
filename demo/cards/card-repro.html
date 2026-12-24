@@ -3,55 +3,57 @@
 <head>
 <meta charset="utf-8">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { width: 1280px; height: 800px; background: #0b1322; color: #e6edf7; font-family: "Microsoft YaHei", sans-serif; padding: 34px 46px; overflow: hidden; }
-  .bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 16px; margin-bottom: 22px; }
-  .bar h2 { font-size: 38px; color: #5eead4; }
-  .bar .sec { font-size: 22px; color: #94a3b8; }
-  .cols { display: flex; gap: 26px; }
-  .col { flex: 1; background: #111c31; border: 1px solid #2b3a52; border-radius: 16px; padding: 22px 26px; }
-  .col h3 { font-size: 28px; color: #38bdf8; margin-bottom: 16px; }
-  ol { padding-left: 28px; }
-  li { font-size: 22px; line-height: 1.48; margin-bottom: 12px; color: #e2e8f0; }
-  pre { background: #070d18; border: 1px solid #1e293b; border-radius: 10px; padding: 16px 18px; font-size: 20px; line-height: 1.65; color: #a7f3d0; font-family: Consolas, monospace; margin-bottom: 14px; }
-  .repo { margin-top: 20px; background: linear-gradient(90deg, rgba(56,189,248,.16), rgba(45,212,191,.16)); border: 1px solid rgba(56,189,248,.4); border-radius: 14px; padding: 16px 26px; display: flex; justify-content: space-between; align-items: center; font-size: 24px; }
-  .repo b { color: #fff; font-family: Consolas, sans-serif; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1280px;height:800px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:radial-gradient(900px 600px at 85% 10%,#153150 0%,#0b1322 50%,#070d18 100%);color:#e5e7eb;padding:26px 42px}
+  .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1e3a5f;padding-bottom:12px;margin-bottom:16px}
+  .hd h2{font-size:31px;color:#5eead4}
+  .hd span{font-size:17px;color:#94a3b8}
+  .cols{display:grid;grid-template-columns:1fr 1.18fr;gap:16px;margin-bottom:14px}
+  .box{background:#0f172a;border:1px solid #26344d;border-radius:12px;padding:14px 18px}
+  .box h3{font-size:20px;color:#7dd3fc;margin-bottom:9px}
+  .box ol{padding-left:21px;font-size:16.5px;line-height:1.48;color:#e2e8f0}
+  .box li{margin-bottom:5px}
+  .cmd{font-family:Consolas,"Microsoft YaHei",monospace;background:#070d19;border:1px solid #1e3a5f;border-radius:8px;padding:7px 10px;font-size:14px;color:#6ee7b7;margin-bottom:7px;line-height:1.35;white-space:nowrap}
+  .cmd small{color:#94a3b8;font-family:"Microsoft YaHei",sans-serif;display:block;font-size:13.5px;margin-top:2px}
+  .links{background:#0f223b;border:1px solid #1d4ed8;border-radius:12px;padding:11px 18px;font-size:16.5px;line-height:1.5;color:#dbeafe;margin-bottom:14px}
+  .links b{color:#7dd3fc}
+  .topic-big{background:linear-gradient(90deg,#0e7490,#1d4ed8);border-radius:14px;padding:16px 22px;text-align:center}
+  .topic-big .label{font-size:17px;color:#e0f2fe;margin-bottom:4px;font-weight:600}
+  .topic-big .val{font-size:38px;font-weight:900;color:#ffffff;letter-spacing:1px}
+  .foot{margin-top:10px;text-align:center;font-size:15px;color:#94a3b8}
 </style>
 </head>
 <body>
-<div class="bar"><h2>三、完成情况（3/3）· 复现方法</h2><span class="sec">开源仓库 + 成品包 + 3 个一键案例</span></div>
+<div class="hd"><h2>⑤ 复现方法、交付位置与观看入口</h2><span>lceda-preflight v1.5.0</span></div>
 <div class="cols">
-  <div class="col">
-    <h3>方式 A：EDA 真机复现（约 3 分钟）</h3>
+  <div class="box">
+    <h3>安装与打开（3 种运行模式通用）</h3>
     <ol>
-      <li>嘉立创EDA 专业版（4.1.x，实测 4.1.128）打开任意 PCB</li>
-      <li><b>高级 → 扩展管理器</b> → 导入 <code>release/lceda-preflight-1.4.6.eext</code></li>
-      <li><b>高级 → 叠层与阻抗规划 → 打开叠层与阻抗规划</b>（首屏有三步引导与「当前建议下一步」）</li>
-      <li>板层规划看 2/4/6 对比；线宽规划给网络（如 OSCL2）设 50Ω → 在副本复验或一键写规则</li>
-      <li>工艺对账：点「收紧到 15mil」看 P04 变不通过，再点恢复默认</li>
+      <li>在目标模式（全在线 / 半离线 / 全离线）下点 <b>高级 → 扩展管理器(E)...</b></li>
+      <li>先切到 <b>「已安装」</b>页签，点「导入扩展」选择 <b>release/lceda-preflight-1.5.0.eext</b></li>
+      <li>双击打开一块 PCB，点顶部菜单 <b>高级 → 叠层与阻抗规划 → 打开叠层与阻抗规划</b></li>
+      <li>面板左上角徽标显示 <b>v1.5.0</b> 即正常（3 种模式扩展列表独立，各导入一次）</li>
+      <li>安装包校验：大小 <b>114,223 B</b>，SHA-256 <b>03c19361...</b>（完整值见 README）</li>
     </ol>
   </div>
-  <div class="col">
-    <h3>方式 B：离线 CLI 复现（零依赖）</h3>
-    <pre># 环境：Node.js ≥ 22（无需 npm install）
-git clone https://github.com/dodvac/lceda-preflight.git
-cd lceda-preflight
-
-# 44 项单元测试
-node --test
-
-# 3 个可运行案例 + 预期自动核对
-node cases/run-cases.mjs
-
-# 单跑案例并导出 Markdown 规划报告
-node bin/lceda-preflight.js plan \
-  cases/case-2-2layer-mismatch --markdown</pre>
-    <div style="font-size:21px;color:#99f6e4">预期：44/44 通过；3/3 案例符合预期（案例 1 OK，案例 2/3 FAIL 且支持 --strict 退出码 1，非法输入退出码 2）</div>
+  <div class="box">
+    <h3>离线 CLI 复现命令（Node ≥ 22，零依赖，无需打开 EDA）</h3>
+    <div class="cmd">node bin/lceda-preflight.js plan cases/case-1-4layer-usb<small>案例 1：4 层板 USB 90Ω 差分 + 时钟 → OK，退出码 0</small></div>
+    <div class="cmd">node bin/lceda-preflight.js plan cases/case-2-2layer-mismatch --strict<small>案例 2：2 层厚介质阻抗超标 FAIL → 加 --strict 退出码 1（默认 0）</small></div>
+    <div class="cmd">node cases/run-cases.mjs<small>一键核对 3 个案例全部预期（74/74 检查通过，退出码 0）</small></div>
+    <div class="cmd">npm test   （等价 node --test test/*.test.js）<small>69 项单元与面板集成测试全部通过；node scripts/run-e2e.mjs 自检 8/8</small></div>
   </div>
 </div>
-<div class="repo">
-  <span>GitHub 公开仓库：<b>https://github.com/dodvac/lceda-preflight</b></span>
-  <span style="color:#38bdf8;font-weight:700">#嘉立创EDA AI生态热身赛</span>
+<div class="links">
+  <b>GitHub 公开仓库</b>：https://github.com/dodvac/lceda-preflight<br>
+  <b>在线观看本演示视频</b>：https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4<br>
+  <b>视频 Raw 直链（浏览器直接播放）</b>：https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4<br>
+  <b>目标验收表</b>：仓库根目录 ACCEPTANCE.md（立项目标逐字对照与 69 项测试清单） ｜ <b>模型说明</b>：docs/model-compat.md
 </div>
+<div class="topic-big">
+  <div class="label">统一参赛话题（片尾再次完整保留）</div>
+  <div class="val">#嘉立创EDA AI生态热身赛</div>
+</div>
+<div class="foot">感谢评委审阅 · 欢迎 Star 与提 Issue · MIT 开源协议 · 纯本地计算核心对网络与大模型零依赖</div>
 </body>
 </html>

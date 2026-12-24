@@ -1,0 +1,123 @@
+{
+  "requestedMode": "HALF_OFFLINE",
+  "version": "1.5.0",
+  "edaVersion": "V4.1.128",
+  "startedAt": "2026-12-24T07:59:28.581Z",
+  "originalLocalFile": "D:\\嘉立创\\两路TB6612编码电机\\两路TB6612电机.eprj2",
+  "testScope": "仅在隔离目录内的 .eprj2 副本上打开测试；不保存用户原文件",
+  "stages": {
+    "initialModeBeforeOpen": {
+      "url": "https://client/editor?cll=warn#",
+      "PRO_EDITOR_MODE": "CLIENT-HALF_OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleEls": [
+        "V4.1.128 | 半离线"
+      ],
+      "barBottom": 36,
+      "screenXY": [
+        0,
+        0
+      ],
+      "net": {
+        "status": 200,
+        "ok": true
+      }
+    },
+    "openProjectRegister": {
+      "ok": true,
+      "status": 200,
+      "success": true,
+      "bodyKeys": [
+        "74badda8954be604e725298d40c0649e596a532984ad3fd5ad0a2bb11b67b291"
+      ]
+    },
+    "baseline": {
+      "url": "https://client/editor?cll=warn&_t=1798099179618#id=74badda8954be604e725298d40c0649e596a532984ad3fd5ad0a2bb11b67b291,prjPath=D%3A%5Clceda-iso-data-v150half%5Creal-projects%5C%E4%B8%A4%E8%B7%AFTB6612%E7%BC%96%E7%A0%81%E7%94%B5%E6%9C%BA-%E4%B8%A4%E8%B7%AFTB6612%E7%94%B5%E6%9C%BA%5C%E4%B8%A4%E8%B7%AFTB6612%E7%94%B5%E6%9C%BA.eprj2,tab=*6b78498f3928da17@74badda8954be604e725298d40c0649e596a532984ad3fd5ad0a2bb11b67b291",
+      "PRO_EDITOR_MODE": "CLIENT-HALF_OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "titleEls": [
+        "V4.1.128 | 半离线"
+      ],
+      "chosenPcb": "PCB1",
+      "origPcbUuid": "6b78498f3928da17",
+      "copperCount": 2,
+      "trackCount": 200,
+      "viaCount": 33,
+      "pourCount": 13,
+      "ruleName": "自定义配置",
+      "trackTupleSha256": "cbc9574f87f62269e8dcd434fbf1d59d771a8d48a40c893d38056522e806d9b2"
+    },
+    "panelBoot": {
+      "ok": true,
+      "projectName": "两路TB6612电机 · 原 PCB PCB1",
+      "stackSub": "2 铜层 · 1.6 mm",
+      "planPill": "需确认",
+      "notice": ""
+    },
+    "plan": {
+      "stackSub": "2 铜层 · 1.6 mm",
+      "fallbackLockBanner": false,
+      "planPill": "需确认",
+      "verdict": "本地决策建议：优先 4 层\n回答「4 层够就不用上 6 层」\n在 1.6mm 目标板厚下，2 层控 50Ω 单端需线宽约 109.6 mil（2.7846 mm）（介质厚导致线宽偏宽，BGA/密脚周边难布）；4 层「4 层 1.6mm（厚介质 0.21mm）」单端 14.1 mil（0.3586 mm）、差分 90Ω w/s=10.6/6 mil 即可满足目标。结论：4 层已够用，不用为了阻抗单独上 6 层（6 层只在需要更多地平面/电源分割或布线密度确实不够时再考虑，打样费更高）。",
+      "compareRows": 8,
+      "projectName": "两路TB6612电机 · 原 PCB PCB1"
+    },
+    "impedance": {
+      "vagueText": false,
+      "hasQT": true,
+      "qt": {
+        "chips": [
+          "$1N15 → 50Ω ×",
+          "$1N16 → 50Ω ×",
+          "$1N25 → 50Ω ×",
+          "$1N55 → 50Ω ×"
+        ],
+        "applyRulesEnabled": true
+      },
+      "powerOutLabelShown": true
+    },
+    "ruleApply": {
+      "present": true,
+      "dataOk": "1",
+      "text": "EDA 规则写入后逐项读回核对（15:59:56 · 规则表「自定义配置」）：导线规则数值一致 1/1，差分规则数值一致 0/0，网络 Track 绑定读回一致 4/4。\n注：上述结论仅代表已列出的数值与 Track 绑定读回一致。\n规则名/类名\t类型\t线宽/间距设置\t绑定网络/对象\tEDA 读回复验\nPlan_W_2p748mm\t导线规则\t默认 2.748mm（2.4732~3.0228）\t$1N15、$1N16、$1N25、$1N55\t✓ 读回一致"
+    },
+    "ruleRestore": {
+      "foot": "● 规则还原完成（与写入前 100% 一致）",
+      "exactJsonMatchAfterRestore": true,
+      "footSays100": true
+    },
+    "audit": {
+      "projectName": "两路TB6612电机 · 原 PCB PCB1",
+      "auditPills": [
+        "缺失 1 项"
+      ],
+      "layerBtns": [
+        "Top Layer：12 块覆铜（$1N9、VIN、VIN_IN 等 8 网）",
+        "Bottom Layer：1 块覆铜（GND）"
+      ],
+      "excerpt": "铺地与阻抗参考平面体检\n缺失 1 项\n覆铜框数量\n13 块（重建后实心铜区 36 个）\n地网络\nGND\n应控层参考状态\nTop Layer（相邻参考缺失）\n参考判定依据\n相邻铜层多边形几何逐点覆盖计算（实心铜面）\nTop Layer：12 块覆铜（$1N9、VIN、VIN_IN 等 8 网）\nBottom Layer：1 块覆铜（GND）\n这里只查「控阻抗线下面有没有连续的地」。间距、短路、未连接这类电气规则由嘉立创 DRC 负责，本工具不重复检测，也绝不修改你的板子。\n检查结果（9 项）\n缺失\nG01 控阻抗走线相邻参考平面缺失/严重断裂\nPCB 中定位\nTop Layer（网络 $1N16/$1N15/$1N25；相邻层：Bot"
+    },
+    "finalSessionCheck": {
+      "trackCountUnchanged": true,
+      "trackHashUnchanged": true,
+      "titleNow": [
+        "V4.1.128 | 半离线"
+      ],
+      "modeNow": "CLIENT-HALF_OFFLINE-LCEDA-PCB-SCH-PANEL-SIM-",
+      "neverCalledSave": true
+    }
+  },
+  "screenshots": [
+    "D:\\lceda-preflight\\docs\\screenshots\\modes\\half-offline-canvas.png",
+    "D:\\lceda-preflight\\docs\\screenshots\\modes\\half-offline-plan.png",
+    "D:\\lceda-preflight\\docs\\screenshots\\modes\\half-offline-audit.png"
+  ],
+  "failures": [],
+  "configJsonType": "HALF_OFFLINE",
+  "localCopyNameInDb": "两路TB6612电机",
+  "isolatedCopyPathInIso": "D:\\lceda-iso-data-v150half\\real-projects\\两路TB6612编码电机-两路TB6612电机\\两路TB6612电机.eprj2",
+  "originalFileSha256Before": "7786da142f8a5ca3d49095f788cb3d2f8cac9360bca4e88d56c20ee7e74bc00c",
+  "elapsedSec": 40.6,
+  "modeRecognizedCorrectly": true,
+  "verdictPass": true,
+  "userOriginalFileUnchanged": true,
+  "originalFileSha256After": "7786da142f8a5ca3d49095f788cb3d2f8cac9360bca4e88d56c20ee7e74bc00c"
+}

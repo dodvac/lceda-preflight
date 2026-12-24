@@ -10,13 +10,13 @@ import { CliError } from './cli-client.js';
 import { startWorkbench } from './workbench.js';
 import { loadPlanInput, evaluatePlan, formatPlanHuman } from './plan/run-plan.js';
 
-const VERSION = '1.4.8';
+const VERSION = '1.5.0';
 
 function helpText() {
   return `lceda-preflight ${VERSION} — 嘉立创EDA 叠层与阻抗规划助手（附离线工程体检与副本改版联动）
 
 用法：
-  lceda-preflight plan <输入JSON路径或案例目录> [--json] [--markdown] [--out <报告.md>] [--strict]
+  lceda-preflight plan <输入JSON路径或案例目录> [--json] [--markdown] [--out <报告.md>] [--json-out <数据.json>] [--strict]
   lceda-preflight check <工程目录或.eprj3文件> [--json] [--out <文件>] [--strict]
   lceda-preflight workbench <工程目录或.eprj3文件> [更多工程...] [--port 4173] [--no-open] [--strict]
   lceda-preflight revise <工程目录或.eprj3文件> --ref <位号> --to <C编号或器件名> [--out <副本目录>] [--json] [--strict]
@@ -41,6 +41,7 @@ function helpText() {
             --json      输出完整结构化 JSON（含 Markdown 报告字段）
             --markdown  输出 Markdown 报告到标准输出
             --out FILE  将 Markdown 报告写入指定文件（不影响标准输出格式）
+            --json-out FILE  将 UTF-8 JSON 报告直接写入文件（避免 PowerShell > 重定向成 UTF-16）
             --strict    结论为 FAIL 时返回退出码 1（默认仅分析结论 FAIL 也返回 0）
   rules     列出全部体检规则
   version   显示版本
@@ -54,7 +55,7 @@ function helpText() {
 }
 
 function parseArgs(argv) {
-  const opts = { command: '', positional: [], json: false, markdown: false, strict: false, out: null, ref: null, to: null, port: null, noOpen: false };
+  const opts = { command: '', positional: [], json: false, markdown: false, strict: false, out: null, jsonOut: null, ref: null, to: null, port: null, noOpen: false };
   const rest = [...argv];
   if (rest.length === 0) {
     opts.command = 'help';
@@ -68,6 +69,7 @@ function parseArgs(argv) {
     else if (a === '--strict') opts.strict = true;
     else if (a === '--no-open') opts.noOpen = true;
     else if (a === '--out') opts.out = rest.shift() || '';
+    else if (a === '--json-out') opts.jsonOut = rest.shift() || '';
     else if (a === '--ref') opts.ref = rest.shift() || '';
     else if (a === '--to') opts.to = rest.shift() || '';
     else if (a === '--port') opts.port = Number(rest.shift() || 0);
@@ -100,6 +102,9 @@ export async function main(argv) {
     process.stderr.write('[输入错误] ' + err.message + '\n');
     return 2;
   }
+
+  if (opts.command === '--help' || opts.command === '-h') opts.command = 'help';
+  if (opts.command === '--version') opts.command = 'version';
 
   try {
     switch (opts.command) {
@@ -161,6 +166,10 @@ export async function main(argv) {
         if (opts.out) {
           fs.mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
           fs.writeFileSync(path.resolve(opts.out), report.markdown + '\n', 'utf8');
+        }
+        if (opts.jsonOut) {
+          fs.mkdirSync(path.dirname(path.resolve(opts.jsonOut)), { recursive: true });
+          fs.writeFileSync(path.resolve(opts.jsonOut), JSON.stringify(report, null, 2) + '\n', 'utf8');
         }
         const text = opts.markdown ? report.markdown : opts.json ? JSON.stringify(report, null, 2) : formatPlanHuman(report);
         process.stdout.write(text + '\n');

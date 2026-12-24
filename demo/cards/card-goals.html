@@ -3,31 +3,103 @@
 <head>
 <meta charset="utf-8">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { width: 1280px; height: 800px; background: #0b1322; color: #e6edf7; font-family: "Microsoft YaHei", sans-serif; padding: 32px 44px; overflow: hidden; }
-  .bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 14px; margin-bottom: 18px; }
-  .bar h2 { font-size: 33px; color: #5eead4; white-space: nowrap; }
-  .bar .sec { font-size: 19px; color: #94a3b8; margin-left: 20px; }
-  table { width: 100%; border-collapse: collapse; font-size: 19px; }
-  th { background: #16253f; color: #7dd3fc; padding: 8px 12px; text-align: left; font-weight: 700; }
-  td { padding: 7px 12px; border-bottom: 1px solid #1e293b; line-height: 1.32; color: #dbe4f0; }
-  .ok { display: inline-block; color: #052e2b; background: #5eead4; border-radius: 6px; padding: 2px 10px; font-weight: 700; font-size: 18px; }
-  .foot { margin-top: 16px; display: flex; justify-content: space-between; font-size: 21px; color: #99f6e4; background: rgba(45,212,191,.1); padding: 12px 20px; border-radius: 10px; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1280px;height:800px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#0b1220;color:#e5e7eb;padding:22px 32px}
+  .page{display:none;height:100%}
+  .page.active{display:flex;flex-direction:column}
+  .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1e3a5f;padding-bottom:8px;margin-bottom:10px}
+  .hd h2{font-size:26px;color:#5eead4}
+  .hd span{font-size:15px;color:#94a3b8}
+  .g{background:#0f172a;border:1px solid #26344d;border-radius:12px;padding:10px 16px;margin-bottom:9px}
+  .g .gt{font-size:15.5px;line-height:1.36;color:#cbd5e1;background:#131f36;padding:8px 11px;border-radius:8px;margin-bottom:6px;border-left:4px solid #38bdf8}
+  .g .gt b{color:#7dd3fc}
+  .g .done{font-size:15.5px;line-height:1.35;color:#d1fae5}
+  .g .done b{color:#4ade80}
+  .score{margin-top:auto;background:linear-gradient(90deg,#065f46,#0e7490);border-radius:12px;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;color:#fff}
+  .score .big{font-size:25px;font-weight:900}
+  .score .small{font-size:15px;color:#e0f2fe;text-align:right;line-height:1.35}
+  .foot{margin-top:7px;font-size:13.5px;color:#94a3b8;display:flex;justify-content:space-between}
+  .kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+  .kc{background:#0f223b;border:1px solid #1e3a5f;border-top:3px solid #2dd4bf;border-radius:10px;padding:10px 12px}
+  .kc .v{font-size:21px;font-weight:900;color:#5eead4}
+  .kc .l{font-size:14px;color:#e2e8f0;line-height:1.3;margin-top:4px}
+  .evbar{margin-top:10px;background:#111c30;border:1px solid #26344d;border-left:4px solid #38bdf8;border-radius:9px;padding:9px 14px;font-size:14.5px;line-height:1.4;color:#cbd5e1}
+  .evbar b{color:#7dd3fc}
+  .gitbox{margin-top:12px;background:#0f172a;border:1px solid #26344d;border-radius:12px;padding:11px 16px}
+  .gitbox .gt2{font-size:17px;font-weight:800;color:#fbbf24;margin-bottom:7px}
+  .gtl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .gth{background:#1e293b;border:1px solid #334155;border-radius:6px;padding:3px 8px;font-family:Consolas,monospace;font-size:13px;color:#93c5fd}
+  .gth b{color:#fde047;font-family:"Microsoft YaHei",sans-serif;font-weight:700}
+  .gbul{font-size:14px;line-height:1.42;color:#cbd5e1}
+  .gbul b{color:#4ade80}
+  .foot b{color:#fde047}
 </style>
 </head>
 <body>
-<div class="bar"><h2>三、完成情况（1/3）· 对照立项目标</h2><span class="sec">官方方向：结合 PCB 工程及板厂工艺参数，规划板层结构与走线线宽</span></div>
-<table>
-  <tr><th style="width:80px">编号</th><th style="width:250px">立项目标拆解</th><th style="width:120px">完成状态</th><th>已实现功能与实测证据（嘉立创EDA 4.1.128 真机 + CLI）</th></tr>
-  <tr><td>G1</td><td>结合 PCB 工程</td><td><span class="ok">已完成</span></td><td>全在线工程 PCB1 直读：2 铜层、介质 1.51mm (εr4.5)、总厚 1.6mm、1549 走线 / 785 过孔</td></tr>
-  <tr><td>G2</td><td>结合板厂工艺参数</td><td><span class="ok">已完成</span></td><td>真实解析 EDA 内置 6 套嘉立创规则表（含 trackWidth/间距矩阵/mil 单位换算），各表线宽间距孔径互有差异</td></tr>
-  <tr><td>G3</td><td>辅助规划板层结构</td><td><span class="ok">已完成</span></td><td>2/4/6 层 9 行对比与「优先 4 层」决策：2 层 50Ω 需 64.5mil → 4 层 0.21mm PP 14.1mil / 10.6·6mil；目标板厚真实生效</td></tr>
-  <tr><td>G4</td><td>辅助规划走线线宽</td><td><span class="ok">已完成</span></td><td>逐网络算阻抗与建议线宽；电源网络自动排除不误判差分；自定义目标范围校验；一键写入并还原 EDA 规则</td></tr>
-  <tr><td>G5</td><td>副本写回复验·保护原板</td><td><span class="ok">已完成</span></td><td>4 层副本上叠加写线宽保持 4 铜层（不重建副本），43 段全部达标；原板 PCB1 走线哈希 100% 不变</td></tr>
-  <tr><td>G6</td><td>插件/CLI 形态·不重复 EDA</td><td><span class="ok">已完成</span></td><td>不做 ERC/DRC/BOM；不接大模型完整可用；扩展 v1.4.6 (.eext) + 零依赖 CLI（plan 子命令共用 core.js）</td></tr>
-  <tr><td>G7</td><td>3 个可运行测试案例</td><td><span class="ok">已完成</span></td><td>案例1 正常 OK / 案例2 2层误跑 USB FAIL / 案例3 工艺收紧+孤立层 FAIL；3/3 案例、44/44 单测通过</td></tr>
-  <tr><td>G8</td><td>真机巡检·文档·连续提交</td><td><span class="ok">已完成</span></td><td>桌面 APP 全在线在线工程真机黑盒巡检修复十余项卡点，28/28 真机复测全过且原板零改动，文档与截图齐全</td></tr>
-</table>
-<div class="foot"><span>真机实测记录、截图与逐项复现步骤均已写入 README.md 第 5、6 节与 ACCEPTANCE.md</span><span>#嘉立创EDA AI生态热身赛</span></div>
+<!-- 第 1 页：目标 1、目标 2 -->
+<section class="page active" id="page1">
+  <div class="hd"><h2>③ 对照立项目标：已完成情况与证据（第 1/2 页）</h2><span>原文引用自报名表，一字未改</span></div>
+  <div class="g">
+    <div class="gt"><b>立项目标 1：</b>1. 场景与痛点：硬件工程师画线前难以及时确定板层数与控阻抗线宽。网上阻抗计算器读不到实际工程叠层与网络，EDA 自带规则管理需对照板厂 PDF 手工逐条填写，容易把电源误判为差分、或在 2 层板上硬布 50Ω/90Ω 导致线宽超标。</div>
+    <div class="done"><b>✅ 已达成：</b>直读工程叠层、走线、过孔、铺铜与内置 6 套工艺表；2 层原板试算 50Ω 实测需 <b>108.2mil(2.7476mm)</b>、超差 <b>+160.2%</b>；电源地、晶振、功率输出 AO1..DO4、PWM 全部分类「不控」。证据：<b>s02/s03/s04/b02 截图与 online-stm32-report.json</b>。</div>
+  </div>
+  <div class="g">
+    <div class="gt"><b>立项目标 2：</b>2. 核心功能：自动读取当前 PCB 真实叠层、走线、过孔及嘉立创内置 6 套工艺规则表；提供 2/4/6 层共 9 组叠层横向对比与决策结论；逐网络反算单端/差分线宽并自动排除电源地网络；支持一键写入 EDA 导线/差分规则（读回验证、一键还原）与在独立副本改线宽复验；新增「板子体检」只读检查控阻抗线下方参考平面完整性并支持画布定位高亮。差异点：不接大模型纯本地 100% 可用、零联网，可选接入 OpenAI 兼容大模型下指令。</div>
+    <div class="done"><b>✅ 8 个核心点全部落地（其中纯本地/AI 子项分述）：</b><br>
+    ① 叠层/走线/过孔/6 套表直读实测正确；② 2/4/6 共 9 组对比与「优先 4 层」结论；③ 单端/差分反算并自动排除电源地；④ 规则写入逐项读回（导线 1/1、Track 绑定 4/4）+ 一键还原 100% 并落库（内置表自动另存临时模板亦清理）；⑤ 独立副本改宽 26/26 段与 32/32 段达标，一键删副本回原板；⑥ 「板子体检」G01–G09 多边形几何覆盖只读检查 + 画布高亮 15 段与悬浮返回；⑦ 不接模型纯本地零联网 100% 可用（断网全离线模式实测通过）；⑧ 可选 OpenAI 兼容下指令：8 动作白名单与确认条已实现，<b>本地开源模型 Ollama qwen3:4b 实测通过</b>（8/8 样例），<b>商业付费云端 API 实测数为 0</b>（此项按 85% 保守计分）。</div>
+  </div>
+  <div class="kgrid">
+    <div class="kc"><div class="v">188 组</div><div class="l">STM32 原板网络+层+线宽分组自动分类，电源地全「不控」</div></div>
+    <div class="kc"><div class="v">6 套工艺表</div><div class="l">嘉立创内置规则表直读，单/双/多层/高频/铝基/铜基</div></div>
+    <div class="kc"><div class="v">G01–G09</div><div class="l">相邻参考平面多边形几何覆盖只读检查 + 画布高亮定位</div></div>
+    <div class="kc"><div class="v">26/26 · 32/32</div><div class="l">STM32 / TB4 独立副本改线宽复验全达标，原板零改动</div></div>
+  </div>
+  <div class="evbar"><b>可复核原始证据文件：</b>docs/evidence/v150/ 下 online-stm32-report.json、online-tb4-report.json、mode-half-offline-report.json、mode-offline-report.json、cloud-original-clean-verification.json（全部 verdictPass / allPass = true）。</div>
+  <div class="score">
+    <div class="big">非大模型核心目标 100% 达成</div>
+    <div class="small">所有结论均可在全在线 / 半离线 / 全离线真实板复现<br>加权核算与保守扣分公式见下页与 ACCEPTANCE.md</div>
+  </div>
+  <div class="foot"><span>本页引用原文与桌面立项目标原文逐字一致</span><span>参赛话题 <b>#嘉立创EDA AI生态热身赛</b></span></div>
+</section>
+
+<!-- 第 2 页：目标 3、目标 4 与加权完成度 -->
+<section class="page" id="page2">
+  <div class="hd"><h2>③ 对照立项目标：交付与验证（第 2/2 页）</h2><span>复现命令与证据文件见 README.md / ACCEPTANCE.md</span></div>
+  <div class="g">
+    <div class="gt"><b>立项目标 3：</b>3. EDA 接入方案：以嘉立创EDA 专业版扩展（.eext）直接运行于宿主，通过扩展 API 读取工程叠层、图元与规则并回写规则/副本；另提供共用同一计算核心（core.js）的 Node CLI，内置 3 个可复现测试案例。</div>
+    <div class="done"><b>✅ 已达成：</b>.eext 扩展通过官方 sys_IFrame 与 pcb_* / dmt_* 扩展 API 运行于宿主，在 3 种运行模式实测可用；CLI 子命令 <b>plan</b> 用 vm 原样加载同一个 <b>extension/iframe/core.js</b>；<b>3 个测试案例</b>（4 层 USB 健康板 OK、2 层厚介质阻抗超标 FAIL、跨 3V3 铜岛+工艺收紧受控对照）一键核对 <b>74/74 项检查全符合</b>。</div>
+  </div>
+  <div class="g">
+    <div class="gt"><b>立项目标 4：</b>4. 预期交付与验证：交付开源 .eext 安装包、GitHub 公开仓库（中文 README、目标验收表、51 项单测、3 个 CLI 案例）与真机演示视频；已在桌面 APP 全在线工程（1549 走线、785 过孔）完成 28 项真机复测，原板零改动。</div>
+    <div class="done"><b>✅ 已达成并超额：</b><br>
+    • <b>.eext 安装包</b>：release/lceda-preflight-1.5.0.eext（MIT 开源，114,223 B，SHA-256 公开于 README）。<br>
+    • <b>公开仓库与文档</b>：全中文 README.md、目标验收表 ACCEPTANCE.md（原文一字未改）。<br>
+    • <b>单测超额</b>：立项承诺 <b>51 项</b>，实际完成 <b>69 项全部通过</b>（超额 18 项），离线 E2E 自检 8/8 通过。<br>
+    • <b>真机演示视频</b>：本视频即为 <b>v1.5.0</b> 重制版，完整展示「板子体检」等最新功能。<br>
+    • <b>1549 走线 / 785 过孔全在线原板验证</b>：立项所述「28 项复测」为 v1.4.6 历史记录；v1.5.0 已在该板重跑全流程（20+ 阶段 verdictPass=true），另测 3 块真实板。全新独立实例从云端重拉两工程：图元哈希不变、激活规则表名恢复原值、Plan_ 规则/绑定/临时模板残留为 0，allPass=true。</div>
+  </div>
+  <div class="gitbox">
+    <div class="gt2">真实连续 commit 历史与「不予立项」6 条逐条自查（全部规避）</div>
+    <div class="gtl">
+      <span class="gth">b9bb4ea <b>12-22 21:05 早期CLI</b></span>→
+      <span class="gth">11d2e50</span>→
+      <span class="gth">7117cad <b>12-23 12:28 对齐方向</b></span>→
+      <span class="gth">17febd8</span>→
+      <span class="gth">1e7a6f1</span>→
+      <span class="gth">571df87</span>→
+      <span class="gth">b9d7d5f</span>→
+      <span class="gth">d6ea649 <b>18:03 体检</b></span>→
+      <span class="gth">f8caab6 <b>23:08</b></span>→
+      <span class="gth" style="color:#4ade80">本轮 v1.5.0 本地增量</span>
+    </div>
+    <div class="gbul">• <b>规避第 5 条（非赛前成品改名换壳）</b>：立项前仅为通用离线规则检查 CLI；2026-12-23 12:28（commit <b>7117cad</b>）才对齐赛事方向重做为叠层与阻抗规划助手，核心功能均在立项后逐次提交开发。<br>
+    • <b>其余 5 条同样规避</b>：① 解决参考平面跨分割等独立算法而非加按钮；② 4 块真实工程板场景具体；③ 不是网上计算器简单复刻；④ 官方 API 真读与 DOM 真点击、非预设结果冒充实跑；⑥ 核心链路独立设计、与已有作品有实质差异。详见 ACCEPTANCE.md 第 6 节。</div>
+  </div>
+  <div class="score">
+    <div class="big">加权完成度自评：98.8%（≥ 官方核验线 80%）</div>
+    <div class="small">本地模型已实测；仅对「商业付费云端 API 未实测」扣 1.2 分<br>计算明细：ACCEPTANCE.md 第 3.6 节</div>
+  </div>
+  <div class="foot"><span>GitHub 仓库：https://github.com/dodvac/lceda-preflight</span><span>参赛话题 <b>#嘉立创EDA AI生态热身赛</b></span></div>
+</section>
 </body>
 </html>

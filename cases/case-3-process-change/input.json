@@ -1,26 +1,206 @@
 {
-  "name": "案例3：更换板厂工艺下限（1.5mm）叠加孤立无参考铜层",
+  "name": "案例3：相邻层有 GND 铺铜但走线跨高优先级电源铜分割（P08 FAIL）+ 换 2oz 8mil 工艺下限（P09 由 OK 变 FAIL）",
   "targetSingleZ0": 50,
   "targetDiffZ0": 90,
-  "processOverrides": { "minTraceMm": 1.5 },
+  "traceCoordUnit": "mm",
+  "processBase": {
+    "id": "jlc-multilayer-1oz",
+    "name": "嘉立创多层板基准工艺（Multiple Layers，1oz，minTrace 0.102mm）",
+    "minTraceMm": 0.102,
+    "standardTraceMm": 0.254,
+    "minGapMm": 0.102,
+    "minDiffGapMm": 0.1524,
+    "minHoleMm": 0.2,
+    "minOuterMm": 0.4,
+    "minAnnularMm": 0.1,
+    "recommendAnnularMm": 0.15
+  },
+  "processOverrides": {
+    "name": "2oz 铜厚工艺档（最小线宽 8mil=0.2032mm，贴合嘉立创 2oz 最小线宽口径）",
+    "minTraceMm": 0.2032,
+    "activeCopperOz": 2
+  },
   "stackup": [
-    { "layerId": 1, "layerName": "Top Layer", "kind": "copper", "material": "Copper", "thickness": 1.379, "zIndex": 1000 },
-    { "layerId": 3, "layerName": "FR4", "kind": "dielectric", "material": "FR4", "thickness": 59.449, "permittivity": 4.5, "zIndex": 1001 },
-    { "layerId": 2, "layerName": "Bottom Layer", "kind": "copper", "material": "Copper", "thickness": 1.378, "zIndex": 1002 },
-    { "layerId": 4, "layerName": "孤立铜层", "kind": "copper", "material": "Copper", "thickness": 1.38, "zIndex": 1003 }
+    {
+      "layerId": 1,
+      "layerName": "Top Layer",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.379,
+      "zIndex": 1000
+    },
+    {
+      "layerId": 301,
+      "layerName": "PP",
+      "kind": "dielectric",
+      "material": "FR4",
+      "thickness": 7.87,
+      "permittivity": 4.2,
+      "zIndex": 1001
+    },
+    {
+      "layerId": 15,
+      "layerName": "Inner1",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.379,
+      "zIndex": 1002
+    },
+    {
+      "layerId": 302,
+      "layerName": "Core",
+      "kind": "dielectric",
+      "material": "FR4",
+      "thickness": 39.37,
+      "permittivity": 4.5,
+      "zIndex": 1003
+    },
+    {
+      "layerId": 16,
+      "layerName": "Inner2",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.379,
+      "zIndex": 1004
+    },
+    {
+      "layerId": 303,
+      "layerName": "PP2",
+      "kind": "dielectric",
+      "material": "FR4",
+      "thickness": 7.87,
+      "permittivity": 4.2,
+      "zIndex": 1005
+    },
+    {
+      "layerId": 2,
+      "layerName": "Bottom Layer",
+      "kind": "copper",
+      "material": "Copper",
+      "thickness": 1.378,
+      "zIndex": 1006
+    }
   ],
   "traces": [
-    { "net": "USB_DP", "layerId": 1, "wRaw": 10, "x": 10, "y": 10 },
-    { "net": "USB_DM", "layerId": 1, "wRaw": 10, "x": 14, "y": 10 },
-    { "net": "GND", "layerId": 1, "wRaw": 40, "x": 30, "y": 10 },
-    { "net": "GND", "layerId": 99, "wRaw": 20, "x": 40, "y": 10 },
-    { "net": "CLK_ISO", "layerId": 4, "wRaw": 10, "x": 20, "y": 20 },
-    { "net": "RF_85", "layerId": 1, "wRaw": 30, "x": 50, "y": 20 }
+    {
+      "net": "USB_DP",
+      "layerId": 1,
+      "wRaw": 10.2,
+      "x": 25,
+      "y": 22,
+      "x1": 8,
+      "y1": 22,
+      "x2": 44,
+      "y2": 22
+    },
+    {
+      "net": "USB_DM",
+      "layerId": 1,
+      "wRaw": 10.2,
+      "x": 25,
+      "y": 23.524,
+      "x1": 8,
+      "y1": 23.524,
+      "x2": 44,
+      "y2": 23.524
+    },
+    {
+      "net": "CLK_50M",
+      "layerId": 1,
+      "wRaw": 13.358,
+      "x": 25,
+      "y": 28,
+      "x1": 10,
+      "y1": 28,
+      "x2": 42,
+      "y2": 28
+    },
+    {
+      "net": "RF_ANT",
+      "layerId": 1,
+      "wRaw": 8,
+      "x": 26,
+      "y": 31,
+      "x1": 12,
+      "y1": 31,
+      "x2": 40,
+      "y2": 31
+    }
   ],
-  "vias": [
-    { "holeDiameter": 12, "diameter": 24, "x": 60, "y": 50, "net": "GND" }
+  "pours": [
+    {
+      "net": "GND",
+      "layer": 15,
+      "layerId": 15,
+      "fillKind": "solid",
+      "priority": 1,
+      "rectMm": [
+        0,
+        0,
+        60,
+        60
+      ]
+    },
+    {
+      "net": "3V3",
+      "layer": 15,
+      "layerId": 15,
+      "fillKind": "solid",
+      "priority": 10,
+      "rectMm": [
+        0,
+        18,
+        50,
+        34
+      ]
+    },
+    {
+      "net": "GND",
+      "layer": 16,
+      "layerId": 16,
+      "fillKind": "solid",
+      "priority": 1,
+      "rectMm": [
+        0,
+        0,
+        60,
+        60
+      ]
+    },
+    {
+      "net": "GND",
+      "layer": 2,
+      "layerId": 2,
+      "fillKind": "solid",
+      "priority": 1,
+      "rectMm": [
+        0,
+        0,
+        60,
+        60
+      ]
+    }
   ],
   "overrides": {
-    "RF_85": { "kind": "single", "value": 85 }
-  }
+    "RF_ANT": {
+      "kind": "single",
+      "value": 75
+    }
+  },
+  "vias": [
+    {
+      "holeDiameter": 12,
+      "diameter": 24,
+      "x": 10,
+      "y": 10,
+      "net": "GND"
+    },
+    {
+      "holeDiameter": 12,
+      "diameter": 24,
+      "x": 50,
+      "y": 10,
+      "net": "GND"
+    }
+  ]
 }

@@ -178,4 +178,41 @@ test('v1.3.0-7. chatCompletion：401 中文报错、400 response_format 自动�
   });
   assert.equal(calls, 2);
   assert.equal(JSON.parse(content).reply, '完成');
+
+  // 补充 A：思考链耗尽 max_tokens（content 为空 + finish_reason=length + reasoning 非空）自动提升 max_tokens 重试一次
+  let callsA = 0, firstMax = 0, secondMax = 0;
+  const contentA = await AI.chatCompletion(settings, [{ role: 'user', content: 'hi' }], {
+    jsonMode: true, maxTokens: 16,
+    fetchImpl: async (url, init) => {
+      callsA++;
+      const b = JSON.parse(init.body);
+      if (callsA === 1) {
+        firstMax = b.max_tokens;
+        return { ok: true, json: async () => ({ choices: [{ finish_reason: 'length', message: { role: 'assistant', content: '', reasoning: '分析中'.repeat(600) } }] }) };
+      }
+      secondMax = b.max_tokens;
+      assert.ok(b.response_format && b.response_format.type === 'json_object');
+      return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '{"actions":[],"reply":"思考重试成功"}' } }] }) };
+    }
+  });
+  assert.equal(callsA, 2);
+  assert.equal(firstMax, 16);
+  assert.ok(secondMax >= 4096);
+  assert.equal(JSON.parse(contentA).reply, '思考重试成功');
+
+  // 补充 B：正常非空 content 绝不触发多余重试；补充 C：finish_reason=stop 且无 reasoning 的空内容直接按原口径报错且只调 1 次
+  let callsB = 0;
+  await AI.chatCompletion(settings, [{ role: 'user', content: 'hi' }], {
+    maxTokens: 1200,
+    fetchImpl: async () => { callsB++; return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: '正常' } }] }) }; }
+  });
+  assert.equal(callsB, 1);
+  let callsC = 0;
+  await assert.rejects(
+    AI.chatCompletion(settings, [{ role: 'user', content: 'hi' }], {
+      fetchImpl: async () => { callsC++; return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: '' } }] }) }; }
+    }),
+    /模型返回内容为空/
+  );
+  assert.equal(callsC, 1);
 });

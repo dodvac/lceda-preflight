@@ -1,0 +1,67 @@
+{
+  "testedAt": "2026-12-24T07:27:18.542Z",
+  "result": {
+    "cleanedTables": [
+      {
+        "name": "自定义配置",
+        "beforePlanCount": 1,
+        "saveReturned": true
+      },
+      {
+        "name": "自定义配置1",
+        "beforePlanCount": 1,
+        "saveReturned": true
+      },
+      {
+        "name": "自定义配置2",
+        "beforePlanCount": 1,
+        "saveReturned": true
+      },
+      {
+        "name": "自定义配置3",
+        "beforePlanCount": 1,
+        "saveReturned": true
+      },
+      {
+        "name": "自定义配置4",
+        "beforePlanCount": 1,
+        "saveReturned": true
+      }
+    ],
+    "origCurName": "自定义配置",
+    "afterCleanAllTablesPlan": [],
+    "afterCleanCurPlan": 0,
+    "switchToToolMode": "ok",
+    "curInToolName": "Plan_Tool_Owned_Probe",
+    "curInToolHasPlan": 1,
+    "userTablesPlanDuringToolActive": [
+      {
+        "name": "自定义配置",
+        "plan": 0
+      },
+      {
+        "name": "自定义配置1",
+        "plan": 0
+      },
+      {
+        "name": "自定义配置2",
+        "plan": 0
+      },
+      {
+        "name": "自定义配置3",
+        "plan": 0
+      },
+      {
+        "name": "自定义配置4",
+        "plan": 0
+      }
+    ],
+    "switchBackMode": "ok",
+    "deletedToolTpl": true,
+    "finalCurName": "自定义配置",
+    "finalCurNameRestored": true,
+    "finalCurCfgExactMatch": true,
+    "finalAllTablesWithPlan": [],
+    "finalToolTplGone": true
+  }
+}

@@ -79,13 +79,19 @@
 
     var timeoutMs = opts.timeoutMs || 60000;
     var useJsonMode = opts.jsonMode !== false;
-    for (var attempt = 0; attempt < 2; attempt++) {
+    var curMaxTokens = opts.maxTokens;
+    var triedJsonFallback = false;
+    var triedTokenBump = false;
+    // 两种独立的单次重试：① 服务端不支持 response_format 时去掉该字段重试；② 思考链模型（如 Qwen3）
+    // 把 reasoning 与 content 共享 max_tokens 配额导致 content 为空且 finish_reason=length 时，提升 max_tokens 重试一次。
+    // 全程只使用 OpenAI 标准字段（messages / temperature / max_tokens / response_format），不发送任何厂商私有参数。
+    for (var attempt = 0; attempt < 4; attempt++) {
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var tm = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
       var res;
       try {
         var body = { model: settings.model, messages: messages, temperature: opts.temperature != null ? opts.temperature : 0.2, stream: false };
-        if (opts.maxTokens) body.max_tokens = opts.maxTokens;
+        if (curMaxTokens) body.max_tokens = curMaxTokens;
         if (useJsonMode) body.response_format = { type: 'json_object' };
         res = await doFetch(url, {
           method: 'POST',
@@ -105,19 +111,29 @@
       if (!res.ok) {
         var txt = '';
         try { txt = await res.text(); } catch (e) {}
-        if (res.status === 400 && useJsonMode && attempt === 0 && /response_format|json_object/i.test(txt)) {
+        if (res.status === 400 && useJsonMode && !triedJsonFallback && /response_format|json_object/i.test(txt)) {
+          triedJsonFallback = true;
           useJsonMode = false;
           continue;
         }
         throw new Error(classifyHttpError(res.status, txt));
       }
-      break;
+      var data = null;
+      try { data = await res.json(); } catch (e) { throw new Error('模型返回的不是合法 JSON，请确认 Base URL 为 OpenAI 兼容接口。'); }
+      var choice = (data && data.choices && data.choices[0]) || {};
+      var msg = choice.message || {};
+      var content = msg.content;
+      if (typeof content === 'string' && content.trim()) return content;
+      var reasoningLen = String(msg.reasoning || msg.reasoning_content || '').length;
+      var needMoreTokens = choice.finish_reason === 'length' || reasoningLen > 0;
+      if (!triedTokenBump && needMoreTokens && (!curMaxTokens || Number(curMaxTokens) < 16384)) {
+        triedTokenBump = true;
+        curMaxTokens = Math.max(4096, Math.ceil((Number(curMaxTokens) || 1200) * 4));
+        continue;
+      }
+      throw new Error('模型返回内容为空，请重试或更换模型。');
     }
-    var data = null;
-    try { data = await res.json(); } catch (e) { throw new Error('模型返回的不是合法 JSON，请确认 Base URL 为 OpenAI 兼容接口。'); }
-    var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    if (typeof content !== 'string' || !content.trim()) throw new Error('模型返回内容为空，请重试或更换模型。');
-    return content;
+    throw new Error('模型返回内容为空，请重试或更换模型。');
   }
 
   function extractJson(text) {
@@ -207,7 +223,7 @@
         valid.push(o);
       } else if (k === 'switchView') {
         var v = String(a.view || '');
-        if (['plan', 'impedance', 'process', 'report', 'ai'].indexOf(v) < 0) rejected.push({ action: k, reason: '未知页签 ' + v });
+        if (['plan', 'impedance', 'process', 'audit', 'report', 'ai'].indexOf(v) < 0) rejected.push({ action: k, reason: '未知页签 ' + v });
         else valid.push({ action: 'switchView', view: v });
       } else if (k === 'applyWidthsToCopy') {
         var sc = a.scope || 'controlled';
@@ -233,12 +249,12 @@
       '支持的动作类型（必须严格使用这些 action 名称和字段）：',
       '1. {"action":"setNetTarget","net":"网络名或关键字","kind":"single|diff|none","value":90} —— 给网络设目标阻抗。kind=diff 时 value 是差分阻抗（USB 常用 90，以太网/HDMI 常用 100，CAN/RS485 常用 120）；kind=single 时 value 是单端阻抗（如 50）；kind=none 时 value 可省略。net 可用关键字（如 "USB" 会匹配所有含 USB 的网络）。',
       '2. {"action":"setProcess","minTraceMm":0.15,"standardTraceMm":0.2,"impedanceTolerancePct":10} —— 微调板厂工艺参数（字段按需给，单位 mm / %）。',
-      '3. {"action":"setProcessPreset","preset":"reset|strict6|strict15|relax4"} —— 切换工艺档预设（reset 恢复默认，strict6 收紧到 6mil，strict15 收紧到 15mil，relax4 放宽到 4mil）。',
+      '3. {"action":"setProcessPreset","preset":"reset|strict6|strict15|relax4"} —— 切换工艺档预设（reset 恢复默认，strict6 最小线宽收紧到 6mil(0.152mm)，relax4 最小线宽放宽到 4mil(0.102mm)；strict15 是把最小线宽门槛提高到 15mil(0.381mm) 的粗线工艺演示档，用来演示加工门槛抬高导致阻抗线宽 FAIL，不是把走线改粗）。',
       '4. {"action":"planStackup","layers":2|4|6,"targetSingleZ0":50,"targetDiffZ0":90,"boardMm":1.6} —— 规划板层方案（boardMm 仅支持 1.0/1.2/1.6/2.0）。',
-      '5. {"action":"switchView","view":"plan|impedance|process|report"} —— 切换面板页签。',
+      '5. {"action":"switchView","view":"plan|impedance|process|audit|report|ai"} —— 切换面板页签（audit 为板子体检：相邻参考平面与铺地检查）。',
       '6. {"action":"applyWidthsToCopy","scope":"controlled|all"} —— 在自动副本上应用建议线宽并复验（不动原板）。只有用户明确要求「应用线宽/改走线到副本」才调用。',
-      '7. {"action":"applyRules","scope":"controlled"} —— 把建议线宽一键生成并写入 EDA 导线/差分规则。只有用户明确要求「写入规则/生成规则」才调用。',
-      '8. {"action":"restoreRules"} —— 还原上次规则写入前的 EDA 规则。',
+      '7. {"action":"applyRules","scope":"controlled"} —— 把建议线宽生成并写入 EDA 导线/差分规则（执行前会向用户弹出二次确认条，用户取消则不执行）。只有用户明确要求「写入规则/生成规则」才调用。',
+      '8. {"action":"restoreRules"} —— 还原上次规则写入前的 EDA 规则（执行前也会弹出二次确认条）。',
       '如果用户只是提问、要求解释、要求建议，不要调用写操作动作（actions 给空数组 [] 或仅 switchView），直接在 reply 里结合当前面板数据用中文简明回答（120 字以内）。',
       '拿不准的网络名优先用给出的真实网络列表里存在的名字作为 net 关键字。'
     ].join('\n');
@@ -260,7 +276,7 @@
       '下面给你的报告由本地工具按 IPC-2141A 近似式计算生成。请用中文、务实具体地解读，控制在 600 字以内，分 4 小节：',
       '1. 一句话结论：当前板子工艺与阻抗整体是否可行。',
       '2. 板层结构怎么选：结合报告里的 2/4/6 层对比，讲清为什么推荐某一层数（例如 4 层够用就不必上 6 层的原因，或 2 层线宽为什么太宽）。',
-      '3. 重点网络线宽/间距怎么调：引用报告里的具体网络名、当前值与建议值，按优先级给前 3~5 条调整建议。',
+      '3. 重点网络线宽/间距怎么调：引用报告里的具体网络名、当前值与建议值，按优先级给前 3~5 条调整建议；如果报告包含「参考平面与铺地体检（板子体检）」小节，结合其中的相邻参考平面覆盖结论提醒跨分割/参考缺失风险（晶振、低速控制等「不控」分组不要误建议控阻抗）。',
       '4. 落地步骤与下板提醒：告诉用户在本工具里怎么用「一键写入 EDA 规则」「在副本应用线宽复验」，并提醒公式为规划估算、正式阻抗以板厂阻抗报告为准。',
       '不要编造报告里没有的网络名或数值。'
     ].join('\n');

@@ -3,36 +3,49 @@
 <head>
 <meta charset="utf-8">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { width: 1280px; height: 800px; background: #0b1322; color: #e6edf7; font-family: "Microsoft YaHei", sans-serif; padding: 30px 44px; overflow: hidden; }
-  .bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 14px; margin-bottom: 18px; }
-  .bar h2 { font-size: 35px; color: #5eead4; }
-  .bar .sec { font-size: 20px; color: #94a3b8; }
-  .orig { background: linear-gradient(90deg, rgba(45,212,191,.16), rgba(56,189,248,.12)); border: 1px solid rgba(45,212,191,.5); border-radius: 14px; padding: 18px 24px; margin-bottom: 18px; }
-  .orig .k { font-size: 20px; color: #99f6e4; margin-bottom: 6px; }
-  .orig .v { font-size: 29px; font-weight: 700; color: #ffffff; letter-spacing: .5px; }
-  .picked { font-size: 23px; color: #fbbf24; margin-bottom: 16px; font-weight: 700; }
-  table { width: 100%; border-collapse: collapse; font-size: 21px; }
-  th { background: #16253f; color: #7dd3fc; padding: 10px 14px; text-align: left; }
-  td { padding: 15px 14px; border-bottom: 1px solid #1e293b; line-height: 1.42; color: #dbe4f0; font-size: 22px; }
-  td b { color: #5eead4; }
-  .summary { margin-top: 26px; background: rgba(52,211,153,.1); border-left: 5px solid #34d399; border-radius: 8px; padding: 16px 22px; font-size: 23px; color: #d1fae5; line-height: 1.5; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1280px;height:800px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#0b1220;color:#e5e7eb;padding:26px 36px;display:flex;flex-direction:column}
+  .strip{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+  .sc{background:#0f223b;border:1px solid #1e3a5f;border-top:3px solid #2dd4bf;border-radius:10px;padding:12px 15px}
+  .sc .t{font-size:18px;font-weight:800;color:#7dd3fc;margin-bottom:5px}
+  .sc .b{font-size:15px;color:#e2e8f0;line-height:1.4}
+  .hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1e3a5f;padding-bottom:10px;margin-bottom:12px}
+  .hd h2{font-size:29px;color:#5eead4;font-weight:800}
+  .hd span{font-size:16px;color:#94a3b8}
+  .dir{background:#0f223b;border:1px solid #1d4ed8;border-left:5px solid #38bdf8;border-radius:10px;padding:10px 18px;font-size:19px;line-height:1.42;color:#e0f2fe;margin-bottom:12px}
+  .dir b{color:#7dd3fc}
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:17px;background:#0f172a;border:1px solid #1e293b;border-radius:12px;overflow:hidden}
+  th,td{padding:11px 11px;text-align:left;border-bottom:1px solid #1e293b;vertical-align:middle;line-height:1.3}
+  th{background:#1e293b;color:#f8fafc;font-weight:800;font-size:17.5px}
+  th.last,td.last{background:rgba(20,83,45,.28)}
+  th.last{background:#134e4a;color:#99f6e4}
+  td.c1{width:20%;color:#93c5fd;font-weight:700}
+  .yes{color:#4ade80;font-weight:700}
+  .no{color:#f87171}
+  .part{color:#fbbf24}
+  .note{margin-top:12px;font-size:17px;color:#cbd5e1;background:#111c30;padding:10px 16px;border-radius:10px;line-height:1.4}
+  .foot{margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;font-size:15px;color:#94a3b8}
+  .foot b{color:#fde047}
 </style>
 </head>
 <body>
-<div class="bar"><h2>选定方向对照（没有跑题）</h2><span class="sec">工具生态赛道 · 官方参考方向逐句落地</span></div>
-<div class="orig">
-  <div class="k">官方参考方向原文（一字不差）</div>
-  <div class="v">开发一款叠层与阻抗规划助手，结合PCB工程及板厂工艺参数，辅助工程师规划板层结构和走线线宽</div>
-</div>
-<div class="picked">我们选定的方向就是这条官方参考方向本身：「叠层与阻抗规划助手」（不是另起炉灶的别的题目）</div>
+<div class="hd"><h2>选题方向与差异化：不做「网页计算器换皮」，不重复造 DRC</h2><span>工具生态赛道 · 叠层与阻抗规划助手</span></div>
+<div class="dir">官方参考方向：<b>「开发一款叠层与阻抗规划助手，结合PCB工程及板厂工艺参数，辅助工程师规划板层结构和走线线宽」</b>——所有核心功能均围绕这句话展开。</div>
 <table>
-  <tr><th style="width:230px">原文短语</th><th>本工具 v1.4.6 对应实现（桌面 APP「全在线」在线工程实测）</th></tr>
-  <tr><td><b>结合 PCB 工程</b></td><td>自动读当前在线 PCB 的真实叠层、铜层、1549 段走线与 785 个过孔（非手输计算器）</td></tr>
-  <tr><td><b>板厂工艺参数</b></td><td>直读 EDA 内置 6 套嘉立创官方工艺规则表 + 铜厚档 + 参数微调/导入与 10 项工艺对账</td></tr>
-  <tr><td><b>规划板层结构</b></td><td>2/4/6 层多组 PP 介质并排对比（9 行）+ 本地选型结论 + 在「规划副本」上切层试算</td></tr>
-  <tr><td><b>规划走线线宽</b></td><td>单端/差分阻抗实算与目标线宽反算；一键写入 EDA 规则（可还原）或副本改线宽复验</td></tr>
+  <tr><th>能力维度</th><th>网上阻抗计算器</th><th>EDA 自带规则管理</th><th>嘉立创 DRC</th><th class="last">本作品 v1.5.0</th></tr>
+  <tr><td class="c1">读真实工程叠层/网络</td><td class="no">✕ 手工填写厚度与 εr</td><td class="part">只存规则参数</td><td>读图元查间距</td><td class="last yes">✓ 直读叠层、走线、过孔、铺铜多边形</td></tr>
+  <tr><td class="c1">板厂工艺参数</td><td class="no">✕ 照 PDF 手抄</td><td class="part">可改但需手填核对</td><td class="no">与阻抗规划无关</td><td class="last yes">✓ 直读内置 6 套工艺表与铜厚档，自动换算 mm</td></tr>
+  <tr><td class="c1">2/4/6 层方案决策</td><td class="no">✕ 一次算一种</td><td class="no">✕ 不支持</td><td class="no">✕ 不支持</td><td class="last yes">✓ 共 9 组候选横比 + 本地「优先 4 层」结论</td></tr>
+  <tr><td class="c1">逐网络线宽与防误判</td><td class="no">✕ 不认识网络</td><td class="part">手动建规则绑网络</td><td class="no">✕ 不查阻抗目标</td><td class="last yes">✓ 单端/差分反算，排除电源/晶振/功率/PWM</td></tr>
+  <tr><td class="c1">参考平面跨分割</td><td class="no">✕ 无法得知</td><td class="no">✕ 不管布局</td><td class="no">✕ 不查相邻层覆盖</td><td class="last yes">✓ 板子体检 G01–G09 几何覆盖 + 画布定位高亮</td></tr>
+  <tr><td class="c1">落地执行与验证</td><td class="no">✕ 手抄结果回 EDA</td><td class="part">人工填表易漏</td><td class="no">只报错不帮规划</td><td class="last yes">✓ 规则写入+读回+还原落库；副本改宽复验</td></tr>
 </table>
-<div class="summary">一句话总结：我们做的就是官方这条参考方向本身——不只是手输参数算阻抗，而是直接把「读工程、读工艺、选叠层、算线宽、落到 EDA 规则与副本复验」串成闭环。</div>
+<div class="note">与已有工具的关系：<b>补充而非替代</b>——间距/短路/未连接交给嘉立创自带 DRC（体检 G08 仅提示实时 DRC 是否开启）；本工具补齐「画线前叠层线宽规划」和「相邻参考平面几何覆盖」两块空白，并把结果安全写进规则。</div>
+<div class="strip">
+  <div class="sc"><div class="t">直读真实工程 · 拒绝手抄</div><div class="b">叠层剖面、走线、过孔、铺铜多边形与嘉立创 6 套内置工艺表一次读全</div></div>
+  <div class="sc"><div class="t">画线前先定层 · 算得明白</div><div class="b">9 组叠层横比给结论，逐网络反算线宽并说清为什么排除电源/晶振/功率网</div></div>
+  <div class="sc"><div class="t">安全落地 · 不伤原板</div><div class="b">规则写后读回核对、一键还原落库；改线宽只在独立副本复验，一键删副本</div></div>
+</div>
+<div class="foot"><span>模型仅为可选中文指令入口：未配 Key 纯本地零联网 100% 可用</span><span>参赛话题 <b>#嘉立创EDA AI生态热身赛</b></span></div>
 </body>
 </html>

@@ -1,0 +1,45 @@
+{
+  "fullCycleOnFinalLogic": {
+    "preFixBusRet": true,
+    "preFixNameAfterBus": "JLCPCB Capability(Two Layers Board)",
+    "preFixOk": true,
+    "baselineName": "JLCPCB Capability(Two Layers Board)",
+    "writeReturned": true,
+    "midActiveName": "自定义配置5",
+    "addedDuringTrial": [
+      "自定义配置5"
+    ],
+    "restoreViaBus": true,
+    "fallbackUsed": false,
+    "nameAfterRestore": "JLCPCB Capability(Two Layers Board)",
+    "deletedTrialTpls": [
+      {
+        "name": "自定义配置5",
+        "ok": true
+      }
+    ],
+    "saveOk": true,
+    "endName": "JLCPCB Capability(Two Layers Board)",
+    "trackRulesSame": true,
+    "diffRulesSame": true,
+    "netRulesExactSame": true,
+    "allCfgExactSame": true,
+    "tplsLeftVsBefore": []
+  },
+  "freshCloudVerify": {
+    "activeRuleConfigName": "JLCPCB Capability(Two Layers Board)",
+    "planTrackRules": [],
+    "planNetBindings": 0,
+    "trackCount": 285,
+    "allUserTplNames": [
+      "自定义配置",
+      "自定义配置1",
+      "自定义配置2",
+      "自定义配置3",
+      "自定义配置4"
+    ],
+    "allTplsWithPlan": [],
+    "trackTupleSha256": "a2fa7004e9fd4b7736e65393355c2f84d701e2ff2f9d3a3cd0207a7b91136dfb",
+    "trackHashMatchesBaseline": true
+  }
+}
