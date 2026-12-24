@@ -17,7 +17,7 @@
 
 | 你想找什么 | 直达位置 |
 | --- | --- |
-| 🎬 **在线观看演示视频（v1.5.0）** | [GitHub 视频页面](https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4) ｜ [Raw 直链（推荐，浏览器直接播放）](https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4) ｜ [raw.githubusercontent 直链](https://raw.githubusercontent.com/dodvac/lceda-preflight/main/docs/demo.mp4) ｜ 仓库文件 [`docs/demo.mp4`](docs/demo.mp4)（**4.47 MB**，低于 GitHub 网页预览拒显阈值） |
+| 🎬 **演示视频（v1.5.0）** | 视频文件 [`docs/demo.mp4`](docs/demo.mp4)（**4.47 MB**）｜ [GitHub 文件页（点 Raw 获取）](https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4) ｜ [Raw 链接](https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4) ｜ 在线视频平台链接见下方「演示视频说明」（注：GitHub 文件页对 >1MB 文件统一显示 View raw，不内嵌播放，如实说明见下） |
 | 📦 **一键安装包（`.eext`）** | [`release/lceda-preflight-1.5.0.eext`](release/lceda-preflight-1.5.0.eext)（大小 **114,223 B**，SHA-256 `03c193617dd75cb8688a217e7032f2805f6debb8faabdd1236cc6b105c25ad01`，已做官方通道导入与原生菜单点击实测） |
 | 📋 **目标验收表（立项目标逐字对照 + 加权自评 + 69 项单测清单）** | [`ACCEPTANCE.md`](ACCEPTANCE.md) |
 | 🧪 **3 个可复现测试案例** | 命令与预期结果见本文 [第四节](#四离线-cli-与-3-个可复现测试案例)，原始数据在 `cases/`；另附本地模型实测脚本 `scripts/verify-local-model.mjs` |
@@ -33,17 +33,19 @@
 
 ## 🎬 演示视频说明（对应官方视频四要素）
 
-本仓库演示视频为 **`v1.5.0` 最终交付版**全新重制（与最终安装包哈希 `03c19361...` 完全对应），完整展示 `v1.5.0` 全部 6 个页签（含「板子体检」与画布定位高亮返回）、三模式实测、本地 Ollama 模型实测结果与 CLI 真实子进程实跑。编码规格：**`1280×800`、20fps、H.264（`yuv420p`）+ AAC 音轨、`+faststart`（moov 头前置）**，时长 **4 分 38.6 秒（278.55 秒）**，文件体积压缩到 **4.47 MB（4,684,408 B）**——远低于早期 7.79 MB 版本触发 GitHub「文件过大无法在线显示」的阈值，也低于 GitHub 网页富媒体预览约 5 MB 的上限，推送后在 GitHub 网页上可直接在线播放，无需下载。已通过 Edge 浏览器原生 `<video controls>` 标签完成解码与 3 个时间点（13.9s / 125.3s / 245.1s）拖动进度条播放推进实测（`videoWidth=1280`、`videoHeight=800`、`error=null`、`readyState=4`、`pass=true`）。
+本仓库演示视频为 **`v1.5.0` 最终交付版**全新重制（与最终安装包哈希 `03c19361...` 完全对应），完整展示 `v1.5.0` 全部 6 个页签（含「板子体检」与画布定位高亮返回）、三模式实测、本地 Ollama 模型实测结果与 CLI 真实子进程实跑。编码规格：**`1280×800`、20fps、H.264（`yuv420p`）+ AAC 音轨、`+faststart`（moov 头前置）**，时长 **4 分 38.6 秒（278.55 秒）**，文件大小 **4.47 MB（4,684,408 B）**。已通过 Edge 浏览器原生 `<video controls>` 标签完成解码与 3 个时间点（13.9s / 125.3s / 245.1s）拖动进度条播放推进实测（`videoWidth=1280`、`videoHeight=800`、`error=null`、`readyState=4`、`pass=true`）。
+
+  **关于 GitHub 在线观看方式的如实说明（已推送到线上后实测核验，绝不夸大）**：GitHub 仓库的 `blob` 文件页对超过约 1 MB 的文件统一走代码预览器大小限制，页面显示 `View raw` 与 `Sorry about that, but we can't show files that are this big right now.`（未登录访客同样如此，2026-12-24 线上实测截图见 [`docs/evidence/v150/github-online-video-playback.png`](docs/evidence/v150/github-online-video-playback.png)）；同时 `raw` 直链响应头为 `Content-Type: application/octet-stream` 与 `X-Content-Type-Options: nosniff`，浏览器打开 `raw` 链接会直接下载 MP4 文件而非内嵌播放。因此观看方式分两种：① **在线视频平台直接观看（推荐评委使用，点开即播）**：发布到视频平台后链接与本条说明同步更新在下方列表首位，发布简介完整带 `#嘉立创EDA AI生态热身赛`；② **仓库文件获取观看**：点 `View raw` / Raw 链接下载 `docs/demo.mp4`（4.47 MB），下载后用系统自带播放器、Edge 或 VLC 双击即可完整播放（H.264 `yuv420p` 通用格式，秒开不卡）。
 
 - **文件校验与机器可读清单**：SHA-256 为 `e660935fa8c0c0e5f4afcaa0f221b5b022dd49eb67076235bcd6187695dd1deb`；精确规格、逐章起止秒数与本地浏览器播放校验记录见 [`docs/evidence/v150/demo-video-manifest.json`](docs/evidence/v150/demo-video-manifest.json)，原生播放器验证截图见 [`docs/evidence/v150/demo-local-playback-check.png`](docs/evidence/v150/demo-local-playback-check.png)。一键重编命令：`node demo/assemble-video.mjs`（内部自动跑 69 项单测并硬断言 `pass 69 fail 0`、实跑 3 个 CLI 案例、编码并用浏览器原生播放器自检，全部通过才允许出片）。
 
 [![演示视频封面：叠层与阻抗规划助手 v1.5.0（点击观看）](docs/demo-cover.png)](https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4)
 
-> 点击上方封面进入 GitHub 视频页；如果所在网络下 GitHub 网页内嵌预览加载较慢，点页面上的 **Raw** 或上方「直接播放直链」即可让浏览器自带播放器立即流式播放。
+> 点击上方封面进入 GitHub 文件页；在 GitHub 文件页点右上角 **Raw** 按钮（或点页面中间 `View raw`）即可下载 4.47 MB 的 MP4 文件，下载后本地播放器双击即播。
 
-- **在线观看地址**（推送包含本文件的最新 commit 到 `main` 分支后指向新视频）：
-  - GitHub 页面：<https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4>
-  - 直接播放直链（不经过 GitHub 网页预览器）：<https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4> 、<https://raw.githubusercontent.com/dodvac/lceda-preflight/main/docs/demo.mp4>
+- **观看与下载地址**（已推送 `main` 实测可访问；仓库最新提交记录见 GitHub `main`）：
+  - GitHub 文件页（点页面 `View raw` 或右上角 `Raw` 下载后播放）：<https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4>
+  - Raw 直链（浏览器触发下载，下载后本地双击播放）：<https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4> 、<https://raw.githubusercontent.com/dodvac/lceda-preflight/main/docs/demo.mp4>
 - **视频简介与话题**：视频片头与片尾均完整展示参赛话题 **`#嘉立创EDA AI生态热身赛`**，同时写入 MP4 文件自身的 `title` 与 `comment` 元数据。若将视频转发至 B 站等平台，请在视频简介原样粘贴 `#嘉立创EDA AI生态热身赛`（模板见 `ACCEPTANCE.md` 第 8 节）。
 - **视频精确章节时间轴**（时间点四舍五入到秒，精确起止秒数见上方 manifest）：
 

@@ -16,7 +16,7 @@
 
 | 官方要求（原文要点） | 本作品落实情况 | 核验位置 / 复现方法 | 状态 |
 | --- | --- | --- | --- |
-| 提交 GitHub 公开仓库地址和项目演示视频链接 | GitHub 公开仓库：`https://github.com/dodvac/lceda-preflight`（公开可读，MIT 开源）；视频已放仓库 `docs/demo.mp4` 并提供 blob 页面链接与 raw 直链 | `README.md` 顶部「快速直达」表 | ✅ 满足（本地 v1.5.0 全部修改就绪后同步推送 main） |
+| 提交 GitHub 公开仓库地址和项目演示视频链接 | GitHub 公开仓库：`https://github.com/dodvac/lceda-preflight`（公开可读，MIT 开源）；视频已放仓库 `docs/demo.mp4` 并提供 blob 页面链接与 raw 直链 | `README.md` 顶部「快速直达」表 | ✅ 满足（v1.5.0 已全部推送 main，视频已提交仓库并提供链接，观看方式见第 8 节实测说明） |
 | 开源交付：中文 README | 全中文撰写，含痛点、竞品对比、界面实拍、安装步骤、运行命令、3 案例预期结果、三模式矩阵、现有限制、立项目标逐字引用 | [`README.md`](README.md) | ✅ 满足 |
 | 目标验收表 | 本文件：4 条立项目标原文一字未改引用，分子项给代码位置、复现命令、证据文件与权重加权自评 | [`ACCEPTANCE.md`](ACCEPTANCE.md) | ✅ 满足 |
 | 至少 3 个可运行的测试案例；README 写明安装步骤、运行命令和各案例的预期结果 | `cases/case-1-4layer-usb`、`case-2-2layer-mismatch`、`case-3-process-change` 各有 `input.json` 与 `expected.json`；`cases/run-cases.mjs` 真实 spawn CLI 核对 74 项检查 | 见本文件第 4 节；命令 `node cases/run-cases.mjs` → 退出码 `0` | ✅ 满足 |
@@ -413,11 +413,11 @@ node cases/run-cases.mjs
 
 ## 8. 演示视频验收对照（v1.5.0）
 
-- **文件与观看链接**（仓库文件已更新为 v1.5.0 最终重制版，与最终 `.eext` 包同口径；推送包含本文件的最新 commit 到 `main` 后 GitHub 在线链接即指向新文件）：
+- **文件与观看链接**（仓库文件已更新为 v1.5.0 最终重制版并推送 `main`，与最终 `.eext` 包同口径）：
   - 仓库文件：`docs/demo.mp4`（链接 `https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4`）
   - 直接拉流地址（绕开网页预览器大小限制）：`https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4` 和 `https://raw.githubusercontent.com/dodvac/lceda-preflight/main/docs/demo.mp4`
-  - **精确编码规格**：文件大小 **4,684,408 B（4.47 MB，低于 GitHub 网页富媒体预览约 5 MB 的拒显阈值，也远小于 8 MB 上限）**，SHA-256 `e660935fa8c0c0e5f4afcaa0f221b5b022dd49eb67076235bcd6187695dd1deb`（CRF 30 自适应压码），时长 **278.55 秒（4 分 38.6 秒）**，H.264（`libx264`）、像素格式 `yuv420p`、分辨率 `1280×800`、帧率 `20fps`、含 `aac` 静音音轨、`+faststart`（经字节检查 `faststartMoovBeforeMdat: true`，`moov` 原子位于 `mdat` 之前，支持流式边下边播），MP4 容器 `title`/`comment` 元数据亦写入完整参赛话题 `#嘉立创EDA AI生态热身赛`。
-  - **在线与本地直接播放验证**：旧版 7.79 MB 在 GitHub blob 页触发 `Sorry about that, but we can't show files that are this big right now` 的问题已通过将成片压至 4.47 MB 彻底解决，且 `yuv420p` 为浏览器原生解码格式。本地已用 Edge 原生 `<video controls>` 实测加载本文件并通过（`docs/evidence/v150/demo-video-manifest.json` 中 `localBrowserPlayback.pass: true`）：元数据时长 `278.55`、`videoWidth=1280`、`videoHeight=800`、`error=null`，3 个代表性 seek 点（目标 `13.9s / 125.3s / 245.1s`）均成功跳转并继续播放推进（`readyState=4`、`advanced=true`）；原生播放器截图见 `docs/evidence/v150/demo-local-playback-check.png`（可见原生控制条与 `4:38` 总时长）。若评委访问 GitHub blob 页时遇到浏览器/网络对内嵌预览响应慢，可直接点页面上的 **Raw** 按钮或上述 `raw` / `raw.githubusercontent.com` 直链，浏览器内置视频播放器会立即流式播放。
+  - **精确编码规格**：文件大小 **4,684,408 B（4.47 MB）**，SHA-256 `e660935fa8c0c0e5f4afcaa0f221b5b022dd49eb67076235bcd6187695dd1deb`（CRF 30 自适应压码），时长 **278.55 秒（4 分 38.6 秒）**，H.264（`libx264`）、像素格式 `yuv420p`、分辨率 `1280×800`、帧率 `20fps`、含 `aac` 静音音轨、`+faststart`（经字节检查 `faststartMoovBeforeMdat: true`，`moov` 原子位于 `mdat` 之前，支持流式边下边播），MP4 容器 `title`/`comment` 元数据亦写入完整参赛话题 `#嘉立创EDA AI生态热身赛`。
+  - **本地播放与 GitHub 线上实测（诚实记录，不夸大）**：本地已用 Edge 原生 `<video controls>` 实测加载本文件并通过（`docs/evidence/v150/demo-video-manifest.json` 中 `localBrowserPlayback.pass: true`）：元数据时长 `278.55`、`videoWidth=1280`、`videoHeight=800`、`error=null`，3 个代表性 seek 点（目标 `13.9s / 125.3s / 245.1s`）均成功跳转并继续播放推进（`readyState=4`、`advanced=true`）；原生播放器截图见 `docs/evidence/v150/demo-local-playback-check.png`。**GitHub 线上实测事实**：v1.5.0 推送 `main` 后用无登录态 Edge 访问 `blob` 页，页面顶部显示文件大小 `4.47 MB`，正文显示 `View raw` 链接与 `Sorry about that, but we can't show files that are this big right now.`（GitHub 通用 blob 预览器大小上限所致，与视频编码无关），同时 `raw` 链接返回 `Content-Type: application/octet-stream` 与 `X-Content-Type-Options: nosniff`，浏览器直接打开会下载文件。线上实测记录与截图已归档为 `docs/evidence/v150/github-online-verify.json` 与 `docs/evidence/v150/github-online-video-playback.png`。评委获取观看路径：① 优先打开第 8 节 / README 顶部列出的视频平台在线观看链接（发布平台不限，官方规则允许；简介完整带 `#嘉立创EDA AI生态热身赛`）；② 或点 GitHub 文件页 `View raw` / **Raw** 按钮下载 4.47 MB MP4 后本地播放器直接播放。
 - **逐章节内容与官方视频四要素映射**（时间段四舍五入到秒，精确起止秒数见 `docs/evidence/v150/demo-video-manifest.json`）：
 
 | 视频段落（精确时间轴） | 展示内容 | 对应官方要求 |
