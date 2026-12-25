@@ -1,0 +1,39 @@
+{
+  "startedAt": "2026-12-25T02:04:45.788Z",
+  "steps": {
+    "initialPcbs": [
+      {
+        "name": "PCB1",
+        "uuid": "3bdba4c37dccc493"
+      },
+      {
+        "name": "PCB1_规划副本",
+        "uuid": "779f506e916bcfb3"
+      }
+    ],
+    "origBefore": {
+      "count": 1549,
+      "vias": 785,
+      "hash": "c0c2fe5b6635da7669cda37e2eeb2348dbabde551cbd97207e7cfa6c5673c46b"
+    },
+    "deleteApiResult": {
+      "ret": true
+    },
+    "deletedInSession": true,
+    "afterReloadPcbs": [
+      {
+        "name": "PCB1",
+        "uuid": "3bdba4c37dccc493"
+      }
+    ],
+    "origAfterReload": {
+      "count": 1549,
+      "vias": 785,
+      "hash": "c0c2fe5b6635da7669cda37e2eeb2348dbabde551cbd97207e7cfa6c5673c46b"
+    },
+    "cloudStaleCopyRemovedVerified": true,
+    "importToast": [
+      "扩展 叠层与阻抗规划 v1.5.1 更新成功！"
+    ]
+  }
+}

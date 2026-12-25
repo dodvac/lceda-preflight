@@ -8,6 +8,15 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// [v1.5.1 PROTECTION] 本脚本是 v1.5.0 用静态截图拼合旧视频的归档脚本。
+// 当前交付的 docs/demo.mp4 是 v1.5.1 真机实时鼠标操作录屏（由 demo/live-record/ 下的脚本生成）。
+// 为防止误运行把实时录屏覆盖成截图拼版，本脚本默认拒绝运行；如仅需做历史归档实验，请显式设置环境变量 ALLOW_LEGACY_VIDEO_ASSEMBLE=1。
+if (process.env.ALLOW_LEGACY_VIDEO_ASSEMBLE !== '1') {
+  console.error('[已拦截] 这是 v1.5.0 旧的截图拼版脚本，运行它会覆盖当前的 v1.5.1 真机实时录屏 docs/demo.mp4！\n' +
+    'v1.5.1 的实时录屏脚本请见 demo/live-record/；日常功能验证请直接运行 npm test 与 npm run test:e2e。');
+  process.exit(2);
+}
+
 
 const REPO = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const BUILD = process.env.DEMO_OUT || path.join(REPO, 'demo', '.build');

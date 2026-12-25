@@ -19,12 +19,12 @@ description: "嘉立创EDA 叠层与阻抗规划助手（v1.5.0）：结合当�
 
 ## 一、EDA 扩展（主入口）
 
-- **成品安装包**：`release/lceda-preflight-1.5.0.eext`（`extension/extension.json` 与 `package.json` 版本均为 `1.5.0`；UUID `6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c`）。
-  - 定稿包大小：**114,223 字节**（约 111.5 KB）；SHA-256：`03c193617dd75cb8688a217e7032f2805f6debb8faabdd1236cc6b105c25ad01`（包内 7 文件与 `extension/` 源码逐字节一致）。
+- **成品安装包**：`release/lceda-preflight-1.5.1.eext`（`extension/extension.json` 与 `package.json` 版本均为 `1.5.1`；UUID `6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c`）。
+  - 定稿包大小：**112,464 字节**（约 109.8 KB）；SHA-256：`78ab5711fceb92e4713bac12c8b0afc8f24b1ce4550ef6edcee510dc4ee01e56`（包内 7 文件与 `extension/` 源码逐字节一致）。
 - **安装步骤**（提示用户照做）：
   1. 嘉立创EDA 顶部菜单 **高级 → 扩展管理器(E)...**。
   2. **必须先切到「已安装」页签**（停留在「发现/在线」页签时，自动化脚本向 `input[type=file]` 塞文件可能不触发导入，手动导入也可能入口不对）。
-  3. 点「导入扩展」选择 `release/lceda-preflight-1.5.0.eext`，提示导入/更新成功后关闭扩展管理器。
+  3. 点「导入扩展」选择 `release/lceda-preflight-1.5.1.eext`，提示导入/更新成功后关闭扩展管理器。
   4. **三种运行模式扩展列表互相独立（极其重要）**：嘉立创EDA 的 `ONLINE`（全在线，原生蓝标「全在线」）、`HALF_OFFLINE`（半离线，原生蓝标「半离线」）、`OFFLINE`（全离线，原生蓝标「**全离线**」，不是「离线」二字）三套工作区的扩展列表互相隔离。如果用户在全在线下装好了，切到全离线看不到菜单，必须切到全离线模式后重新进「扩展管理器 → 已安装」再导入一次同一个 `.eext`。
   5. 另外：官方 `mode.switch` API 不支持从全在线运行中热切到半离线或全离线（返回 `online-mode`），需要按目标模式各自启动客户端使用。
   6. **「外部交互」权限**：实测官方导入后默认 `isEnable=true`、`isAllowExternalInteractions=false`。纯本地功能不需要该权限；使用 AI 助手时建议在「扩展管理器 → 已安装」中为本扩展开启「外部交互」（自动化可用官方消息总线 `extensionApi.setExtensionStatus`，参数 `{ uuid, statusName:'isAllowExternalInteractions', status:true }`），然后刷新/重启一次编辑器窗口让扩展入口正常加载。开启后官方原生面板 iframe 内原生 `fetch` 连本机 Ollama 已实测成功。
@@ -80,10 +80,9 @@ description: "嘉立创EDA 叠层与阻抗规划助手（v1.5.0）：结合当�
    - **切回表名**：若备份表名与当前表名不一致（尤其是下面第 5 点内置表自动另存情形），优先通过宿主消息总线（`window.parent.gVars.extensionApiMessageBus2` 等）调用 `extensionApi.PCB_Drc.overwriteCurrentRuleConfiguration`，同时传 `{ ruleConfiguration: b.config, configName: b.name }` 并**严格检查返回值为 `true`**；总线不可用或返回非 `true` 时回退 `writeCurrentRulesVerified` 公开 API 再补一次表名恢复尝试。（源码根因：`getAllRuleConfigurations()` 返回的模板 `config` 缺少 `Creepage Distance` 等默认必填规则字段，直接拿它传 `configName` 会被 `validateDefaultRulers` 拒绝返回 `false`；只有用备份的完整当前 `b.config` 才能通过校验。）
    - **恢复完整网络绑定**：写回 `b.netRules` 全量快照，若读回发现仍有偏差自动收敛重试一次。
    - **清理本次新增的临时模板**：只有当某模板名**同时满足**① 不在 `b.userTplNames` 中、② 不等于备份表名 `b.name`、③ 不等于当前激活表名（非激活）这三重条件时才调用 `deleteRuleConfiguration(name)` 删除，**绝不动用户原有模板和当前激活模板**，删后再核对一次表名与规则没漂移。
-   - **显式 `E.pcb_Document.save()` 落库**（45s 超时保护）并等待约 2 秒后再做最终读回。**这一点口径必须准确**：
-     - 插件**从不发送 Ctrl+S、从不主动保存试算中的规则或副本改动**；
-     - 插件**只在用户点击「还原写入前规则」把原始快照恢复之后**，调用 1 次官方 `E.pcb_Document.save()` 把**已恢复原状的规则与表名**落库。这是为了防止全在线模式下 EDA 后台异步同步队列被提前关闭的进程掐断、导致云端重开残留 `Plan_` 规则。
-     - 若 `Rule`、`Net` 绑定、表名全部一致则明确提示「已 100% 还原……已保存落库」；若仅 `Safe Spacing` 对称矩阵个别镜像单元被 EDA 自动规范化补齐而核心 Track/差分规则、表名、全部绑定一致（TB4 实测 6 个镜像格 `12.0~12.5`），面板会**如实说明不虚报整体 JSON 100%**。
+   - **会话内还原，绝不调用 `pcb_Document.save()` 保存整板（v1.5.1 重要安全边界）**：恢复完成后等待约 0.5s 再做读回核对，并明确提示用户未替其按 Ctrl+S。**这一点口径必须准确**：
+     - 插件**从不发送 Ctrl+S、从不主动保存试算中的规则或副本改动**；在还原阶段也**从不调用 `E.pcb_Document.save()`**（v1.5.0 曾调用过一次，v1.5.1 已删除，避免把用户画布上未确认的走线改动连带保存到云端）。规则内容、表名与临时模板在当前会话内已 100% 还原；如用户希望将规则固化到云端，提醒其在确认画布无误后自行按一次 Ctrl+S。
+     - 若 `Rule`、`Net` 绑定、表名全部一致则明确提示「已 100% 还原……未替你按 Ctrl+S」；若仅 `Safe Spacing` 对称矩阵个别镜像单元被 EDA 自动规范化补齐而核心 Track/差分规则、表名、全部绑定一致（TB4 实测 6 个镜像格 `12.0~12.5`），面板会**如实说明不虚报整体 JSON 100%**。
 5. **嘉立创内置工艺表的保护性自动另存机制（源码级事实，遇到时如实解释，别当 Bug 慌）**：
    - 嘉立创公开 API `pcb_Drc.overwriteCurrentRuleConfiguration` 的宿主源码规定：当当前激活的 `ruleTemplateName` 属于 6 套内置表 `JLCPCB Capability(...)` 之一时，宿主会**自动把修改另存为一张新自定义规则表（如用户原本有 `自定义配置`~`自定义配置4`，新表就叫 `自定义配置5`）**，避免用户直接污染官方内置工艺表。
    - 因此 v1.5.0 在检测到原激活表名是 `JLCPCB Capability(...)` 且发生了自动另存时，会在面板成功横幅和提示中如实写明：「EDA 按其保护机制自动将试算修改另存为自定义规则表『xxx』，还原时会自动切回原内置表并清理这张临时表」。实测证明这套闭环能把内置表名、全部绑定和模板库在全新实例从云端重拉后恢复到原始状态（见 `docs/evidence/v150/tb4-template-name-restore-proof.json`）。
@@ -201,7 +200,7 @@ node scripts/run-e2e.mjs
 3. **普通版无正式 DFM**：`getDfmAvailability()` 为 `false` 时，工艺对账用的是 EDA 内置嘉立创工艺规则表与几何参数做阈值对账，不等同板厂正式 CAM 审核报告。
 4. **原板保护口径（两层分开讲清楚）**：
    - **原板图元（走线/过孔/铺铜/板框/叠层铜层数）**：扩展从不修改原板图元（走线线宽和层数修改全部在独立规划副本上做）。四块真实板实测走线哈希前后不变，本地 `.eprj2` 原件 SHA-256 不变。
-   - **规则配置**：写规则会写入当前会话规则配置使 EDA 标脏。工具写前自动备份快照，用户点「还原写入前规则」后恢复规则内容、表名、清理临时模板并显式 `pcb_Document.save()` 落库（已在全新会话从云端重拉两块在线工程验证 `Plan_` 残留为 0）。提醒用户：**试算规则未还原前不要自己手动 Ctrl+S 保存原工程**；遇到 EDA 原生「复制图页需要保存后进行」弹窗工具只点【否】，若因此未建成副本，请让用户自行决定是否先保存原工程（工具绝不替用户点【是】或发 Ctrl+S）。
+   - **规则配置**：写规则会写入当前会话规则配置使 EDA 标脏。工具写前自动备份快照，用户点「还原写入前规则」后在当前会话恢复规则内容、表名、清理临时模板并读回核对（v1.5.1 起不调用 `pcb_Document.save()`、不自动保存整板；如用户想把规则持久化到云端，提醒其确认画布无误后自行按 Ctrl+S）。提醒用户：**试算规则未还原前不要自己手动 Ctrl+S 保存原工程**；遇到 EDA 原生「复制图页需要保存后进行」弹窗工具只点【否】；v1.5.1 起若未弹保存提示但仍未拿到副本会自动安全重试 1 次，仍失败则请让用户自行决定是否先保存原工程（工具绝不替用户点【是】或发 Ctrl+S）。另注：EDA 有未保存修改时原生 `copyPcb` 会拒绝执行，这是嘉立创官方限制而非工具故障。
 5. **AI 诚实口径**：可选 OpenAI 兼容模型指令入口，未配 Key 时纯本地零联网全功能可用。**本地开源模型已实测**：本机 Ollama 0.35.1 运行 `qwen3:4b`（通义千问开源权重，本地推理），`node scripts/verify-local-model.mjs` 8/8 样例通过（`docs/evidence/v150/model-local-qwen3-run.json`），官方安装 `.eext` 原生面板 iframe 内 AI 5 步链路 5/5 通过（`docs/evidence/v150/eda-live-ai-local-ollama.json`）。**商业付费云端大模型 API 未实测，云端实测厂商数为 0**：本地 Ollama 开源权重推理绝不能说成阿里云百炼/OpenAI 商业 API 实测通过，也不要把协议模拟桩测试说成真实模型测试。
 6. **仓库真实交付文件核验**：写文档或向评委承诺任何文件/截图路径前，先用 `Test-Path` 或 `ls` 确认文件真实存在于 `D:\lceda-preflight` 下（不要引用旧版 1.4.6/1.4.8 截图冒充 v1.5.0 新功能）。当前推荐证据都在 `docs/evidence/v150/`、`docs/screenshots/online-v150/` 和 `docs/screenshots/modes/`。
 
@@ -209,7 +208,7 @@ node scripts/run-e2e.mjs
 
 ## 五、非主线功能说明（保留兼容，不主推）
 
-CLI 中保留了立项方向聚焦前遗留的早期子命令：`check`（离线 `.eprj3` 原理图规则检查）、`workbench`（早期可视化工作台）、`revise`（器件替换副本与复验）以及 `rules`。**它们不属于本次「叠层与阻抗规划助手」赛道主线**，不要向用户主推，也不要在验收材料里拿 `LED 过流`、`R1 换 C21190` 之类的旧案例冒充当本次阻抗案例。主线统一是 **EDA 扩展 6 页签面板 + CLI `plan` + `cases/` 下 3 个阻抗与叠层案例**。单测中保留了早期 `preflight.test.js`/`revise.test.js`/`workbench.test.js` 共 10 项作为向后兼容回归（总计 69 项里主线相关测试为 59 项）。
+CLI 中保留了立项方向聚焦前遗留的早期子命令：`check`（离线 `.eprj3` 原理图规则检查）、`workbench`（早期可视化工作台）、`revise`（器件替换副本与复验）以及 `rules`。**它们不属于本次「叠层与阻抗规划助手」赛道主线**，不要向用户主推，也不要在验收材料里拿 `LED 过流`、`R1 换 C21190` 之类的旧案例冒充当本次阻抗案例。主线统一是 **EDA 扩展 6 页签面板 + CLI `plan` + `cases/` 下 3 个阻抗与叠层案例**。默认 `npm test`（`node --test test/*.test.js`）为 69 项纯离线单测，不联网、不需要官方 CLI 登录态；联网拉取立创商城 `C21190` 的集成测试已移至 `npm run test:revise-integration`（位于 `integration-tests/revise-cli-integration.mjs`），不要把它加回 `test/` 目录导致评委断网报错。单测中保留了早期 `preflight.test.js`/`revise.test.js`/`workbench.test.js` 共 10 项作为向后兼容回归（总计 69 项里主线相关测试为 59 项）。
 
 ## 六、核心代码位置速查
 

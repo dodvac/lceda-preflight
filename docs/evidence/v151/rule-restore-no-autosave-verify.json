@@ -1,0 +1,17 @@
+{
+  "versionBadge": "v1.5.1",
+  "importToast": "扩展 叠层与阻抗规划 v1.5.1 更新成功！",
+  "beforeRulesName": "自定义配置",
+  "afterRestoreName": "自定义配置",
+  "cfgByteSame": true,
+  "writeSaveCalls": 0,
+  "totalSaveCallsAfterRestore": 0,
+  "restoreNotice": "规则还原完成：已 100% 还原到写入前规则（规则定义、网络绑定与规则表名「自定义配置」均已读回核对一致；按安全约定本工具未替你按 Ctrl+S 保存工程，如需固化到云端请确认画布无误后自行按 Ctrl+S）。\n×",
+  "origTraceBefore": 1549,
+  "origTraceAfter": 1549,
+  "origTraceHashSame": true,
+  "pcbsAfter": [
+    "PCB1"
+  ],
+  "networkPostSaveLikeCount": 0
+}

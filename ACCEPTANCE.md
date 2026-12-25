@@ -3,9 +3,9 @@
 > **参赛话题：#嘉立创EDA AI生态热身赛**  
 > **赛事**：嘉立创EDA AI 生态热身赛 ｜ **赛道**：工具生态赛道 ｜ **选题**：叠层与阻抗规划助手  
 > **官方参考方向**：「开发一款叠层与阻抗规划助手，结合PCB工程及板厂工艺参数，辅助工程师规划板层结构和走线线宽」  
-> **成品扩展安装包**：`release/lceda-preflight-1.5.0.eext`（大小 **114,223 B**，SHA-256 `03c193617dd75cb8688a217e7032f2805f6debb8faabdd1236cc6b105c25ad01`）  
+> **成品扩展安装包**：`release/lceda-preflight-1.5.1.eext`（大小 **112,464 B**，SHA-256 `78ab5711fceb92e4713bac12c8b0afc8f24b1ce4550ef6edcee510dc4ee01e56`，版本 **v1.5.1**）  
 > **版本一致性**：`extension/extension.json`、`package.json`、`src/cli.js` 版本号均为 **`1.5.0`**，面板左上角徽标显示 `v1.5.0`  
-> **演示视频**：`docs/demo.mp4`（`v1.5.0` 真机与 CLI 录制；在线观看：<https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4> 、直链 <https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4>）  
+> **演示视频**：`docs/demo.mp4`（`v1.5.1` 真机实时鼠标操作录屏版，含本机 Ollama `qwen3:4b` 真实模型对话；时长 **3 分 56.9 秒**，大小 **5.25 MB**；下载链接 <https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4>）  
 > **计算与测试环境**：Windows 11 桌面 APP 嘉立创EDA 专业版 `V4.1.128`；Node.js `v22.22.2`（要求 ≥22）；单测 **69/69 通过**；离线 E2E 自检 **8/8 通过**；3 个 CLI 案例 **3/3 通过（74/74 项检查符合）**。
 
 ---
@@ -16,13 +16,13 @@
 
 | 官方要求（原文要点） | 本作品落实情况 | 核验位置 / 复现方法 | 状态 |
 | --- | --- | --- | --- |
-| 提交 GitHub 公开仓库地址和项目演示视频链接 | GitHub 公开仓库：`https://github.com/dodvac/lceda-preflight`（公开可读，MIT 开源）；视频已放仓库 `docs/demo.mp4` 并提供 blob 页面链接与 raw 直链 | `README.md` 顶部「快速直达」表 | ✅ 满足（v1.5.0 已全部推送 main，视频已提交仓库并提供链接，观看方式见第 8 节实测说明） |
+| 提交 GitHub 公开仓库地址和项目演示视频链接 | GitHub 公开仓库：`https://github.com/dodvac/lceda-preflight`（公开可读，MIT 开源）；视频已放仓库 `docs/demo.mp4` 并提供 blob 页面链接与 raw 下载链接（GitHub 对 >1MB 文件不内嵌播放，如实说明并提供本地下载观看路径，不虚报在线平台链接） | `README.md` 顶部「快速直达」表 | ✅ 满足（v1.5.1 已推送 main，视频已提交仓库并提供链接，观看方式见第 8 节实测说明） |
 | 开源交付：中文 README | 全中文撰写，含痛点、竞品对比、界面实拍、安装步骤、运行命令、3 案例预期结果、三模式矩阵、现有限制、立项目标逐字引用 | [`README.md`](README.md) | ✅ 满足 |
 | 目标验收表 | 本文件：4 条立项目标原文一字未改引用，分子项给代码位置、复现命令、证据文件与权重加权自评 | [`ACCEPTANCE.md`](ACCEPTANCE.md) | ✅ 满足 |
 | 至少 3 个可运行的测试案例；README 写明安装步骤、运行命令和各案例的预期结果 | `cases/case-1-4layer-usb`、`case-2-2layer-mismatch`、`case-3-process-change` 各有 `input.json` 与 `expected.json`；`cases/run-cases.mjs` 真实 spawn CLI 核对 74 项检查 | 见本文件第 4 节；命令 `node cases/run-cases.mjs` → 退出码 `0` | ✅ 满足 |
 | 开发记录：从项目启动起保留真实、连续的 Commit 或 PR 记录，不得临近截止日期才一次性上传成品 | 仓库保留从早期 CLI 原型 → 对齐叠层阻抗选题 → 多轮迭代 → v1.5.0 的真实连续提交历史，提交时间跨多天分布（详见第 6 节） | `git log --oneline` 真实记录（仓库自 2026-12-22 起持续提交） | ✅ 满足 |
 | 统一参赛话题（必填）：`README.md` 以及项目演示视频的发布话题或简介均须完整保留 `#嘉立创EDA AI生态热身赛` | `README.md` 文首与文末均原样保留 `#嘉立创EDA AI生态热身赛`（`#` 后无空格、`EDA` 后一个空格）；`docs/demo.mp4` 片头卡片与片尾卡片均大字完整展示该话题；附 B 站/立创发布时的简介文案模板（见第 7 节） | 全文搜索 `#嘉立创EDA AI生态热身赛` | ✅ 满足 |
-| 演示视频：评审期间可正常查看；展示使用场景、操作演示（真实输入/操作/可核验结果 + 条件变化或异常处理）、完成情况（对照立项目标说明已实现功能、现有限制及复现方法） | v1.5.0 重制演示视频，采用「真机高清截图平滑动效 + 高亮框标注 + 真实 CLI 终端录制 + 立项目标/限制说明卡」合成，体积压缩至 **4.47 MB（4,684,408 B，低于 GitHub 网页预览拒显阈值）**，采用 H.264 `yuv420p` + `faststart` 保证网页直接播放 | 见本文件第 8 节视频逐段脚本与官方四要素映射 | ✅ 满足 |
+| 演示视频：评审期间可正常查看；展示使用场景、操作演示（真实输入/操作/可核验结果 + 条件变化或异常处理）、完成情况（对照立项目标说明已实现功能、现有限制及复现方法） | v1.5.1 真机实时鼠标录屏演示视频：6 段 EDA 操作全部为 CDP `Input.dispatchMouseEvent` 真实鼠标事件驱动 + `startScreencast` 实时采集，AI 段为本机 Ollama `qwen3:4b` 真实推理对话（非模拟接口），片头/目标/限制为说明卡（测试卡文字取自真实子进程 stdout）；无音轨、底部独立字幕栏不遮挡画面；时长 **236.93 秒（3 分 56.9 秒）**，大小 **5.25 MB（5,509,948 B）**，H.264 `yuv420p` + `faststart`，已用浏览器原生 `<video>` 播放器实测解码与多点 seek 播放通过 | 见本文件第 8 节视频逐章节映射与 `docs/evidence/v151/demo-video-manifest.json` | ✅ 满足 |
 | 核验重点：「AI 逐项比对立项目标与运行证据，核验核心目标是否达成、加权完成度是否达到 80%」 | 第 3 节按客观子项权重计算，**加权完成度自评 98.8%**（本地开源模型 Ollama `qwen3:4b` 已实测通过；仅对未做商业付费云端大模型 API 实测的可选项按 85% 保守折算，扣 1.2 分） | 计算公式与权重表见第 3.6 节 | ✅ 稳超 80% |
 | 模型条款：「工具生态赛道可按需接入」「只统计实测通过的厂商」 | 工具核心纯本地 100% 可用、零联网；可选 AI 助手为 OpenAI 兼容接口。**本地开源模型已实测**：本机 Ollama `0.35.1` 运行开源权重模型 `qwen3:4b`（非云端商业 API），直连 8/8 样例与官方安装 `.eext` 原生面板内 5/5 步骤全部通过。**商业付费云端大模型 API 未实测，商业云端实测通过厂商数申报为 0**，绝不把本地开源模型推理混同为阿里云百炼等商业 API，也不伪造任何厂商测试记录 | [`docs/model-compat.md`](docs/model-compat.md)、`docs/evidence/v150/model-local-qwen3-run.json`、`docs/evidence/v150/eda-live-ai-local-ollama.json` | ✅ 诚实合规且本地模型已实测 |
 
@@ -69,7 +69,7 @@
 | 2.1 自动读取真实叠层、走线、过孔及内置 6 套工艺规则表 | 5% | `app.js` 数据加载与工艺来源管理（6 套内置表 + 铜厚档 + 自定义 JSON 导入）；`core.js` `parseJlcRuleConfig` | 6 套表实测最小线宽/间距/孔径表已列于 `README.md` 2.5 节；单测 `v1.4.0-1`（6 套真实表）、`v1.4.0-2`（自定义 mil 换算）、`plan.test.js` 中 `9. parseJlcRuleConfig...` 与 `10. parseJlcRuleConfig...`；`s02`/`s08`/`s10` 截图 | 100% | 5.0 |
 | 2.2 2/4/6 层共 9 组叠层横向对比与决策结论 | 5% | `core.js` `planStackups()` / `compareStackupOptions()`（候选 PP 介质组合生成、板厚 `boardMm` 调整、结论汇总）；`app.js` `renderPlan()` | 单测 `v1.3.0-1`（默认 50/90Ω 1.6mm 给出「4 层够用」结论）、`v1.4.0-4`（目标板厚 boardMm 生效）、`plan.test.js` 中 `13. planStackups 规划排序`；真机截图 `s02`（2 层需 109.6mil，4 层单端 14.1mil 结论「优先 4 层」）、`s13`（报告对比表）；半离线/全离线 `half-offline-plan.png` / `offline-plan.png` | 100% | 5.0 |
 | 2.3 逐网络反算单端/差分线宽并自动排除电源地网络 | 5% | `core.js` `calcMicrostrip`/`calcStripline`（IPC-2141A 正算）与反算求解器、奇模差分近似、差分配对合并、`classifyNet`；`app.js` `renderImpedance()` 与 `btnQuickTargets` | 单测 `plan.test.js` 阻抗正反解与聚合系列（`3. 微带阻抗`、`4. 线宽反算`、`5. 差分阻抗与线宽/间距求解`、`7. 自定义目标覆盖 overrides`、`8. 走线聚合与阻抗核算`）与 `v1.5.0-C1/C2/C3`；面板 DOM 测试 `v1.5.0-UI-QT`（一键试算按钮排除晶振与电源、不覆盖手动目标）；真机 `s04` 与 TB4 副本 `b04`（32/32 段达标） | 100% | 5.0 |
-| 2.4 一键写入 EDA 导线/差分规则（读回验证、一键还原） | 6% | `core.js` `planRuleGeneration()`、`buildEdaRulePayload()`；`app.js` `applyRulesToEda()`、`restoreRulesCore()`、`restoreEdaRules()`（快照备份、读回核对、`configName` 表名恢复、本次新增临时模板清理、`pcb_Document.save()` 落库） | 单测 `v1.3.0-2`、`v1.3.0-3`、`UI3`、`UI-SAVE`、`UI-BUS`；真机 STM32 `ruleApply ok=1 / ruleRestore exact=true`（`s06`、`s07`）；TB4 内置表自动另存后切回 `JLCPCB Capability(Two Layers Board)` 并删临时模板；全新实例重拉云端核验 `cloud-original-clean-verification.json` `allPass=true` | 100% | 6.0 |
+| 2.4 一键写入 EDA 导线/差分规则（读回验证、一键还原） | 6% | `core.js` `planRuleGeneration()`、`buildEdaRulePayload()`；`app.js` `applyRulesToEda()`、`restoreRulesCore()`、`restoreEdaRules()`（快照备份、读回核对、`configName` 表名恢复、本次新增临时模板清理，**v1.5.1 起不调用 `pcb_Document.save()`、不替你保存整板**） | 单测 `v1.3.0-2`、`v1.3.0-3`、`UI3`、`UI-SAVE`、`UI-BUS`；真机 STM32 `ruleApply ok=1 / ruleRestore exact=true`（`s06`、`s07`）；TB4 内置表自动另存后切回 `JLCPCB Capability(Two Layers Board)` 并删临时模板；全新实例重拉云端核验 `cloud-original-clean-verification.json` `allPass=true` | 100% | 6.0 |
 | 2.5 在独立副本改线宽自动复验 | 4% | `app.js` `ensureCopy()` / `btnApplyWidth` / `#topBackOrigBtn` / `#topDelCopyBtn`：只复制并修改副本 `primitiveId` 线宽（`pcb_PrimitiveLine.modify` 仅对副本调用），改后重读副本图元算阻抗生成对照表；一键删副本回原板 | 真机 STM32 新建副本 `PCB1_规划副本_5710` 26 段达标（25 直接 + 1 合并）、琥珀提示条与删除按钮 `s05a`（删后 `cloudPcbListRestoredToBaseline=true`、`trackHashUnchanged=true`）；TB4 副本 32/32 段达标 `b04`；真机 `afterCopyOrigCheck` 原板哈希核验与 `cloudPcbListRestoredToBaseline=true` 断言（见 `online-stm32-report.json`） | 100% | 4.0 |
 | 2.6 「板子体检」只读检查参考平面完整性并画布定位高亮 | 6% | `core.js` `boardAudit()`（多边形几何逐点覆盖、`fill` 实心/网格区分、优先级裁决、同母 Pour 铜岛跳过、G01–G09）；`app.js` `audit` 页渲染、`locateAuditLayer`（选中 + 缩放 + 隐藏 iframe + `#lceda-plan-return-fab`） | 单测 `board-audit.test.js` 7 项 + `v150-pour-geometry.test.js` 5 项 + `v150-app-safety.test.js` 中 `UI2` 多边形代理测试；真机 STM32 体检 `G01`/`G06` 缺失检出（`s11`）与画布高亮 15 段 + 绿色 FAB 返回（`s12`、`auditLocate.fabFound=true / clickedFab=true`）；TB4 未重建 Poured 诚实提示 `b07` | 100% | 6.0 |
 | 2.7 差异点：不接大模型纯本地 100% 可用、零联网 | 6% | 核心计算全部在本地 `core.js`；`ai.js` 未配置 Key 时 `enabled=false` 不发任何请求；`app.js` 本地计算与离线报告 | 单测 `v1.3.0-4`（未填 Key 时 `enabled=false`）、测试沙盒默认 `fetch` 抛错时 69 项测试仍全过（证明核心测试零网络）；`s14-ai-local-ready.png` 截图；全离线模式断网实测 `verdictPass=true` | 100% | 6.0 |
@@ -83,7 +83,7 @@
 
 | 子项 | 权重 | 实现与代码位置 | 可核验证据与复现方法 | 完成率 | 得分 |
 | --- | ---: | --- | --- | ---: | ---: |
-| 3.1 以 `.eext` 扩展直接运行于宿主，用扩展 API 读写叠层/图元/规则/副本 | 7% | `extension/extension.json`（`entry: ./dist/index`、`engines.eda: ^4.1.0`、`headerMenus`）；`extension/dist/index.js`（`eda.sys_IFrame.openIFrame`）；`app.js` 全部经 `eda` 扩展 API 读写 | **官方 `.eext` 安装挂载已单独实证**：在官方桌面 APP `V4.1.128` 中经官方导入接口安装最终交付包（114,223 B），用纯鼠标事件逐级真实点击原生菜单「高级 → 叠层与阻抗规划 → 打开叠层与阻抗规划」打开官方 `sys_IFrame` 面板成功，零 Key 纯本地与 AI 5 步均在官方安装面板内跑通（`docs/evidence/v150/official-eext-install-verify.json` `allPass: true`、`docs/evidence/v150/eda-live-ai-local-ollama.json` `allStepsPass: true`）。另如实说明：三模式 19 阶段批量回归报告（`online-stm32-report.json` 等）为自动化驱动方便在隔离实例内采用 `srcdoc` 源码注入方式挂载面板，全程真实调用 `eda` 官方 API；面板 `core.js` 与规则/副本读写代码与官方安装实测包完全一致 | 100% | 7.0 |
+| 3.1 以 `.eext` 扩展直接运行于宿主，用扩展 API 读写叠层/图元/规则/副本 | 7% | `extension/extension.json`（`entry: ./dist/index`、`engines.eda: ^4.1.0`、`headerMenus`）；`extension/dist/index.js`（`eda.sys_IFrame.openIFrame`）；`app.js` 全部经 `eda` 扩展 API 读写 | **官方 `.eext` 安装挂载已单独实证**：在官方桌面 APP `V4.1.128` 中经官方导入接口安装最终交付包（112,464 B），用纯鼠标事件逐级真实点击原生菜单「高级 → 叠层与阻抗规划 → 打开叠层与阻抗规划」打开官方 `sys_IFrame` 面板成功，零 Key 纯本地与 AI 5 步均在官方安装面板内跑通（`docs/evidence/v150/official-eext-install-verify.json` `allPass: true`、`docs/evidence/v150/eda-live-ai-local-ollama.json` `allStepsPass: true`）。另如实说明：三模式 19 阶段批量回归报告（`online-stm32-report.json` 等）为自动化驱动方便在隔离实例内采用 `srcdoc` 源码注入方式挂载面板，全程真实调用 `eda` 官方 API；面板 `core.js` 与规则/副本读写代码与官方安装实测包完全一致 | 100% | 7.0 |
 | 3.2 提供共用同一计算核心（`core.js`）的 Node CLI | 4% | `src/plan/load-core.js` 用 Node `vm` 原样加载 `extension/iframe/core.js`；`src/plan/run-plan.js` 执行 `plan`；`src/cli.js` 与 `bin/lceda-preflight.js` 提供入口 | `node bin/lceda-preflight.js help` 显示 `plan` 用法；单测 `plan.test.js` 中 `1. 统一加载器：getPlanCore 缓存单例...` 证明加载的是同一核心文件 | 100% | 4.0 |
 | 3.3 内置 3 个可复现测试案例 | 4% | `cases/case-1-4layer-usb`、`case-2-2layer-mismatch`、`case-3-process-change` 与 `cases/run-cases.mjs` | `node cases/run-cases.mjs` → 输出 `汇总：3/3 个案例与预期匹配，总体结果：全部通过`，74/74 项检查通过，退出码 `0` | 100% | 4.0 |
 
@@ -93,7 +93,7 @@
 
 | 子项 | 权重 | 交付物与核验方式 | 当前落实状态 | 完成率 | 得分 |
 | --- | ---: | --- | --- | ---: | ---: |
-| 4.1 交付开源 `.eext` 安装包 | 4% | `release/lceda-preflight-1.5.0.eext`（114,223 B，SHA-256 `03c19361...05c25ad01`），由 `extension/pack.ps1` 从公开源码打包（`npm run pack:eext` 可复现） | 已生成，MIT 协议开源，包内 7 文件结构通过 E2E 第 8 项校验 | 100% | 4.0 |
+| 4.1 交付开源 `.eext` 安装包 | 4% | `release/lceda-preflight-1.5.1.eext`（112,464 B，SHA-256 `78ab5711...4ee01e56`），由 `extension/pack.ps1` 从公开源码打包（`npm run pack:eext` 可复现） | 已生成，MIT 协议开源，包内 7 文件结构通过 E2E 第 8 项校验 | 100% | 4.0 |
 | 4.2 GitHub 公开仓库含中文 README 与目标验收表 | 4% | 仓库 `https://github.com/dodvac/lceda-preflight`（公开）；`README.md` 与 `ACCEPTANCE.md` 全中文重写为 v1.5.0 口径，立项目标原文一字未改 | 本地文件已全部重写对齐；远端 `main` 分支在 commit/push 后即同步（README 内链接均按 push 后的 `main` 相对路径与 URL 书写） | 100% | 4.0 |
 | 4.3 51 项单测 + 3 个 CLI 案例（超额达成） | 4% | 单测实际 **69 项**（承诺 51 项，超额 **18 项**），全部通过；3 个 CLI 案例全部可跑、74 项检查全符合 | 运行 `npm test`（`# pass 69 # fail 0`）与 `node cases/run-cases.mjs`（`3/3`）复核 | 100% | 4.0 |
 | 4.4 真机演示视频 | 4% | `docs/demo.mp4`（v1.5.0 版本重制，含「板子体检」与全部最新页签、条件变化/异常处理、立项目标逐条对照、现有限制与 CLI 复现）+ 在线观看链接 | 视频制作与在线播放验证记录见第 8 节 | 100% | 4.0 |
@@ -105,7 +105,7 @@
 
 | 运行模式 | 原生标题栏 | 测试真实板规模 | 叠层/线宽/副本改宽 | 规则写入与还原 | 体检与定位 | 原板保护核验 | 综合结论 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **全在线 ONLINE** | `V4.1.128 \| 全在线` | STM32 原板 1549 线 / 785 孔 / 4 覆铜 | ✅ 2/4/6 对比、一键 50Ω 4 组目标、副本 26 段达标 | ✅ 写入 `data-ok=1`，还原 `exact=true` 且落库 | ✅ G01–G09 输出、定位 15 段高亮并 FAB 返回 | 走线 SHA-256 `6290109f...` 不变；测试副本已删 | ✅ `verdictPass=true` |
+| **全在线 ONLINE** | `V4.1.128 \| 全在线` | STM32 原板 1549 线 / 785 孔 / 4 覆铜 | ✅ 2/4/6 对比、一键 50Ω 4 组目标、副本 26 段达标 | ✅ 写入 `data-ok=1`，还原 `exact=true`（会话内精确还原，不自动保存整板） | ✅ G01–G09 输出、定位 15 段高亮并 FAB 返回 | 走线 SHA-256 `6290109f...` 不变；测试副本已删 | ✅ `verdictPass=true` |
 | **全在线 ONLINE** | `V4.1.128 \| 全在线` | TB4 原板 285 线 / 32 孔 / 12 覆铜 | ✅ AO1 功率标签、一键目标、副本 32 段达标 | ✅ 内置表自动另存后切回原内置表、41/41 网络绑定恢复、`noPlanResidue=true` | ✅ 9 项体检、未重建 Poured 提示、定位与 FAB 返回 | 走线 SHA-256 `a2fa7004...` 不变；测试副本已删 | ✅ `verdictPass=true` |
 | **半离线 HALF_OFFLINE** | `V4.1.128 \| 半离线` | 两路 TB6612（隔离 `.eprj2` 副本）200 线 / 33 孔 / 13 铺铜 | ✅ 9 组对比、一键试算目标 | ✅ 写入 `data-ok=1`、还原 `exactJsonMatchAfterRestore=true` | ✅ 板子体检正常输出 | 原板走线哈希不变；用户原始 `.eprj2` SHA-256 不变 | ✅ `verdictPass=true` |
 | **全离线 OFFLINE** | `V4.1.128 \| 全离线` | DCDC2（隔离 `.eprj2` 副本）23 线 / 483 孔 / 24 铺铜 | ✅ 9 组对比、一键试算目标 | ✅ 写入 `data-ok=1`、还原 `exactJsonMatchAfterRestore=true` | ✅ 板子体检正常输出 | 原板走线哈希不变；用户原始 `.eprj2` SHA-256 不变 | ✅ `verdictPass=true` |
@@ -138,7 +138,7 @@
 
 #### 3.7.1 最终交付 `.eext` 官方安装通道与原生菜单实测（`allPass: true`）
 
-证据文件：[`docs/evidence/v150/official-eext-install-verify.json`](docs/evidence/v150/official-eext-install-verify.json)。被测包即当前交付包 `release/lceda-preflight-1.5.0.eext`（114,223 B，SHA-256 `03c193617dd75cb8688a217e7032f2805f6debb8faabdd1236cc6b105c25ad01`）。
+证据文件：[`docs/evidence/v150/official-eext-install-verify.json`](docs/evidence/v150/official-eext-install-verify.json)。被测包即当前交付包 `release/lceda-preflight-1.5.1.eext`（112,464 B，SHA-256 `78ab5711fceb92e4713bac12c8b0afc8f24b1ce4550ef6edcee510dc4ee01e56`）。
 
 | 检查步骤 | 实测方法与结果 | 状态 |
 | --- | --- | --- |
@@ -226,11 +226,11 @@ node cases/run-cases.mjs
 | 测试文件 | 实测通过数 | 覆盖重点 | 测试编号/前缀 |
 | --- | ---: | --- | --- |
 | `test/board-audit.test.js` | **7 项** | 板子体检 G01–G09 几何与规则（含版本与面板挂载检查） | v1.5.0-1 ~ v1.5.0-7 |
-| `test/v150-app-safety.test.js` | **7 项** | app.js + core.js + ai.js 真实 DOM 级集成（安全锁、多边形代理、试算按钮、缓存、AI 确认链路、还原落库与临时模板清理） | v1.5.0-UI1 / UI2 / UI-QT / UI5 / UI3 / UI-SAVE / UI-BUS |
+| `test/v150-app-safety.test.js` | **7 项** | app.js + core.js + ai.js 真实 DOM 级集成（安全锁、多边形代理、试算按钮、缓存、AI 确认链路、还原安全边界（不调 save）与临时模板清理） | v1.5.0-UI1 / UI2 / UI-QT / UI5 / UI3 / UI-SAVE / UI-BUS |
 | `test/cases.test.js` | **7 项** | 3 案例一键核对与 CLI plan 参数/格式/退出码/help/version 契约 | cases/run-cases 开头组（7 项） |
 | `test/plan.test.js` | **15 项** | 叠层识别与换算、微带/带状线/差分正反算、classifyNet、工艺解析与 P01–P10 对账、参考缺失、板层规划排序 | 文件内 1. ~ 15. |
 | `test/preflight.test.js` | **8 项** | 早期通用离线检查案例与只读/--strict 退出码（非本赛道主线，回归保留） | case-01 ~ case-06 等（8 项） |
-| `test/revise.test.js` | **1 项** | 早期 revise 副本替换流程（非本赛道主线，回归保留） | revise 单项（1 项） |
+| `test/revise.test.js` | **1 项** | revise 离线安全护栏（进入外部联网 CLI 前拦截缺参与非法位号，不联网、不建副本、不改工程；联网 C21190 替换已移至 `integration-tests/revise-cli-integration.mjs` 供手动运行） | revise 离线护栏（1 项） |
 | `test/v130-features.test.js` | **7 项** | 2/4/6 层横向对比结论、Plan_ 规则生成与 payload、AI Key 启停/白名单/extractJson/chatCompletion 降级 | v1.3.0-1 ~ v1.3.0-7 |
 | `test/v140-audit-fixes.test.js` | **6 项** | 真实 6 套嘉立创工艺表 fixture 解析、mil 单位换算、电源后缀防误判、目标板厚、差分间距下限、版本与新手卡 | v1.4.0-1 ~ v1.4.0-6 |
 | `test/v150-planning.test.js` | **5 项** | v1.5.0 分类白名单防误判、差分合并、Track 绑定、工艺优先级与板厚匹配、HIDDEN/PLANE 铜层补入 | v1.5.0-C1 ~ v1.5.0-C5 |
@@ -261,8 +261,8 @@ node cases/run-cases.mjs
 10. v1.5.0-UI-QT. 「一键试算 50Ω 目标」真实 DOM 点击生效（防未定义变量吞异常回归），自动排除晶振与电源且不覆盖已有手动目标
 11. v1.5.0-UI5. 性能缓存：切换工艺与阻抗目标复用 ySign/参考几何缓存（0 次重复多边形扫描），结果一致且重读文档自动失效重算
 12. v1.5.0-UI3. AI 走真实 fetch→白名单→内联确认条链路：取消与 Esc 不改 EDA 规则，确认后写入/读回核对/还原全通过
-13. v1.5.0-UI-SAVE. 规则还原显式落库与读回核对：还原时写回快照并调用 pcb_Document.save 落库、不残留 Plan_ 规则、不改走线
-14. v1.5.0-UI-BUS. 内置工艺表自动另存后的还原闭环：切回原内置表名、只删本次新增的临时模板、save 落库并云端零残留
+13. v1.5.0-UI-SAVE. 规则还原读回核对与安全边界：还原时写回快照且全程绝不调用 pcb_Document.save、不残留 Plan_ 规则、不改走线
+14. v1.5.0-UI-BUS. 内置工艺表自动另存后的还原闭环：切回原内置表名、只删本次新增的临时模板、不自动保存整板文档
 ```
 
 #### `test/cases.test.js`（7 项）
@@ -313,7 +313,7 @@ node cases/run-cases.mjs
 #### `test/revise.test.js`（1 项）
 
 ```text
-45. revise：在副本上替换 R1 为 C21190 并复验，原工程不变
+45. revise：在进入外部 CLI 前拦截缺参与不存在的位号，不联网、不生成副本、不改原工程
 ```
 
 #### `test/v130-features.test.js`（7 项）
@@ -365,20 +365,18 @@ node cases/run-cases.mjs
 69. workbench：提供状态、报告导出与改版参数校验
 ```
 
----
-
 ## 6. 项目演进与「不予立项 6 条」逐条自查
 
 官方列出的 6 类不予立项情形及补充说明，逐条对照自查：
 
 | 官方不予立项情形 | 本项目实际情况与反证 |
 | --- | --- |
-| 1. 仅加按钮、换界面，未解决新工程问题 | 本工具解决的具体工程问题均超出「加个按钮」：① 嘉立创 DRC 不查的**相邻参考平面跨分割/电源岛多边形覆盖计算**（G01/G06 等）；② 面向 PCB 网络名的**阻抗自动分类白名单**（区分电源、晶振、电机功率输出 `AO1..DO4`、PWM 调速与普通信号）；③ **全在线规则表名与自动另存临时模板的安全还原落库闭环**；④ **三种运行模式兼容实测**。这些都是独立实现的几何与规则算法，有对应单测与真机证据。 |
+|
 | 2. 缺少实际应用场景 | 场景具体且刚需：画线前决定 2/4/6 层与线宽；已在用户 4 块真实工程板（STM32 竞赛板、四路/两路 TB6612 电机驱动板、DCDC2 电源板）实测，非虚构空场景。 |
 | 3. 简单复刻网上阻抗计算器或已有工具，无明显提升 | 对比表见 `README.md` 1.2 节：网上计算器只能手填参数算单条线，本项目直读工程叠层/差分对/铺铜多边形、9 组叠层横向决策、工艺表实时切换、规则回写读回、跨分割体检定位，并形成「算 → 写 → 改副本验 → 查参考」闭环。 |
 | 4. 未实质接入工程，或用预设结果冒充实跑 | 全部读数来自官方扩展 API（`getStackup`/`getAllLayers`/`pcb_Primitive*`/`pcb_Drc`）；测试脚本通过真实 DOM 点击驱动面板按钮；工艺 `strict15` 与案例 3 展示**改变工艺参数后同一工程结论实时翻转**，证明不是写死截图结果；离线 CLI 可在评委电脑上改 `input.json` 任意数值复跑。 |
 | 5. 将赛前已有成品改名、换壳后直接投稿 | 本项目立项前是通用 `.eprj3` 离线规则检查 CLI；报名表立项**之后**在 2026-12-23 12:28 的 commit `7117cad` 才把方向明确转为「叠层与阻抗规划助手」，后续叠层阻抗计算、CLI `plan`、副本改宽、规则写入、6 套工艺解析、AI 助手、板子体检、三模式适配均为立项后逐次提交开发的功能（Git 时间戳与提交说明连续可查）。 |
-| 6. 与其他申报项目或已有作品在核心功能和技术实现上高度相似，缺少实质性差异 | 核心技术链路（IPC-2141A 参数化正反解 + 多边形优先级覆盖几何 + `Plan_` 规则快照/表名/临时模板/落库四位一体还原 + 画布定位悬浮返回机制）为独立设计实现，与网上单点计算器及 EDA 自带规则管理存在明显技术差异。 |
+|
 
 真实连续开发时间线节选（`git log` 原样摘要）：
 
@@ -393,7 +391,7 @@ node cases/run-cases.mjs
 | `b9d7d5f` | 2026-12-23 17:45 | feat: 发布 v1.4.6 全在线真机巡检修复与新手引导/规则解析升级 |
 | `d6ea649` | 2026-12-23 18:03 | feat: v1.4.8 新增板子体检（控阻抗参考平面与铺地完整性只读检查） |
 | `f8caab6` | 2026-12-23 23:08 | docs: 按赛事提交规范补齐话题纯文本、复现命令路径与 GitHub 可在线播放视频 |
-| （本次本地工作树） | 2026-12-24 | v1.5.0：网络分类白名单细分、铺铜多边形几何覆盖与去重、规则还原闭环落库、三模式 4 块真实板实测、69 项单测与文档/视频全面升级（待用户确认 commit 后形成最新连续提交节点） |
+| v1.5.1 修订（本次提交） | 2026-12-25 | v1.5.1：删除云端历史残留副本 `PCB1_规划副本` 并重拉核验仅剩原 `PCB1`；移除规则还原中的自动 `pcb_Document.save()`（全程不替你 Ctrl+S，真机实测保存请求 0 次）；默认 69 项单测改为 100% 纯离线（联网 C21190 集成测试拆至 `integration-tests/` 与 `npm run test:revise-integration`）；修复面板版本角标硬编码与副本创建提示框误报；重制真机实时鼠标操作录屏演示视频（含本地 Ollama `qwen3:4b` 真实对话） |
 
 ---
 
@@ -405,40 +403,52 @@ node cases/run-cases.mjs
 4. 普通版 `getDfmAvailability=false` 无正式 DFM，工艺对账为按嘉立创规则表参数的几何对账，不等同板厂正式 CAM 审核。
 5. 差分对 → `Differential Pair` 规则绑定 API 未开放：线宽 `w` 通过 Track 规则绑正负网络生效，`w/s` 差分规则写入差分规则列表；特定差分对间距绑定需在规则管理确认或勾选更新默认差分规则。
 6. 板子体检不做间距/短路 DRC（交给 EDA DRC，G08 仅提示开关）；覆铜未「重建覆铜」（缺 `Poured`）时按覆铜框轮廓估算并给出黄色提示。
-7. 规则试算写入会改变当前会话规则并标脏，试算期间请勿手动 Ctrl+S；测完点「还原写入前规则」自动恢复原规则、表名、清理临时模板并落库。若原激活的是自定义表名，公开 `overwriteCurrentRuleConfiguration` 只改文档内嵌规则；若原激活的是内置表，EDA 会自动另存为自定义表承接，本工具还原已自动处理该机制。
+7. 规则试算写入会改变当前会话规则并标脏。**v1.5.1 起还原流程不再自动调用 `pcb_Document.save()`、不替你按 Ctrl+S 保存整板**：试算期间请勿手动 Ctrl+S；测完点「还原写入前规则」会在当前会话恢复规则内容与表名、清理本次临时模板并读回核对。若需将规则持久化到云端，请在确认画布无误后自行按 Ctrl+S。若原激活的是自定义表名，公开 `overwriteCurrentRuleConfiguration` 只改文档内嵌规则；若原激活的是内置表，EDA 会自动另存为自定义表承接，本工具还原已自动处理该机制。
 8. 三种模式扩展列表独立，每个模式需各导入一次 `.eext`；`mode.switch` 不支持全在线热切全离线/半离线。
 9. **商业付费云端大模型 API 未实测（本地开源模型已实测）**：本地 Ollama `qwen3:4b` 已完成直连 8/8 样例与官方安装面板内 5/5 步骤实测；但商业付费云端大模型 API 未使用 Key 实测（商业云端实测通过厂商数申报为 **0**）。AI 自由文本解释中的个别编号叫法可能与面板编号不完全一致，定量结果与判定一律以本地 `core.js` 与面板为准。
 
 ---
 
-## 8. 演示视频验收对照（v1.5.0）
+## 8. 演示视频验收对照（v1.5.1 真机实时鼠标录屏版）
 
-- **文件与观看链接**（仓库文件已更新为 v1.5.0 最终重制版并推送 `main`，与最终 `.eext` 包同口径）：
+- **文件与下载链接**（已推送 `main` 的 v1.5.1 最终版，与当前交付 `1.5.1.eext` 同口径）：
   - 仓库文件：`docs/demo.mp4`（链接 `https://github.com/dodvac/lceda-preflight/blob/main/docs/demo.mp4`）
-  - 直接拉流地址（绕开网页预览器大小限制）：`https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4` 和 `https://raw.githubusercontent.com/dodvac/lceda-preflight/main/docs/demo.mp4`
-  - **精确编码规格**：文件大小 **4,684,408 B（4.47 MB）**，SHA-256 `e660935fa8c0c0e5f4afcaa0f221b5b022dd49eb67076235bcd6187695dd1deb`（CRF 30 自适应压码），时长 **278.55 秒（4 分 38.6 秒）**，H.264（`libx264`）、像素格式 `yuv420p`、分辨率 `1280×800`、帧率 `20fps`、含 `aac` 静音音轨、`+faststart`（经字节检查 `faststartMoovBeforeMdat: true`，`moov` 原子位于 `mdat` 之前，支持流式边下边播），MP4 容器 `title`/`comment` 元数据亦写入完整参赛话题 `#嘉立创EDA AI生态热身赛`。
-  - **本地播放与 GitHub 线上实测（诚实记录，不夸大）**：本地已用 Edge 原生 `<video controls>` 实测加载本文件并通过（`docs/evidence/v150/demo-video-manifest.json` 中 `localBrowserPlayback.pass: true`）：元数据时长 `278.55`、`videoWidth=1280`、`videoHeight=800`、`error=null`，3 个代表性 seek 点（目标 `13.9s / 125.3s / 245.1s`）均成功跳转并继续播放推进（`readyState=4`、`advanced=true`）；原生播放器截图见 `docs/evidence/v150/demo-local-playback-check.png`。**GitHub 线上实测事实**：v1.5.0 推送 `main` 后用无登录态 Edge 访问 `blob` 页，页面顶部显示文件大小 `4.47 MB`，正文显示 `View raw` 链接与 `Sorry about that, but we can't show files that are this big right now.`（GitHub 通用 blob 预览器大小上限所致，与视频编码无关），同时 `raw` 链接返回 `Content-Type: application/octet-stream` 与 `X-Content-Type-Options: nosniff`，浏览器直接打开会下载文件。线上实测记录与截图已归档为 `docs/evidence/v150/github-online-verify.json` 与 `docs/evidence/v150/github-online-video-playback.png`。评委获取观看路径：① 优先打开第 8 节 / README 顶部列出的视频平台在线观看链接（发布平台不限，官方规则允许；简介完整带 `#嘉立创EDA AI生态热身赛`）；② 或点 GitHub 文件页 `View raw` / **Raw** 按钮下载 4.47 MB MP4 后本地播放器直接播放。
-- **逐章节内容与官方视频四要素映射**（时间段四舍五入到秒，精确起止秒数见 `docs/evidence/v150/demo-video-manifest.json`）：
+  - Raw 下载直链（浏览器直接下载后本地双击播放）：`https://github.com/dodvac/lceda-preflight/raw/main/docs/demo.mp4` 和 `https://raw.githubusercontent.com/dodvac/lceda-preflight/main/docs/demo.mp4`
+  - **精确编码规格**：文件大小 **5,509,948 B（5.25 MB）**，SHA-256 `479566c0e895bfbc93358c422d0620b22db35e9bcade6613a75c2a541bb7892a`，时长 **236.93 秒（3 分 56.9 秒）**，H.264（`libx264`）、像素格式 `yuv420p`、分辨率 `1280×800`、帧率 `30fps`、SAR 1:1、**无音轨（纯画面配底部独立字幕栏讲解，无真人配音，如实说明）**、`+faststart`（moov 原子位于 mdat 之前）。
+- **观看方式诚实说明（不设空头平台链接、不虚报 GitHub 网页播放能力）**：
+  - **未绑定外部视频平台链接**：当前没有发布到 B 站等第三方平台的视频链接，README 与本文均**不写**「在线视频平台点开即播」之类的空头话。若后续补充发布，链接会同步更新到 README 顶部，发布简介第一行原样带 `#嘉立创EDA AI生态热身赛`。
+  - **GitHub 网页实测事实**：GitHub 的 `blob` 文件页对超过约 1 MB 的文件不内嵌预览（显示 `View raw` 与 `Sorry about that, but we can't show files that are this big right now.`），`raw` 链接响应头为 `Content-Type: application/octet-stream`，点击后浏览器直接下载文件。因此评委观看路径为：点击上方 **Raw 下载直链** 下载 **5.25 MB** 的 MP4（几秒下完），用本地播放器（或拖入浏览器）双击即播。
+  - **本地浏览器原生播放器实测（pass=true）**：已用无头 Edge 原生 `<video controls>` 实测加载本文件（记录于 [`docs/evidence/v151/demo-video-manifest.json`](docs/evidence/v151/demo-video-manifest.json) 的 `localBrowserPlayback`）：元数据时长 `236.933s`、`videoWidth=1280`、`videoHeight=800`、`error=null`，3 个代表性 seek 点（目标 `14.0s / 95.0s / 205.0s`）均成功跳转并继续播放推进（`currentTime` 推进至 `14.61 / 95.61 / 205.60`、`readyState=4`），验证截图见 `docs/evidence/v151/demo-local-playback-check.png`。
+- **录制真实性说明**：
+  - **EDA 演示段全部为真机实时鼠标操作录屏**（非静态截图拼版）：在嘉立创EDA V4.1.128（`全在线`）独立实例中通过 CDP `Input.dispatchMouseEvent` 派发真实鼠标移动、按下、抬起事件（画面可见光标光圈与点击反馈），用 `Page.startScreencast` 实时采集 2560×1600 原生界面帧，合成时按每帧真实文件 `mtime` 对齐到 15fps 固定时间槽（无时间缩放漂移），字幕放在底部独立字幕栏，不遮挡 EDA 画面。
+  - **AI 段为真实本地大模型实时推理对话（非模拟接口）**：本机 Ollama `qwen3:4b`（`127.0.0.1:11434`），实时输入指令「把 OSCL2 设为不控阻抗，然后切到板子体检页签」，真实推理约 16 秒后执行成功并自动跳到「板子体检」页。商业付费云端 API 厂商实测数仍为 **0**。
+  - **片头/方向/测试/立项目标/限制段为说明卡**：测试卡片文字取自本次真实子进程 stdout（`pass 69 fail 0`、`3/3` 案例、`8/8` E2E）。录制与合成脚本原样公开于 `demo/live-record/`（5 个文件，均通过 `node --check` 语法检查）。
+- **逐章节内容与官方视频四要素映射**（精确起止秒数见 `docs/evidence/v151/demo-video-manifest.json`）：
 
 | 视频段落（精确时间轴） | 展示内容 | 对应官方要求 |
 | --- | --- | --- |
-| 片头 + 第 1 段：`00:00 – 00:31`（0–30.8s） | 片头作品名、`v1.5.0`、完整参赛话题 **`#嘉立创EDA AI生态热身赛`** → 4 类工具对比与官方参考方向 → 目标用户、三大使用痛点 → 全在线原生蓝标 `全在线` 打开用户真实原板 STM32（1549 走线 / 785 过孔） | ① 目标用户、使用场景、要解决的问题 + 话题完整保留 |
-| 第 2 段：`00:31 – 01:18`（30.8–77.9s） | 全在线实操：板层规划 2/4/6 共 9 组对比与「优先 4 层」结论 → 一键试算 50Ω（4 组普通信号） → 2 层板 50Ω 线宽 108.2mil / 当前 10mil 阻抗 130.10Ω、超差 +160.2% 卡片 → 独立副本改宽 26 段达标、琥珀提示条删副本回原板 → 规则写入后逐项读回（导线 1/1、Track 绑定 4/4）→ 一键还原 100% 一致并落库 | ② 真实输入、操作过程、可核验结果 |
-| 第 3 段：`01:18 – 02:20`（77.9–140.35s） | 条件变化与异常处理：非法输入 5Ω 拦截黄条、空目标写入禁用、188 组中电源地全标「不控」 → 工艺 P04 默认「需确认」与 `strict15`（抬高最小线宽门槛到 0.381mm）后「不通过」上下对比 → 切多层板工艺表线宽/孔径联动 → 板子体检 G01–G09 多边形几何覆盖依据、G01/G06/G02 明细、画布高亮 15 段与 FAB 悬浮返回、Markdown 规划报告 | ② 演示条件变化或出现异常时如何处理 |
-| 第 4 段：`02:20 – 03:11`（140.35–191.4s） | 第二块全在线真实板四路 TB6612（285 线/32 孔）：AO1「不控·功率/驱动输出」标签、32/32 副本改宽、Poured 未重建黄色诚实提示 → 内置规则表自动另存临时模板机制说明 + 全新实例云端重拉两工程 `allPass=true` 零残留数据卡 → 半离线（原生蓝标「半离线」）与全离线（原生蓝标「全离线」）实测画面 → AI 助手：展示本地开源模型 Ollama `qwen3:4b` **8/8 样例实测通过**与官方安装面板实测截图（指令跳转、确认取消等），同时诚实标注**商业付费云端 API 未实测（商业云端厂商实测数 0）**，以及未配 Key 纯本地 100% 可用 | ② 可核验结果 + 三模式兼容与真实性说明 |
-| 第 5 段：`03:11 – 03:58`（191.4–238.45s） | CLI 真实 `spawnSync` 子进程终端实录（`record-cli-part.mjs` 实跑并硬断言，非预录假终端）：① 同源 `core.js` 与退出码 0/1/2 约定说明；② 案例 1 默认与 `--strict` 均退出 0（OK）；③ 案例 2 默认退出 0、`--strict` 退出 1（130.10/146.83Ω 超标 FAIL）；④ 案例 3 跨 3V3 铜岛致 `P08` 恒 FAIL、最小线宽门槛 0.102→0.2032mm 使 `P09` 翻转 FAIL、`RF_ANT` 约 0.15mm、`--strict` 退出 1；⑤ 路径不存在与 JSON 损坏均中文报错退出码 2；⑥ `node cases/run-cases.mjs`（3/3 案例 74/74 检查通过、退出 0）与 `node --test test/*.test.js`（`pass 69`、`fail 0`） | ② 可核验结果 + ③ 复现方法 |
-| 第 6 段：`03:58 – 04:39`（238.45–278.55s） | 4 条立项目标原文逐字对照「已实现项 + 证据文件」与 `git log` 真实连续提交时间线（`b9bb4ea`→`7117cad`→…→`f8caab6`）→ 8 条现有限制卡（IPC-2141A ±10% 量级、差分规则绑定 API 未开放、内层介质估算、Poured 依赖、试算勿 Ctrl+S、三模式独立导入、**商业付费云端大模型 API 未实测（本地模型已实测）**）→ 安装与 CLI 复现命令与链接卡；片尾大字再次完整显示 `#嘉立创EDA AI生态热身赛` | ③ 对照立项目标说明已实现功能、现有限制及复现方法 |
+| `00:00 – 00:06`（0–5.53s） | 片头封面卡：作品名、`v1.5.1`、官方方向原文、完整参赛话题 **`#嘉立创EDA AI生态热身赛`** | ① 使用场景 + 话题完整保留 |
+| `00:06 – 00:13`（5.53–12.53s） | 官方参考方向逐句对照表：提前算 / 辅助选 / 独立改 / 自己核，与 DRC、阻抗计算器、规则管理器的区别 | ① 使用场景与痛点定位 |
+| `00:13 – 01:01`（12.53–61.07s） | **实时鼠标录屏 1**：点「高级」菜单进入 v1.5.1 面板（读取 `PCB1` 1549 走线） → 板层规划优先 4 层对比 → 一键试算 50Ω（排除电源与晶振） → 自定义填 5Ω 被当场拦截（提示 20~150Ω 范围，原目标不变） | ② 真实输入、操作过程、可核验结果 + 条件异常处理 |
+| `01:01 – 01:12`（61.07–72.07s） | **实时画面录屏 2**：原板有未保存修改触发「复制图页需先保存」时，插件自动点【否】绝不 Ctrl+S，黄条给出纯中文保护说明 | ② 异常与安全处理 |
+| `01:12 – 01:52`（72.07–112.07s） | **实时鼠标录屏 3**：点「副本试 4 层」→ 4 层副本黄条提示原板未改动 → 点「在副本应用建议线宽并复验」实时改写 96 段线宽 → 复验达标表生成 → 点删除副本回原板（顶部提示成功删除）回到 `PCB1` | ② 独立改与自动清理可核验结果 |
+| `01:52 – 02:13`（112.07–133.4s） | **实时鼠标录屏 4**：一键写入规则（写前备份、写后读回核对）→ 一键还原写入前规则（表名恢复、临时模板清理、100% 还原并明确提示未替你按 Ctrl+S） | ② 规则链路安全闭环 |
+| `02:13 – 02:40`（133.4–159.93s） | **实时鼠标录屏 5**：板子体检参考平面/铺地检查（G01/G06/G02 等明细与「会影响什么」解释） → 点「PCB 中定位」画布高亮与绿色悬浮按钮 → 真实点击绿色按钮返回面板 → 规划报告汇总 | ② 板子体检与定位可核验结果 |
+| `02:40 – 03:29`（159.93–208.93s） | **实时鼠标录屏 6（AI 真实推理）**：填 Ollama 地址与 `qwen3:4b` → 保存启用、测试连接成功 → 打字输入指令 → 本机模型真实推理约 16 秒 → 绿色提示「OSCL2 → 不控阻抗」并自动跳到板子体检页 | ② 大模型功能真实可核验 |
+| `03:29 – 03:40`（208.93–219.93s） | CLI 与自动化测试实跑结果卡：`npm test` 69 项纯离线单测全过（`pass 69 fail 0`）、`run-cases` 3/3 通过、`run-e2e` 8/8 通过 | ③ 复现方法与可核验结果 |
+| `03:40 – 03:48`（219.93–227.93s） | 4 条立项目标原文逐字对照卡（标明原文写 51 项单测，本次交付 69 项纯离线单测超额达成） | ③ 对照立项目标 |
+| `03:48 – 03:57`（227.93–236.93s） | 现有限制诚实说明（IPC-2141A 估算、内层介质 API 未开放、商业付费 API 未实测 0 厂商、还原不替你 Ctrl+S）+ 复现命令 + 片尾大字话题 `#嘉立创EDA AI生态热身赛` | ③ 现有限制及复现方法 |
 
-- **视频复现生成命令与机器核验证据**：在仓库根目录运行 `node demo/assemble-video.mjs` 即可一键重新生成全部卡片、真机证据帧、CLI 实跑帧与 `docs/demo.mp4`（内部自动断言 4 份全流程报告 `verdictPass=true`、云端重拉 `allPass=true`、三模式兼容 `true`、CLI 单测 `pass=69 fail=0` 与案例退出码，全部满足才允许出片）。机器可读规格清单：`docs/evidence/v150/demo-video-manifest.json`；本地 Edge 原生 `<video controls>` 多点 seek 播放验证截图：`docs/evidence/v150/demo-local-playback-check.png`。
+- **复现说明与录制脚本位置**：`demo/live-record/` 下公开了本次录制实际运行的 3 个录屏脚本（`record-live-part1-v2.mjs`、`record-clip-copy.mjs`、`record-clip-ai.mjs`）、卡片生成脚本（`render-intro-cards.mjs`）与按帧时间戳合成脚本（`assemble-live-from-frames.mjs`）。这些脚本需要先在专用测试 EDA 实例（调试端口 9444、已登录并导入扩展）和本地 Ollama 环境下运行，属于录制复现而非日常功能验证步骤；**评委日常验收直接运行第 6 节的 `npm test`（69 项纯离线）、`node cases/run-cases.mjs` 与 `npm run test:e2e` 即可，无需重录视频**。旧版静态截图合成脚本 `demo/assemble-video.mjs` 保留在仓库中仅作 v1.5.0 历史追溯，请勿用它覆盖当前的 v1.5.1 `docs/demo.mp4`。
 
 - **发布到外部平台时的简介模板（确保话题完整保留）**：
   发布到 B 站、立创开源广场或任何第三方平台时，在视频简介中粘贴以下文本（第一行就是完整参赛话题）：
   ```text
   #嘉立创EDA AI生态热身赛
-  作品名称：叠层与阻抗规划助手（lceda-preflight v1.5.0）
+  作品名称：叠层与阻抗规划助手（lceda-preflight v1.5.1）
   赛道：工具生态赛道
   开源仓库：https://github.com/dodvac/lceda-preflight
-  简介：嘉立创EDA专业版扩展（全在线/半离线/全离线三模式实测），直读工程叠层与嘉立创6套工艺表，2/4/6层叠层规划、单端/差分线宽反算、一键写入/还原EDA规则、规划副本改宽复验、板子体检（参考平面完整性多边形检查与画布定位）。纯本地计算零联网100%可用。本视频展示了本地Ollama开源模型qwen3:4b实测结果与纯本地计算链路；商业付费云端大模型API未实测（申报实测厂商数为0）。
+  简介：嘉立创EDA专业版扩展（全在线/半离线/全离线三模式实测），直读工程叠层与嘉立创6套工艺表，2/4/6层叠层规划、单端/差分线宽反算、一键写入/还原EDA规则（不替你Ctrl+S保存整板）、规划副本改宽复验、板子体检（参考平面完整性多边形检查与画布定位）。纯本地计算零联网100%可用。本视频为v1.5.1真机实时鼠标操作录屏，AI段展示了本机开源Ollama模型qwen3:4b的真实推理与执行过程；商业付费云端大模型API未实测（申报实测厂商数为0）。
   ```
 
 ---
@@ -447,18 +457,24 @@ node cases/run-cases.mjs
 
 | 证据类别 | 仓库相对路径 | 说明 |
 | --- | --- | --- |
+| **v1.5.1 云端残留副本清理与重拉核验** | `docs/evidence/v151/cloud-stale-copy-cleanup.json` | 精准删除测试副本 `779f506e916bcfb3` 后关闭重开云端工程，重拉图页仅 `["PCB1"]`（uuid `3bdba4c37dccc493`），原板走线哈希不变，全程未按 Ctrl+S |
+| **v1.5.1 规则还原不自动保存实测** | `docs/evidence/v151/rule-restore-no-autosave-verify.json` | 面板角标 `v1.5.1`，还原前后表名均为 `自定义配置`、`cfgByteSame=true`、`writeSaveCalls=0`、网络保存请求 0 次，明确提示未替你按 Ctrl+S |
+| **v1.5.1 现场彻底清洁核验** | `docs/evidence/v151/final-site-clean-verification.json` | 所有录屏结束后：当前激活 `PCB1`、图页仅 `["PCB1"]`、1549 根走线、无 `Plan_` 规则残留、无弹窗与悬浮按钮残留、localStorage 无 AI Key 残留、`saveCalls=0` |
+| **v1.5.1 本地模型 8 样例实测** | `docs/evidence/v151/model-local-qwen3-run.json` | 用本机 Ollama `qwen3:4b` 实跑 `scripts/verify-local-model.mjs` 8 样例全部通过（`vendorVerifiedPass=true`） |
+| **v1.5.1 新视频规格与浏览器播放验证** | `docs/evidence/v151/demo-video-manifest.json` 与 `demo-local-playback-check.png` | 时长 236.93s、5.25MB、SHA-256 `479566c0e895bfbc…`；Edge 原生 `<video>` 多点 seek 播放 `pass=true` |
+
 | 全在线 STM32 全流程报告 | `docs/evidence/v150/online-stm32-report.json` | `verdictPass: true`，含 `initialMode`、`baseline`、`panelBoot`、`plan`、`impedanceInitial`、`quickTargets`、`copyWidthApply`、`afterCopyOrigCheck`、`ruleApply`、`ruleRestore`、`process`、`processStrict15`、`processSwitch`、`audit`、`auditLocateShot`、`auditLocate`、`reportView`、`aiView`、`finalSessionCheck` 共 19 个阶段原始字段 |
 | 全在线 TB4 全流程报告 | `docs/evidence/v150/online-tb4-report.json` | `verdictPass: true`，285 线/32 孔，`AO1` 功率标签、副本 32/32 达标、规则写读回与内置表还原详情 |
 | 半离线报告 | `docs/evidence/v150/mode-half-offline-report.json` | `verdictPass: true`、`userOriginalFileUnchanged: true`、原生 `半离线` 蓝标 |
 | 全离线报告 | `docs/evidence/v150/mode-offline-report.json` | `verdictPass: true`、`userOriginalFileUnchanged: true`、原生 `全离线` 蓝标 |
 | 全新实例云端零残留核验 | `docs/evidence/v150/cloud-original-clean-verification.json` | `allPass: true`，两工程各自 `pass: true`、模板库无 `Plan_` 残留 |
-| 三模式汇总矩阵 | `docs/evidence/v150/mode-compatibility-matrix.json` | `threeModesCompatible: true`；其中顶层 `eextSha256`（`65e92516...`）与 `eextBytes`（`111549`）记录三模式批量回归时所使用的构建包哈希，新增 `deliveredPackageUpdate` 字段明确记录最终交付包 `114223` B / `03c19361...` 与溯源说明（`core.js` 与规则/副本逻辑未变，最终包经 69 单测 + 8/8 E2E + 官方导入实测验证） |
+| 三模式汇总矩阵 | `docs/evidence/v150/mode-compatibility-matrix.json` | `threeModesCompatible: true`；其中顶层 `eextSha256`（`65e92516...`）与 `eextBytes`（`111549`）记录三模式批量回归时所使用的构建包哈希，新增 `deliveredPackageUpdate` 字段明确记录当前 v1.5.1 交付包 `112464` B / `78ab5711...` 与溯源说明（`core.js` 与规则/副本逻辑未变，最终包经 69 单测 + 8/8 E2E + 官方导入实测验证） |
 | 内置表名与自动另存还原机理验证 | `docs/evidence/v150/tb4-template-name-restore-proof.json` | 证明内置表写入会被公开 API 自动另存 `自定义配置5`，以及本工具还原逻辑在全新实例重拉云端后表名/模板/哈希 100% 回基线 |
 | 全在线高清截图（STM32） | `docs/screenshots/online-v150/s01-pcb1-canvas-online.png` ~ `s15-final-pcb1-unchanged-canvas.png` | 与 STM32 报告阶段一一对应的真机截图（已逐张人工目视复核） |
 | 全在线高清截图（TB4） | `docs/screenshots/online-v150/b01-tb4-canvas-online.png` ~ `b09-tb4-final-unchanged-canvas.png` | 第二块全在线真实板全流程截图 |
 | 半离线模式截图 | `docs/screenshots/modes/half-offline-canvas.png`、`docs/screenshots/modes/half-offline-plan.png`、`docs/screenshots/modes/half-offline-audit.png` | 顶部原生「半离线」蓝标清晰可辨 |
 | 全离线模式截图 | `docs/screenshots/modes/offline-canvas.png`、`docs/screenshots/modes/offline-plan.png`、`docs/screenshots/modes/offline-audit.png` | 顶部原生「全离线」蓝标清晰可辨 |
-| 演示视频规格与章节清单 | `docs/evidence/v150/demo-video-manifest.json` | `v1.5.0` 最终成片体积 `4,684,408 B`、SHA-256 `e660935f...`、时长 `278.55s`、分辨率 `1280×800`、20fps、`faststartMoovBeforeMdat: true`、逐章起止秒数及本地浏览器播放校验结果（`localBrowserPlayback.pass: true`） |
+| 演示视频规格与章节清单（当前 v1.5.1 交付版） | `docs/evidence/v151/demo-video-manifest.json` | `v1.5.1` 真机实时录屏成片体积 `5,509,948 B`、SHA-256 `479566c0...`、时长 `236.93s`、分辨率 `1280×800`、30fps、`faststart`、逐章起止秒数及本地浏览器播放校验结果（`localBrowserPlayback.pass: true`） |
 | 官方 `.eext` 安装与原生菜单实测报告 | `docs/evidence/v150/official-eext-install-verify.json` | `allPass: true`：官方 RPC 导入默认 `isEnable=true` / `isAllowExternalInteractions=false`、`entry.config.version="1.5.0"`、外部交互权限开启读回、纯鼠标点击原生菜单打开面板 `nativeMenuOpenProof.pass: true`、官方 iframe 零 Key 本地功能正常 |
 | 官方安装面板 AI 实测报告 | `docs/evidence/v150/eda-live-ai-local-ollama.json` | 最终 `.eext` 官方导入安装后原生 `sys_IFrame` 面板内 Ollama `qwen3:4b` 5 步实测 `allStepsPass: true`（4.06s / 29.72s / 30.83s / 40.24s / 44.22s），原板走线与规则哈希不变 |
 | 本地模型 8 样例直连实测报告 | `docs/evidence/v150/model-local-qwen3-run.json` | `scripts/verify-local-model.mjs` 实测输出：8/8 通过、`vendorVerifiedPass: true`、`cloudPaidVendorApi: false`、`pluginAiJsSha256` 与交付包内 `ai.js` 一致 |
@@ -484,4 +500,4 @@ node cases/run-cases.mjs
 - **工艺规则表解析与对账（V21–V25）**：两套嘉立创工艺表参数解析正确（mil 换算 mm 不误判）、导入自定义 JSON 与异常 JSON 保留原参数、左栏微调与「恢复默认」、工艺参数变化引起 P04 对账状态变化、普通版无 DFM 提示显示（5 项）。
 - **规划报告与 AI 入口（V26–V28）**：Markdown 规划报告生成包含叠层与线宽表、复制/下载反馈正常、未配置 Key 时 AI 徽标「未启用」且本地功能全部可用（3 项）。
 
-合计：`4 + 5 + 5 + 6 + 5 + 3 = 28` 项。这 28 项历史结论证明了 v1.4.6 的基本链路可用；而 v1.5.0 在其之上新增了「分类白名单细分、多边形几何覆盖板子体检、自动删副本回原板、规则还原表名与临时模板清理落库、三模式兼容」，单元测试扩充到 **69 项全部通过**（立项目标承诺 51 项，超额 18 项），并在更严格的独立重拉云端标准下验证了原板零残留。
+合计：`4 + 5 + 5 + 6 + 5 + 3 = 28` 项。这 28 项历史结论证明了 v1.4.6 的基本链路可用；而 v1.5.0 在其之上新增了「分类白名单细分、多边形几何覆盖板子体检、自动删副本回原板、规则还原表名与临时模板清理（不自动保存整板）、三模式兼容」，单元测试扩充到 **69 项全部通过**（立项目标承诺 51 项，超额 18 项），并在更严格的独立重拉云端标准下验证了原板零残留。

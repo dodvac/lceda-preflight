@@ -1,0 +1,12 @@
+{
+  "pcbs": [
+    "PCB1"
+  ],
+  "current": "PCB1",
+  "traceCount": 1549,
+  "planRules": [],
+  "tipsVis": false,
+  "fab": false,
+  "lsAiResidue": "",
+  "saveCalls": 0
+}

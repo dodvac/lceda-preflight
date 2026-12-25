@@ -1,0 +1,136 @@
+{
+  "version": "1.5.1",
+  "generatedAt": "2026-12-25T02:46:54.428Z",
+  "file": "docs/demo.mp4",
+  "sizeBytes": 5509948,
+  "sizeMB": 5.25,
+  "sha256": "479566c0e895bfbc93358c422d0620b22db35e9bcade6613a75c2a541bb7892a",
+  "durationSec": 236.93,
+  "durationHuman": "3 分 56.9 秒（236.93 秒）",
+  "codec": {
+    "video": "h264 (libx264, yuv420p)",
+    "audio": "无音轨（纯画面 + 独立底部字幕栏讲解，不遮挡 EDA 界面）",
+    "width": 1280,
+    "height": 800,
+    "fps": 30,
+    "pixelFormat": "yuv420p",
+    "sar": "1:1",
+    "faststart": true
+  },
+  "recordingMethod": "EDA 演示段全部为开启远程调试端口的嘉立创EDA V4.1.128 真机实时录屏：通过 CDP Input.dispatchMouseEvent 派发真实鼠标移动/按下/抬起事件，startScreencast 按原始时间戳采集 2560×1600 画面，按帧文件真实 mtime 精确重排到 15fps 时间轴避免字幕漂移，再统一合成到 1280×800 画面（顶部标题栏 + 中部 1018×636 EDA 画面 + 底部 110px 独立字幕栏）。片头/方向对照/CLI/立项目标/限制段为说明卡（CLI 文字取自真实子进程 stdout 实跑）。",
+  "aiModelInfo": {
+    "localModel": "Ollama qwen3:4b (本机 127.0.0.1:11434)",
+    "mode": "真实模型实时推理对话（非预录模拟接口），录制内实测推理约 16 秒",
+    "paidCloudModelVendorsTested": 0
+  },
+  "chapters": [
+    {
+      "id": "intro-card",
+      "title": "片头封面卡：作品名、v1.5.1、官方方向与完整话题",
+      "startSec": 0,
+      "endSec": 5.53,
+      "sourceType": "说明卡/真实stdout文字卡（静止画面合成）"
+    },
+    {
+      "id": "direction-card",
+      "title": "官方方向逐句对照与差异说明卡",
+      "startSec": 5.53,
+      "endSec": 12.53,
+      "sourceType": "说明卡/真实stdout文字卡（静止画面合成）"
+    },
+    {
+      "id": "plan-try-calc",
+      "title": "菜单打开面板 → 板层规划 2/4/6 对比 → 一键试算 50Ω → 5Ω 异常拦截（实时鼠标录屏）",
+      "startSec": 12.53,
+      "endSec": 61.07,
+      "sourceType": "真机实时鼠标录屏"
+    },
+    {
+      "id": "unsaved-guard",
+      "title": "未保存原板保护：自动拒绝「先保存」，绝不 Ctrl+S（实时画面）",
+      "startSec": 61.07,
+      "endSec": 72.07,
+      "sourceType": "真机实时鼠标录屏"
+    },
+    {
+      "id": "copy-modify-clean",
+      "title": "副本试 4 层 → 副本改线宽 96 段复验 → 删除副本回原 PCB1（实时鼠标录屏）",
+      "startSec": 72.07,
+      "endSec": 112.07,
+      "sourceType": "真机实时鼠标录屏"
+    },
+    {
+      "id": "rule-write-restore",
+      "title": "规则写入读回核对 → 一键还原 100% 且不自动保存工程（实时鼠标录屏）",
+      "startSec": 112.07,
+      "endSec": 133.4,
+      "sourceType": "真机实时鼠标录屏"
+    },
+    {
+      "id": "audit-locate-report",
+      "title": "板子体检参考平面 → 画布高亮定位与绿色按钮返回 → 规划报告（实时鼠标录屏）",
+      "startSec": 133.4,
+      "endSec": 159.93,
+      "sourceType": "真机实时鼠标录屏"
+    },
+    {
+      "id": "ai-local-ollama",
+      "title": "本机 Ollama qwen3:4b 真实推理执行自然语言指令（实时鼠标录屏，非模拟接口）",
+      "startSec": 159.93,
+      "endSec": 208.93,
+      "sourceType": "真机实时鼠标录屏"
+    },
+    {
+      "id": "cli-tests-card",
+      "title": "CLI 实跑终端卡：69 项纯离线单测全过、案例 3/3、E2E 8/8（输出文字取自真实子进程 stdout）",
+      "startSec": 208.93,
+      "endSec": 219.93,
+      "sourceType": "说明卡/真实stdout文字卡（静止画面合成）"
+    },
+    {
+      "id": "goals-card",
+      "title": "4 条立项目标逐条对照卡",
+      "startSec": 219.93,
+      "endSec": 227.93,
+      "sourceType": "说明卡/真实stdout文字卡（静止画面合成）"
+    },
+    {
+      "id": "limits-card",
+      "title": "现有限制、复现命令与完整话题卡",
+      "startSec": 227.93,
+      "endSec": 236.93,
+      "sourceType": "说明卡/真实stdout文字卡（静止画面合成）"
+    }
+  ],
+  "localBrowserPlayback": {
+    "duration": 236.933333,
+    "videoWidth": 1280,
+    "videoHeight": 800,
+    "error": null,
+    "marks": [
+      {
+        "target": 14,
+        "currentTime": 14.61,
+        "readyState": 4
+      },
+      {
+        "target": 95,
+        "currentTime": 95.61,
+        "readyState": 4
+      },
+      {
+        "target": 205,
+        "currentTime": 205.6,
+        "readyState": 4
+      }
+    ],
+    "pass": true
+  },
+  "scriptsInRepo": [
+    "demo/live-record/record-live-part1-v2.mjs",
+    "demo/live-record/record-clip-copy.mjs",
+    "demo/live-record/record-clip-ai.mjs",
+    "demo/live-record/assemble-live-from-frames.mjs",
+    "demo/live-record/render-intro-cards.mjs"
+  ]
+}
