@@ -23,8 +23,8 @@
 | 开发记录：从项目启动起保留真实、连续的 Commit 或 PR 记录，不得临近截止日期才一次性上传成品 | 仓库保留从早期 CLI 原型 → 对齐叠层阻抗选题 → 多轮迭代 → v1.5.0 的真实连续提交历史，提交时间跨多天分布（详见第 6 节） | `git log --oneline` 真实记录（仓库自 2026-12-22 起持续提交） | ✅ 满足 |
 | 统一参赛话题（必填）：`README.md` 以及项目演示视频的发布话题或简介均须完整保留 `#嘉立创EDA AI生态热身赛` | `README.md` 文首与文末均原样保留 `#嘉立创EDA AI生态热身赛`（`#` 后无空格、`EDA` 后一个空格）；`docs/demo.mp4` 片头卡片与片尾卡片均大字完整展示该话题；附 B 站/立创发布时的简介文案模板（见第 7 节） | 全文搜索 `#嘉立创EDA AI生态热身赛` | ✅ 满足 |
 | 演示视频：评审期间可正常查看；展示使用场景、操作演示（真实输入/操作/可核验结果 + 条件变化或异常处理）、完成情况（对照立项目标说明已实现功能、现有限制及复现方法） | v1.5.1 真机实时鼠标录屏演示视频：6 段 EDA 操作全部为 CDP `Input.dispatchMouseEvent` 真实鼠标事件驱动 + `startScreencast` 实时采集，AI 段为本机 Ollama `qwen3:4b` 真实推理对话（非模拟接口），片头/目标/限制为说明卡（测试卡文字取自真实子进程 stdout）；无音轨、底部独立字幕栏不遮挡画面；时长 **236.93 秒（3 分 56.9 秒）**，大小 **5.25 MB（5,509,948 B）**，H.264 `yuv420p` + `faststart`，已用浏览器原生 `<video>` 播放器实测解码与多点 seek 播放通过 | 见本文件第 8 节视频逐章节映射与 `docs/evidence/v151/demo-video-manifest.json` | ✅ 满足 |
-| 核验重点：「AI 逐项比对立项目标与运行证据，核验核心目标是否达成、加权完成度是否达到 80%」 | 第 3 节按客观子项权重计算，**加权完成度自评 98.8%**（本地开源模型 Ollama `qwen3:4b` 已实测通过；仅对未做商业付费云端大模型 API 实测的可选项按 85% 保守折算，扣 1.2 分） | 计算公式与权重表见第 3.6 节 | ✅ 稳超 80% |
-| 模型条款：「工具生态赛道可按需接入」「只统计实测通过的厂商」 | 工具核心纯本地 100% 可用、零联网；可选 AI 助手为 OpenAI 兼容接口。**本地开源模型已实测**：本机 Ollama `0.35.1` 运行开源权重模型 `qwen3:4b`（非云端商业 API），直连 8/8 样例与官方安装 `.eext` 原生面板内 5/5 步骤全部通过。**商业付费云端大模型 API 未实测，商业云端实测通过厂商数申报为 0**，绝不把本地开源模型推理混同为阿里云百炼等商业 API，也不伪造任何厂商测试记录 | [`docs/model-compat.md`](docs/model-compat.md)、`docs/evidence/v150/model-local-qwen3-run.json`、`docs/evidence/v150/eda-live-ai-local-ollama.json` | ✅ 诚实合规且本地模型已实测 |
+| 核验重点：「AI 逐项比对立项目标与运行证据，核验核心目标是否达成、加权完成度是否达到 80%」 | 第 3 节按客观子项权重计算，**加权完成度自评 98.8%**（本地开源模型 Ollama `qwen3:4b` 已实测通过；对可选项保守按 85% 折算扣 1.2 分；注：商业云端 DeepSeek 已于提交前补充实测 8/8 通过，此处仍沿用保守自评分，实际证据更充分） | 计算公式与权重表见第 3.6 节 | ✅ 稳超 80% |
+| 模型条款：「工具生态赛道可按需接入」「只统计实测通过的厂商」 | 工具核心纯本地 100% 可用、零联网；可选 AI 助手为 OpenAI 兼容接口。**本地开源模型已实测**：本机 Ollama `0.35.1` 运行开源权重模型 `qwen3:4b`（非云端商业 API），直连 8/8 样例与官方安装 `.eext` 原生面板内 5/5 步骤全部通过。**商业付费云端厂商已实测通过 DeepSeek（深度求索）1 家**（2026-12-25 提交前补充实测，模型 `deepseek-chat`，实际服务版本 `deepseek-flash` / DeepSeek-V4.1-Flash，同一组 8 样例 8/8 全部通过 `vendorVerifiedPass: true`）；其余商业厂商（OpenAI/Kimi/百炼等）未实测不计入，绝不把本地推理混同为其他商业 API | [`docs/model-compat.md`](docs/model-compat.md)、`docs/evidence/v151/model-deepseek-run.json`、`docs/evidence/v151/model-local-qwen3-run.json` | ✅ 诚实合规，本地与云端各实测通过 |
 
 ---
 
@@ -73,7 +73,7 @@
 | 2.5 在独立副本改线宽自动复验 | 4% | `app.js` `ensureCopy()` / `btnApplyWidth` / `#topBackOrigBtn` / `#topDelCopyBtn`：只复制并修改副本 `primitiveId` 线宽（`pcb_PrimitiveLine.modify` 仅对副本调用），改后重读副本图元算阻抗生成对照表；一键删副本回原板 | 真机 STM32 新建副本 `PCB1_规划副本_5710` 26 段达标（25 直接 + 1 合并）、琥珀提示条与删除按钮 `s05a`（删后 `cloudPcbListRestoredToBaseline=true`、`trackHashUnchanged=true`）；TB4 副本 32/32 段达标 `b04`；真机 `afterCopyOrigCheck` 原板哈希核验与 `cloudPcbListRestoredToBaseline=true` 断言（见 `online-stm32-report.json`） | 100% | 4.0 |
 | 2.6 「板子体检」只读检查参考平面完整性并画布定位高亮 | 6% | `core.js` `boardAudit()`（多边形几何逐点覆盖、`fill` 实心/网格区分、优先级裁决、同母 Pour 铜岛跳过、G01–G09）；`app.js` `audit` 页渲染、`locateAuditLayer`（选中 + 缩放 + 隐藏 iframe + `#lceda-plan-return-fab`） | 单测 `board-audit.test.js` 7 项 + `v150-pour-geometry.test.js` 5 项 + `v150-app-safety.test.js` 中 `UI2` 多边形代理测试；真机 STM32 体检 `G01`/`G06` 缺失检出（`s11`）与画布高亮 15 段 + 绿色 FAB 返回（`s12`、`auditLocate.fabFound=true / clickedFab=true`）；TB4 未重建 Poured 诚实提示 `b07` | 100% | 6.0 |
 | 2.7 差异点：不接大模型纯本地 100% 可用、零联网 | 6% | 核心计算全部在本地 `core.js`；`ai.js` 未配置 Key 时 `enabled=false` 不发任何请求；`app.js` 本地计算与离线报告 | 单测 `v1.3.0-4`（未填 Key 时 `enabled=false`）、测试沙盒默认 `fetch` 抛错时 69 项测试仍全过（证明核心测试零网络）；`s14-ai-local-ready.png` 截图；全离线模式断网实测 `verdictPass=true` | 100% | 6.0 |
-| 2.8 可选接入 OpenAI 兼容大模型下指令 | 8% | `ai.js` `chatCompletion` / `extractJson` / `validateActions`（8 动作白名单与范围校验、400 `response_format` 降级、**思考模型 `max_tokens` 耗尽自动提额单次重试**）；`app.js` 指令超时 120s / 解读超时 180s、`mdLite` 标题渲染、AI 确认框（60s 超时/Esc/取消）与执行后跳转 | ① 单测 `v1.3.0-5/6/7`（含提额重试断言）与 `UI3`；② **本地开源模型直连实测**：`node scripts/verify-local-model.mjs` 在 Ollama `qwen3:4b` 上 **8/8 通过**（`docs/evidence/v150/model-local-qwen3-run.json`），其中 T5 模型输出 5Ω 被本地白名单拦截进 `rejected`，5/8 样例真实触发自动提额重试后救回；③ **官方安装 `.eext` 面板 iframe 实测 5/5 通过**：`docs/evidence/v150/eda-live-ai-local-ollama.json`（`allStepsPass: true`），原板走线与规则哈希不变；**扣分说明**：未提供商业付费云端大模型 API Key 实测商业云端厂商（云端实测数 0），保守按 **85%** 计（扣 15%） | 85% | 6.8 |
+| 2.8 可选接入 OpenAI 兼容大模型下指令 | 8% | `ai.js` `chatCompletion` / `extractJson` / `validateActions`（8 动作白名单与范围校验、400 `response_format` 降级、**思考模型 `max_tokens` 耗尽自动提额单次重试**）；`app.js` 指令超时 120s / 解读超时 180s、`mdLite` 标题渲染、AI 确认框（60s 超时/Esc/取消）与执行后跳转 | ① 单测 `v1.3.0-5/6/7`（含提额重试断言）与 `UI3`；② **本地开源模型直连实测**：`node scripts/verify-local-model.mjs` 在 Ollama `qwen3:4b` 上 **8/8 通过**（`docs/evidence/v150/model-local-qwen3-run.json`），其中 T5 模型输出 5Ω 被本地白名单拦截进 `rejected`，5/8 样例真实触发自动提额重试后救回；③ **官方安装 `.eext` 面板 iframe 实测 5/5 通过**：`docs/evidence/v150/eda-live-ai-local-ollama.json`（`allStepsPass: true`），原板走线与规则哈希不变；**口径说明**：本表自评仍沿用原保守 **85%** 折算以保持计算公式一致；补充说明：商业云端 **DeepSeek** 已于 2026-12-25 用同一组 8 样例补充实测 **8/8 通过**（`docs/evidence/v151/model-deepseek-run.json`），其余商业厂商未实测 | 85%（保守） | 6.8 |
 
 > **目标 2 加权小计**：`5 + 5 + 5 + 6 + 4 + 6 + 6 + 6.8 = 43.8` 分（满分 45，仅扣 1.2 分）。其余所有非大模型核心子项完成率均为 100%。
 
@@ -125,7 +125,7 @@
 | 目标维度 | 权重 | 实得得分 | 得分说明 |
 | --- | ---: | ---: | --- |
 | 目标 1：场景与痛点 | 20% | 20.0 | 三个子项全部实测达成 |
-| 目标 2：核心功能 | 45% | 43.8 | 除「可选大模型下指令」外 7 个子项（合计 37 分权重）100% 达成；可选大模型子项（8% 权重）因本地开源模型 `qwen3:4b` 8/8 与官方安装面板 5/5 已实测通过，仅对商业付费云端 API 未实测部分保守按 85% 折算得 6.8 分（扣 1.2 分） |
+| 目标 2：核心功能 | 45% | 43.8 | 除「可选大模型下指令」外 7 个子项（合计 37 分权重）100% 达成；可选大模型子项（8% 权重）因本地开源模型 `qwen3:4b` 8/8 与官方安装面板 5/5 已实测通过，可选大模型子项自评保守按 85% 折算得 6.8 分（其中 DeepSeek 商业云端 API 已于 2026-12-25 补充实测 8/8 通过，此处未上调自评分） |
 | 目标 3：EDA 接入方案 | 15% | 15.0 | 三个子项全部达成 |
 | 目标 4：预期交付与验证 | 20% | 20.0 | 单测超额完成（69 > 51），v1.5.0 全在线复测与云端重拉零残留达成，演示视频重制交付 |
 | **总计** | **100%** | **98.8 / 100** | **加权完成度 = 98.8% ≥ 官方核验线 80%**（自评 98.8 分；即使按最严苛口径把 2.8 项整项 8 分全扣光，其余项仍有 `100 - 8 = 92%`，也稳超 80% 核验线） |
@@ -150,7 +150,7 @@
 
 #### 3.7.2 本地开源模型 `qwen3:4b` 8 样例直连测试（8/8 PASS）
 
-证据文件：[`docs/evidence/v150/model-local-qwen3-run.json`](docs/evidence/v150/model-local-qwen3-run.json)；复现脚本：`scripts/verify-local-model.mjs`（运行 `node scripts/verify-local-model.mjs --out <自定义输出.json>`）。脚本在 Node `vm` 沙盒加载交付包同源 `extension/iframe/ai.js`（SHA-256 `7b6d25eb1cfc69d1ac03786dd253e35ba7804d0aebaef389e763ca80681768d6`）直接调真实函数走 HTTP，无任何 mock（JSON 中 `cloudPaidVendorApi: false`；`vendorVerifiedPass: true` 仅代表这 8 个本地模型样例断言全部通过，不代表商业云端厂商）。模型为 Ollama `0.35.1` 加载的开源权重 `qwen3:4b`（`Q4_K_M`）。
+证据文件：[`docs/evidence/v150/model-local-qwen3-run.json`](docs/evidence/v150/model-local-qwen3-run.json)；复现脚本：`scripts/verify-local-model.mjs`（运行 `node scripts/verify-local-model.mjs --out <自定义输出.json>`）。脚本在 Node `vm` 沙盒加载交付包同源 `extension/iframe/ai.js`（SHA-256 `7b6d25eb1cfc69d1ac03786dd253e35ba7804d0aebaef389e763ca80681768d6`）直接调真实函数走 HTTP，无任何 mock（JSON 中 `cloudPaidVendorApi: false`；`vendorVerifiedPass: true` 仅代表这 8 个本地模型样例断言全部通过，不代表商业云端厂商）。模型为 Ollama `0.35.1` 加载的开源权重 `qwen3:4b`（`Q4_K_M`）。**商业云端补充实测**：2026-12-25 使用同一脚本与同一 `ai.js` 实测 DeepSeek 云端 API（`--base-url "https://api.deepseek.com/v1" --model "deepseek-chat" --vendor-label "DeepSeek（深度求索）云端 API"`），实际路由模型版本为 `deepseek-flash`（DeepSeek-V4.1-Flash），8/8 样例全部单次请求通过，`cloudPaidVendorApi: true`、`vendorVerifiedPass: true`，证据见 [`docs/evidence/v151/model-deepseek-run.json`](docs/evidence/v151/model-deepseek-run.json)。
 
 | 编号 | 测试目标 | 模型实际行为与本地校验要点 | 耗时（请求次数 / 是否触发提额重试） | 结果 |
 | --- | --- | --- | --- | --- |
@@ -405,7 +405,7 @@ node cases/run-cases.mjs
 6. 板子体检不做间距/短路 DRC（交给 EDA DRC，G08 仅提示开关）；覆铜未「重建覆铜」（缺 `Poured`）时按覆铜框轮廓估算并给出黄色提示。
 7. 规则试算写入会改变当前会话规则并标脏。**v1.5.1 起还原流程不再自动调用 `pcb_Document.save()`、不替你按 Ctrl+S 保存整板**：试算期间请勿手动 Ctrl+S；测完点「还原写入前规则」会在当前会话恢复规则内容与表名、清理本次临时模板并读回核对。若需将规则持久化到云端，请在确认画布无误后自行按 Ctrl+S。若原激活的是自定义表名，公开 `overwriteCurrentRuleConfiguration` 只改文档内嵌规则；若原激活的是内置表，EDA 会自动另存为自定义表承接，本工具还原已自动处理该机制。
 8. 三种模式扩展列表独立，每个模式需各导入一次 `.eext`；`mode.switch` 不支持全在线热切全离线/半离线。
-9. **商业付费云端大模型 API 未实测（本地开源模型已实测）**：本地 Ollama `qwen3:4b` 已完成直连 8/8 样例与官方安装面板内 5/5 步骤实测；但商业付费云端大模型 API 未使用 Key 实测（商业云端实测通过厂商数申报为 **0**）。AI 自由文本解释中的个别编号叫法可能与面板编号不完全一致，定量结果与判定一律以本地 `core.js` 与面板为准。
+9. **商业付费云端模型仅 DeepSeek 一家已实测，其余未测不虚报**：本地 Ollama `qwen3:4b` 已完成直连 8/8 样例与官方安装面板内 5/5 步骤实测；商业云端于 2026-12-25 补充实测 **DeepSeek**（`deepseek-chat` / `deepseek-flash`），同一组 8 样例 **8/8 通过**（`docs/evidence/v151/model-deepseek-run.json`）；其余商业云端厂商未实测、不计入通过数。AI 自由文本解释中的个别编号叫法可能与面板编号不完全一致，定量结果与判定一律以本地 `core.js` 与面板为准。
 
 ---
 
@@ -421,7 +421,7 @@ node cases/run-cases.mjs
   - **本地浏览器原生播放器实测（pass=true）**：已用无头 Edge 原生 `<video controls>` 实测加载本文件（记录于 [`docs/evidence/v151/demo-video-manifest.json`](docs/evidence/v151/demo-video-manifest.json) 的 `localBrowserPlayback`）：元数据时长 `236.933s`、`videoWidth=1280`、`videoHeight=800`、`error=null`，3 个代表性 seek 点（目标 `14.0s / 95.0s / 205.0s`）均成功跳转并继续播放推进（`currentTime` 推进至 `14.61 / 95.61 / 205.60`、`readyState=4`），验证截图见 `docs/evidence/v151/demo-local-playback-check.png`。
 - **录制真实性说明**：
   - **EDA 演示段全部为真机实时鼠标操作录屏**（非静态截图拼版）：在嘉立创EDA V4.1.128（`全在线`）独立实例中通过 CDP `Input.dispatchMouseEvent` 派发真实鼠标移动、按下、抬起事件（画面可见光标光圈与点击反馈），用 `Page.startScreencast` 实时采集 2560×1600 原生界面帧，合成时按每帧真实文件 `mtime` 对齐到 15fps 固定时间槽（无时间缩放漂移），字幕放在底部独立字幕栏，不遮挡 EDA 画面。
-  - **AI 段为真实本地大模型实时推理对话（非模拟接口）**：本机 Ollama `qwen3:4b`（`127.0.0.1:11434`），实时输入指令「把 OSCL2 设为不控阻抗，然后切到板子体检页签」，真实推理约 16 秒后执行成功并自动跳到「板子体检」页。商业付费云端 API 厂商实测数仍为 **0**。
+  - **AI 段为真实本地大模型实时推理对话（非模拟接口）**：本机 Ollama `qwen3:4b`（`127.0.0.1:11434`），实时输入指令「把 OSCL2 设为不控阻抗，然后切到板子体检页签」，真实推理约 16 秒后执行成功并自动跳到「板子体检」页。商业付费云端 API 后于提交前补充实测 **DeepSeek 8/8 通过**（详见上方补充实测说明）。
   - **片头/方向/测试/立项目标/限制段为说明卡**：测试卡片文字取自本次真实子进程 stdout（`pass 69 fail 0`、`3/3` 案例、`8/8` E2E）。录制与合成脚本原样公开于 `demo/live-record/`（5 个文件，均通过 `node --check` 语法检查）。
 - **逐章节内容与官方视频四要素映射**（精确起止秒数见 `docs/evidence/v151/demo-video-manifest.json`）：
 
@@ -437,7 +437,7 @@ node cases/run-cases.mjs
 | `02:40 – 03:29`（159.93–208.93s） | **实时鼠标录屏 6（AI 真实推理）**：填 Ollama 地址与 `qwen3:4b` → 保存启用、测试连接成功 → 打字输入指令 → 本机模型真实推理约 16 秒 → 绿色提示「OSCL2 → 不控阻抗」并自动跳到板子体检页 | ② 大模型功能真实可核验 |
 | `03:29 – 03:40`（208.93–219.93s） | CLI 与自动化测试实跑结果卡：`npm test` 69 项纯离线单测全过（`pass 69 fail 0`）、`run-cases` 3/3 通过、`run-e2e` 8/8 通过 | ③ 复现方法与可核验结果 |
 | `03:40 – 03:48`（219.93–227.93s） | 4 条立项目标原文逐字对照卡（标明原文写 51 项单测，本次交付 69 项纯离线单测超额达成） | ③ 对照立项目标 |
-| `03:48 – 03:57`（227.93–236.93s） | 现有限制诚实说明（IPC-2141A 估算、内层介质 API 未开放、商业付费 API 未实测 0 厂商、还原不替你 Ctrl+S）+ 复现命令 + 片尾大字话题 `#嘉立创EDA AI生态热身赛` | ③ 现有限制及复现方法 |
+| `03:48 – 03:57`（227.93–236.93s） | 现有限制诚实说明（IPC-2141A 估算、内层介质 API 未开放、其余商业付费 API 厂商未实测（录制后已补充实测 DeepSeek）、还原不替你 Ctrl+S）+ 复现命令 + 片尾大字话题 `#嘉立创EDA AI生态热身赛` | ③ 现有限制及复现方法 |
 
 - **复现说明与录制脚本位置**：`demo/live-record/` 下公开了本次录制实际运行的 3 个录屏脚本（`record-live-part1-v2.mjs`、`record-clip-copy.mjs`、`record-clip-ai.mjs`）、卡片生成脚本（`render-intro-cards.mjs`）与按帧时间戳合成脚本（`assemble-live-from-frames.mjs`）。这些脚本需要先在专用测试 EDA 实例（调试端口 9444、已登录并导入扩展）和本地 Ollama 环境下运行，属于录制复现而非日常功能验证步骤；**评委日常验收直接运行第 6 节的 `npm test`（69 项纯离线）、`node cases/run-cases.mjs` 与 `npm run test:e2e` 即可，无需重录视频**。旧版静态截图合成脚本 `demo/assemble-video.mjs` 保留在仓库中仅作 v1.5.0 历史追溯，请勿用它覆盖当前的 v1.5.1 `docs/demo.mp4`。
 
@@ -448,7 +448,7 @@ node cases/run-cases.mjs
   作品名称：叠层与阻抗规划助手（lceda-preflight v1.5.1）
   赛道：工具生态赛道
   开源仓库：https://github.com/dodvac/lceda-preflight
-  简介：嘉立创EDA专业版扩展（全在线/半离线/全离线三模式实测），直读工程叠层与嘉立创6套工艺表，2/4/6层叠层规划、单端/差分线宽反算、一键写入/还原EDA规则（不替你Ctrl+S保存整板）、规划副本改宽复验、板子体检（参考平面完整性多边形检查与画布定位）。纯本地计算零联网100%可用。本视频为v1.5.1真机实时鼠标操作录屏，AI段展示了本机开源Ollama模型qwen3:4b的真实推理与执行过程；商业付费云端大模型API未实测（申报实测厂商数为0）。
+  简介：嘉立创EDA专业版扩展（全在线/半离线/全离线三模式实测），直读工程叠层与嘉立创6套工艺表，2/4/6层叠层规划、单端/差分线宽反算、一键写入/还原EDA规则（不替你Ctrl+S保存整板）、规划副本改宽复验、板子体检（参考平面完整性多边形检查与画布定位）。纯本地计算零联网100%可用。本视频为v1.5.1真机实时鼠标操作录屏，AI段展示了本机开源Ollama模型qwen3:4b的真实推理与执行过程。此外，提交前已用同一组8样例补充实测商业云端DeepSeek（deepseek-chat）8/8通过，证据见仓库docs/evidence/v151/model-deepseek-run.json。
   ```
 
 ---
@@ -460,6 +460,7 @@ node cases/run-cases.mjs
 | **v1.5.1 云端残留副本清理与重拉核验** | `docs/evidence/v151/cloud-stale-copy-cleanup.json` | 精准删除测试副本 `779f506e916bcfb3` 后关闭重开云端工程，重拉图页仅 `["PCB1"]`（uuid `3bdba4c37dccc493`），原板走线哈希不变，全程未按 Ctrl+S |
 | **v1.5.1 规则还原不自动保存实测** | `docs/evidence/v151/rule-restore-no-autosave-verify.json` | 面板角标 `v1.5.1`，还原前后表名均为 `自定义配置`、`cfgByteSame=true`、`writeSaveCalls=0`、网络保存请求 0 次，明确提示未替你按 Ctrl+S |
 | **v1.5.1 现场彻底清洁核验** | `docs/evidence/v151/final-site-clean-verification.json` | 所有录屏结束后：当前激活 `PCB1`、图页仅 `["PCB1"]`、1549 根走线、无 `Plan_` 规则残留、无弹窗与悬浮按钮残留、localStorage 无 AI Key 残留、`saveCalls=0` |
+| **DeepSeek 商业云端模型 8 样例补充实测** | `docs/evidence/v151/model-deepseek-run.json` | 2026-12-25 用同一组 8 样例实测 DeepSeek 云端 API：`deepseek-chat`（实际版本 `deepseek-flash` / DeepSeek-V4.1-Flash）8/8 全部通过，`vendorVerifiedPass: true`、`cloudPaidVendorApi: true`，密钥已打码 |
 | **v1.5.1 本地模型 8 样例实测** | `docs/evidence/v151/model-local-qwen3-run.json` | 用本机 Ollama `qwen3:4b` 实跑 `scripts/verify-local-model.mjs` 8 样例全部通过（`vendorVerifiedPass=true`） |
 | **v1.5.1 新视频规格与浏览器播放验证** | `docs/evidence/v151/demo-video-manifest.json` 与 `demo-local-playback-check.png` | 时长 236.93s、5.25MB、SHA-256 `479566c0e895bfbc…`；Edge 原生 `<video>` 多点 seek 播放 `pass=true` |
 

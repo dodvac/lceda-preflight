@@ -21,7 +21,7 @@
 | 📦 **一键安装包（`.eext`）** | [`release/lceda-preflight-1.5.1.eext`](release/lceda-preflight-1.5.1.eext)（大小 **112,464 B**，SHA-256 `78ab5711fceb92e4713bac12c8b0afc8f24b1ce4550ef6edcee510dc4ee01e56`，已通过官方扩展管理器导入并在嘉立创EDA V4.1.128 全在线实测） |
 | 📋 **目标验收表（立项目标逐字对照 + 加权自评 + 69 项单测清单）** | [`ACCEPTANCE.md`](ACCEPTANCE.md) |
 | 🧪 **3 个可复现测试案例** | 命令与预期结果见本文 [第四节](#四离线-cli-与-3-个可复现测试案例)，原始数据在 `cases/`；另附本地模型实测脚本 `scripts/verify-local-model.mjs` |
-| 🤖 **大模型接入与实测诚实说明** | [`docs/model-compat.md`](docs/model-compat.md)（**本地开源模型 Ollama `qwen3:4b` 已实测 8/8 通过、官方安装面板内 5/5 通过；商业付费云端大模型 API 未实测，云端厂商实测数为 0**） |
+| 🤖 **大模型接入与实测诚实说明** | [`docs/model-compat.md`](docs/model-compat.md)（**本地开源模型 Ollama `qwen3:4b` 已实测 8/8 通过、官方安装面板内 5/5 通过；商业云端厂商 DeepSeek（深度求索，模型 `deepseek-chat` / 实际版本 DeepSeek-V4.1-Flash）亦已用同一组 8 样例实测 8/8 通过**） |
 | 🤖 **给 AI Agent 调用的使用说明（Skill）** | [`skills/lceda-preflight/SKILL.md`](skills/lceda-preflight/SKILL.md) |
 | 📊 **真机实测原始证据（JSON）与高清截图** | **v1.5.1 最新复核证据**：`docs/evidence/v151/`、`docs/screenshots/online-v151/`；v1.5.0 历史实测证据：`docs/evidence/v150/`、`docs/screenshots/online-v150/`、`docs/screenshots/modes/` |
 
@@ -249,7 +249,15 @@ TB4 真实电机板上的体检页：12 个覆铜框（重建后实心铜区 25 
 
 ### 2.8 AI 助手（可选增强，默认关闭、纯本地 100% 可用；本地开源模型已实测）
 
-> **一句话先说清边界**：本工具**不接任何大模型也能 100% 完整使用**；大模型只是可选的「中文 → JSON 动作」入口。我们已在本机 **Ollama 开源模型 `qwen3:4b`** 上完成了真实模型实测（直连脚本 **8/8 通过**，官方 `.eext` 安装面板内 **5/5 通过**）；同时**没有使用任何商业付费云端大模型 API Key 实测，商业云端实测厂商数为 0**。二者严格区分，绝不把本地开源模型推理写成阿里云百炼等商业 API 实测。
+> **一句话先说清边界**：本工具**不接任何大模型也能 100% 完整使用**；大模型只是可选的「中文 → JSON 动作」入口。我们已完成两类真实模型实测：① 本机 **Ollama 开源模型 `qwen3:4b`**（直连脚本 **8/8 通过**，官方 `.eext` 安装面板内 **5/5 通过**）；② **商业云端厂商 DeepSeek（深度求索）**（2026-12-25 提交前补充实测，同一组 8 个测试样例 **8/8 全部通过**，`vendorVerifiedPass=true`）。其余商业云端厂商（如 OpenAI、Kimi、阿里云百炼等）未提供 Key 实测、**不计入通过数**，绝不把本地开源推理冒充商业 API 或虚报未测厂商。
+
+> **✅ 商业云端厂商补充实测（2026-12-25，提交作品前完成）**：**DeepSeek（深度求索）云端 API** 实测通过。请求模型标识为 `deepseek-chat`，实测期间调用官方 `GET /models` 与 `POST /v1/chat/completions` 核实：`deepseek-chat` 实际路由返回的模型版本为 **`deepseek-flash`（DeepSeek-V4.1-Flash）**（当时官方模型列表另提供 `deepseek-v4-pro` / DeepSeek-V4-Pro）。用交付的同一版本 `ai.js`（SHA-256 `7b6d25eb…`）和与本地 Ollama **完全相同的 8 个测试样例**顺序实测：T1~T8 **8/8 全部 PASS**，全部 1 次请求成功（无重试提额），单样例耗时 **0.5s ~ 3.3s**，含 5Ω 越界目标安全拦截、白名单外危险指令拒绝、纯咨询不改设置等边界断言全部命中，`vendorVerifiedPass: true`（`cloudPaidVendorApi: true`）。
+> - **复现运行命令**（评委把 `***` 换成自己的 DeepSeek Key 即可复现）：
+>   ```powershell
+>   node scripts/verify-local-model.mjs --base-url "https://api.deepseek.com/v1" --model "deepseek-chat" --api-key "***" --vendor-label "DeepSeek（深度求索）云端 API" --out deepseek-check.json
+>   ```
+> - **完整运行证据 JSON**（含每题输入指令、预期结果、模型原始回复、解析动作与断言明细，密钥已打码）：[`docs/evidence/v151/model-deepseek-run.json`](docs/evidence/v151/model-deepseek-run.json)。
+> - **时间线如实说明**：本次 DeepSeek 补充实测完成于演示视频录制之后、正式提交作品之前，因此演示视频末尾「现有限制」卡片中仍保留录制当时的「商业付费 API 0 实测」字样（视频未重新剪辑），最新实测结果以本小节、`docs/model-compat.md` 及上述证据 JSON 为准。
 
 - **未配置 Key 时**：徽标显示「未启用」，面板明示纯本地模式完整可用。除「自然语言下指令」与「AI 解读报告」外的全部功能均不依赖网络与大模型。
 - **接入方式**：支持 OpenAI 兼容接口（内置 DeepSeek、OpenAI、Kimi 月之暗面、通义千问快捷预设，也可自填本地 `http://127.0.0.1:11434/v1`）。Key 只保存在本机 `localStorage`（键 `lceda-plan-ai-settings-v1`），仅在用户主动点击发送时请求所填接口；点「测试连接」成功后才自动保存并启用。
@@ -648,7 +656,7 @@ npm run test:e2e
 6. **板子体检的范围与 Poured 依赖**：体检只查参考平面与铺地结构问题（G01–G09），**刻意不重复做嘉立创 DRC 的间距/短路/未连接检查**；若覆铜尚未在 EDA 中「重建覆铜」（读不到 `Poured`），工具会明确提示当前为按覆铜框轮廓估算，请重建覆铜后再读一次最准确。
 7. **规则试算期间的安全习惯**：插件写规则只改变当前 EDA 会话内的规则配置并使文档标脏，**不会主动保存试算中的规则，还原时也不会替你保存整板**。试算未还原前请勿手动 Ctrl+S；试算完点「还原写入前规则」即可在会话内恢复原规则、表名并清理临时模板（如需把规则固化到云端，请确认画布无误后自行按 Ctrl+S）。如果误把带 `Plan_` 的规则 Ctrl+S 保存过，再次点击「还原写入前规则」清理临时模板后，自行决定是否保存即可。
 8. **三模式切换方式**：嘉立创客户端不支持从全在线热切换到全离线（`mode.switch` 平台限制），需按客户端模式各自启动后使用；三种模式的扩展列表互相独立，每个模式需各导入一次 `.eext`。
-9. **商业付费云端大模型 API 未实测（本地开源模型已实测）**：本地 Ollama `qwen3:4b` 已完成 8/8 样例直连实测与官方安装面板内 5/5 链路实测；但**尚未用商业付费云端大模型 API Key 完成任何厂商实测**（商业云端实测通过厂商数申报为 **0**，不虚报商业厂商兼容性）。AI 自由文本解释仅供参考，定量线宽、叠层尺寸与检查判定一律以本地 `core.js` 计算为准。
+9. **商业云端模型厂商仅实测了 DeepSeek 一家，其余厂商未实测（不虚报）**：本地 Ollama `qwen3:4b` 已完成 8/8 样例直连实测与官方安装面板内 5/5 链路实测；商业付费云端厂商于 2026-12-25 补充实测了 **DeepSeek**（`deepseek-chat` / 实际版本 `deepseek-flash`），同一组 8 样例 **8/8 通过**（证据：`docs/evidence/v151/model-deepseek-run.json`）。除 DeepSeek 外的其他商业云端厂商（OpenAI、Kimi、阿里云百炼等）未实测，不计入通过厂商数。AI 自由文本解释仅供参考，定量线宽、叠层尺寸与检查判定一律以本地 `core.js` 计算为准。
 
 ---
 

@@ -13,7 +13,7 @@ description: "嘉立创EDA 叠层与阻抗规划助手（v1.5.0）：结合当�
 
 - 用户正在嘉立创EDA 专业版（Windows 桌面 APP V4.1+）里看某块 PCB，问「这块板 2 层还是 4 层好 / 50Ω 线宽该画多粗 / 在副本上帮我改一版 / 控阻抗线下面有没有参考地 / 帮我把线宽写进规则」→ **EDA 扩展（`.eext`）**。
 - 用户要离线跑脚本、批量规划叠层与阻抗、改参数做灵敏度测试、跑验收案例，或当前无法打开 EDA GUI → **CLI `plan`**（零第三方依赖、Node ≥22、无需 API Key、纯本地计算）。
-- 用户问「接入了哪家大模型 / 模型兼容性如何」→ 如实分三层回答：① 未填 Key 时纯本地零联网 100% 可用（全在线/半离线/全离线三模式实测通过）；② **本地开源大模型已实测通过**：本机 Ollama `0.35.1` 跑开源权重模型 `qwen3:4b`，`scripts/verify-local-model.mjs` 8/8 样例通过（`docs/evidence/v150/model-local-qwen3-run.json` `vendorVerifiedPass: true`），且在官方安装 `.eext` 的原生面板 iframe 内 5 步 AI 链路全过（`docs/evidence/v150/eda-live-ai-local-ollama.json` `allStepsPass: true`）；③ **商业付费云端大模型 API 未实测，实测通过的云端厂商数为 0**（未提供 OpenAI/DeepSeek/百炼等付费 Key；本地 Ollama 推理开源权重 ≠ 阿里云百炼商业 API，绝不混为一谈，详见 `docs/model-compat.md`）。不要编造任何云端厂商实测记录。
+- 用户问「接入了哪家大模型 / 模型兼容性如何」→ 如实分三层回答：① 未填 Key 时纯本地零联网 100% 可用（全在线/半离线/全离线三模式实测通过）；② **本地开源大模型已实测通过**：本机 Ollama `0.35.1` 跑开源权重模型 `qwen3:4b`，`scripts/verify-local-model.mjs` 8/8 样例通过（`docs/evidence/v150/model-local-qwen3-run.json` `vendorVerifiedPass: true`），且在官方安装 `.eext` 的原生面板 iframe 内 5 步 AI 链路全过（`docs/evidence/v150/eda-live-ai-local-ollama.json` `allStepsPass: true`）；③ **商业付费云端大模型已实测通过 DeepSeek 1 家**（2026-12-25 提交前补充实测，模型请求标识 `deepseek-chat`、实际路由版本 `deepseek-flash`（DeepSeek-V4.1-Flash），同一组 8 样例 8/8 通过 `vendorVerifiedPass: true`，证据 `docs/evidence/v151/model-deepseek-run.json`）；其余商业厂商（OpenAI/Kimi/百炼等）未实测、不计入通过数，详见 `docs/model-compat.md`。不要编造任何未测厂商记录。
 
 ---
 
@@ -201,7 +201,7 @@ node scripts/run-e2e.mjs
 4. **原板保护口径（两层分开讲清楚）**：
    - **原板图元（走线/过孔/铺铜/板框/叠层铜层数）**：扩展从不修改原板图元（走线线宽和层数修改全部在独立规划副本上做）。四块真实板实测走线哈希前后不变，本地 `.eprj2` 原件 SHA-256 不变。
    - **规则配置**：写规则会写入当前会话规则配置使 EDA 标脏。工具写前自动备份快照，用户点「还原写入前规则」后在当前会话恢复规则内容、表名、清理临时模板并读回核对（v1.5.1 起不调用 `pcb_Document.save()`、不自动保存整板；如用户想把规则持久化到云端，提醒其确认画布无误后自行按 Ctrl+S）。提醒用户：**试算规则未还原前不要自己手动 Ctrl+S 保存原工程**；遇到 EDA 原生「复制图页需要保存后进行」弹窗工具只点【否】；v1.5.1 起若未弹保存提示但仍未拿到副本会自动安全重试 1 次，仍失败则请让用户自行决定是否先保存原工程（工具绝不替用户点【是】或发 Ctrl+S）。另注：EDA 有未保存修改时原生 `copyPcb` 会拒绝执行，这是嘉立创官方限制而非工具故障。
-5. **AI 诚实口径**：可选 OpenAI 兼容模型指令入口，未配 Key 时纯本地零联网全功能可用。**本地开源模型已实测**：本机 Ollama 0.35.1 运行 `qwen3:4b`（通义千问开源权重，本地推理），`node scripts/verify-local-model.mjs` 8/8 样例通过（`docs/evidence/v150/model-local-qwen3-run.json`），官方安装 `.eext` 原生面板 iframe 内 AI 5 步链路 5/5 通过（`docs/evidence/v150/eda-live-ai-local-ollama.json`）。**商业付费云端大模型 API 未实测，云端实测厂商数为 0**：本地 Ollama 开源权重推理绝不能说成阿里云百炼/OpenAI 商业 API 实测通过，也不要把协议模拟桩测试说成真实模型测试。
+5. **AI 诚实口径**：可选 OpenAI 兼容模型指令入口，未配 Key 时纯本地零联网全功能可用。**本地开源模型已实测**：本机 Ollama 0.35.1 运行 `qwen3:4b`（通义千问开源权重，本地推理），`node scripts/verify-local-model.mjs` 8/8 样例通过（`docs/evidence/v150/model-local-qwen3-run.json`），官方安装 `.eext` 原生面板 iframe 内 AI 5 步链路 5/5 通过（`docs/evidence/v150/eda-live-ai-local-ollama.json`）。**商业付费云端大模型已实测通过 DeepSeek 1 家**（`deepseek-chat` / 实际版本 `deepseek-flash`，2026-12-25 补充实测同一组 8 样例 8/8 通过，证据 `docs/evidence/v151/model-deepseek-run.json`）；其余商业云端厂商未实测、不计入通过数，本地 Ollama 开源权重推理也绝不能说成阿里云百炼/OpenAI 商业 API 实测通过。
 6. **仓库真实交付文件核验**：写文档或向评委承诺任何文件/截图路径前，先用 `Test-Path` 或 `ls` 确认文件真实存在于 `D:\lceda-preflight` 下（不要引用旧版 1.4.6/1.4.8 截图冒充 v1.5.0 新功能）。当前推荐证据都在 `docs/evidence/v150/`、`docs/screenshots/online-v150/` 和 `docs/screenshots/modes/`。
 
 ---

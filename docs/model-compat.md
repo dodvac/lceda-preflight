@@ -5,11 +5,11 @@
 > **结论先行（三句话讲清，绝不混淆）**：
 > 1. **纯本地核心与大模型完全解耦**：不填 API Key 时，叠层规划、阻抗计算、工艺对账、副本改宽复验、规则写入/读回/还原、「板子体检」**100% 纯本地零联网可用**（已在全在线 `ONLINE`、半离线 `HALF_OFFLINE`、全离线 `OFFLINE` 三种原生蓝标模式真机实测通过）。
 > 2. **真实本地大模型接入已实测通过**：本机通过 **Ollama 0.35.1** 运行通义千问开源权重模型 **`qwen3:4b`**（4.0B，Q4_K_M 量化），标准 OpenAI 兼容 `/v1/chat/completions` 8 样例 **8/8 全部通过**（`docs/evidence/v150/model-local-qwen3-run.json` 中 `vendorVerifiedPass: true`），并在嘉立创EDA 专业版 **`V4.1.128` 全在线真实 STM32 原板面板**内完成了「连接测试 → 中文自然语言改目标 → 危险指令拦截 → 写规则确认条取消 → AI 报告解读」真机链路验证。
-> 3. **商业付费云端 API 实测数仍为 0**：本次参赛**未提供任何商业付费云端大模型 API Key**（如 OpenAI、DeepSeek、Kimi、阿里云百炼 DashScope 等线上付费接口），因此按赛事「只统计实测通过的厂商」口径，**申报的商业付费云端大模型实测通过厂商数量为 0 家**。本机 Ollama 推理的是本地开源模型权重，**绝不是**阿里云百炼商业 API 调用，两者严格分开陈述，绝不互相冒充。
+> 3. **商业付费云端 API 已实测通过 DeepSeek 1 家（提交前补充实测）**：2026-12-25 使用真实 DeepSeek API Key 调用 `https://api.deepseek.com/v1`（请求模型 `deepseek-chat`，服务端实际路由版本为 `deepseek-flash` / DeepSeek-V4.1-Flash），以与本地模型同一组 8 个测试样例实测 **8/8 全部通过**（`vendorVerifiedPass: true`）。因此按「只统计实测通过的厂商」口径，**申报的商业付费云端实测通过厂商为 DeepSeek 1 家**；其余商业云端厂商（OpenAI、Kimi、阿里云百炼 DashScope 等）未实测、不计入。本机 Ollama 推理的是本地开源模型权重，与商业云端 API 严格分开陈述。
 
 ---
 
-## 1. 为什么本地模型已实测通过，商业付费云端厂商实测数仍写 0？
+## 1. 为什么区分本地开源模型实测与商业付费云端厂商实测？
 
 1. **官方规则要求「只统计实测通过的厂商」并附「可复现的运行记录」**：
    - 「厂商模型实测」通常指接入该厂商对外提供的模型推理服务（如 DeepSeek 官方 API、阿里云百炼 DashScope API、OpenAI API）并留下可复现 Key 配置与原始返回记录。本次参赛我们没有申请或填入任何上述商业平台的付费 Key，因此商业云端厂商实测数诚实填 **0**，不虚报兼容性厂商名单。
@@ -25,14 +25,14 @@
 
 ## 2. 三层严格区分：模拟桩验证 / 本地开源模型实测 / 商业付费云端 API 实测
 
-| 维度 | ① 本地协议模拟桩验证（已完成） | ② 本地开源模型 Ollama 实测（已完成） | ③ 商业付费云端 API 实测（未完成） |
+| 维度 | ① 本地协议模拟桩验证（已完成） | ② 本地开源模型 Ollama 实测（已完成） | ③ 商业付费云端 API 实测（DeepSeek 已完成） |
 | --- | --- | --- | --- |
 | 服务端是什么 | 测试代码里的本地 Node `http` 桩或内存 `fetch` mock | 本机运行的 **Ollama 0.35.1** 服务（`http://127.0.0.1:11434/v1`） | 厂商线上推理服务器（OpenAI / DeepSeek / Kimi / 阿里云百炼等） |
 | 模型权重来源 | 无真实模型（返回预写 JSON） | **Qwen3 开源模型 `qwen3:4b`**（4.0B，`Q4_K_M`），manifest config digest `sha256:e18a783aae5525fd2852fc94c985541a77e791e034abc2d3056474d59de336fc` | 各厂商闭源或托管模型快照 |
 | 是否需要付费 Key | 不需要 | 不需要（本机 localhost，`apiKey` 填任意非空占位串如 `ollama` 即可） | 需要用户自行申请付费 API Key |
 | 能证明什么 | 证明 HTTP 封装、401/400 错误分类、`response_format` 降级、思考链 `max_tokens` 耗尽自动提额重试、Markdown JSON 提取、白名单参数边界、确认条取消/Esc/超时与写规则还原闭环全部可靠 | 证明真实开源大模型**确实能听懂开放中文指令并产出符合 8 动作白名单的 JSON**，且在危险指令下愿意给出安全拒绝或无可执行动作，在 EDA 面板内完整跑通 | 证明特定商业云端厂商的特定模型版本在实际线上服务下的指令理解成功率 |
 | 能否计入「商业付费云端实测厂商数」 | 否 | **否（它是本地开源模型推理，不是云端商业 API）** | 是（需提供 Key、模型版本与原始凭证） |
-| 本次实测结果 | 69/69 单测全过、8/8 E2E 自检全过 | **CLI 脚本直连 8/8 通过（`vendorVerifiedPass: true`）+ EDA 面板内 5 步链路全过，原板走线与规则哈希 0 改动** | **厂商数：0**（未提供商业云端 Key，绝不编造） |
+| 本次实测结果 | 69/69 单测全过、8/8 E2E 自检全过 | **CLI 脚本直连 8/8 通过（`vendorVerifiedPass: true`）+ EDA 面板内 5 步链路全过，原板走线与规则哈希 0 改动** | **DeepSeek 8/8 通过**（`deepseek-chat` / `deepseek-flash`，2026-12-25 补充实测，证据 `docs/evidence/v151/model-deepseek-run.json`） |
 
 > **关于仓库早期历史版本中的模型记录**：早期通用离线 CLI（`check`/`workbench`/`revise` 原理图器件检查与替换方向，非本赛道「叠层与阻抗规划」主线）在旧文档中曾列过一条模型测试说明，但未附带可独立复现的凭证，且测试对象不是本赛道主线功能。**该旧条目已从 v1.5.0 起全部移除**，不作为本作品的模型验证记录。
 
@@ -213,4 +213,10 @@ node --test test/v130-features.test.js
    - 每条指令的输入原文、模型原始 JSON 输出、白名单判定结果（`valid` / `rejected` 明细）与面板截图；
    - 若宣称「该商业厂商实测通过」，建议 S1–S6 至少跑 3 轮记录成功率，把原始记录放入仓库证据目录。
 
-在商业付费云端 API 取得上述真实 Key 实测凭证之前，本文档与 README、ACCEPTANCE 始终保持：**「商业付费云端大模型实测通过厂商数：0；本地开源模型（Ollama `qwen3:4b`）已实测通过 8/8 样例与面板 5 步链路」** 的诚实口径。
+> **2026-12-25 DeepSeek 商业云端补充实测记录（提交作品前完成）**：使用上述方法对 DeepSeek（`https://api.deepseek.com/v1`）实测通过。
+> - **模型名称与版本**：请求模型 `deepseek-chat`；实测时官方 `GET /models` 返回列表含 `deepseek-flash`（`DeepSeek-V4.1-Flash`）与 `deepseek-v4-pro`（`DeepSeek-V4-Pro`），`chat/completions` 实际响应中的 `model` 字段返回 `"deepseek-flash"`，即实际生效版本为 **DeepSeek-V4.1-Flash（`deepseek-flash`）**。
+> - **测试样例与预期结果**：与本仓库本地 Ollama 完全相同的 8 个测试样例（T1 精确网络 50Ω、T2 晶振设不控、T3 叠层参数规划、T4 板子体检跳页、T5 越界 5Ω 拦截、T6 危险白名单外指令拒绝、T7 纯咨询不改设置、T8 本地报告 AI 解读），预期断言逐条通过，`passCount=8 / totalCount=8`、`vendorVerifiedPass=true`（8 题均 1 次请求通过，耗时 0.5s~3.3s）。
+> - **运行命令**（密钥打码）：`node scripts/verify-local-model.mjs --base-url "https://api.deepseek.com/v1" --model "deepseek-chat" --api-key "***" --vendor-label "DeepSeek（深度求索）云端 API"`
+> - **运行证据**：[`docs/evidence/v151/model-deepseek-run.json`](./evidence/v151/model-deepseek-run.json)（插件 `ai.js` SHA-256 与交付包一致，无 mock）。
+>
+> 因此本文档与 README、ACCEPTANCE 的最终诚实口径统一为：**「商业付费云端大模型实测通过厂商：DeepSeek（1 家，`deepseek-chat` / 实际版本 DeepSeek-V4.1-Flash）；本地开源模型（Ollama `qwen3:4b`）已实测通过 8/8 样例与面板 5 步链路；其余商业云端厂商未实测、不计入通过数」**。
