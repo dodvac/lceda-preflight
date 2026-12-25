@@ -20,11 +20,11 @@ test('cases/run-cases.mjs 顺序执行三个案例全部符合预期，退出码
   for (const flag of ['help', '--help', '-h']) {
     const h = runCli([flag]);
     assert.equal(h.status, 0, flag + ' 应返回退出码 0：' + h.stderr);
-    assert.ok(h.stdout.includes('lceda-preflight 1.5.0') && h.stdout.includes('plan'), h.stdout.slice(0, 80));
+    assert.ok(h.stdout.includes('lceda-preflight 1.5.1') && h.stdout.includes('plan'), h.stdout.slice(0, 80));
   }
   const v = runCli(['version']);
   assert.equal(v.status, 0);
-  assert.ok(v.stdout.trim().includes('1.5.0'), v.stdout);
+  assert.ok(v.stdout.trim().includes('1.5.1'), v.stdout);
   const out = execFileSync(process.execPath, [path.join(casesDir, 'run-cases.mjs')], {
     cwd: root,
     encoding: 'utf8',
@@ -80,7 +80,7 @@ test('--json-out 直接写 UTF-8 JSON 文件，避免 PowerShell > 重定向 UTF
     assert.equal(r.status, 0, r.stderr);
     const raw = fs.readFileSync(jsonFile, 'utf8');
     const parsed = JSON.parse(raw);
-    assert.equal(parsed.version, '1.5.0');
+    assert.equal(parsed.version, '1.5.1');
     assert.equal(parsed.status, 'OK');
     assert.equal(parsed.analysis.controlled.length, 2);
     assert.ok(r.stdout.includes('Zdiff=90.18'), '人类可读输出应明确打印差分阻抗 Zdiff 而不是把单端 Z0 当差分阻抗：' + r.stdout.slice(0, 400));
@@ -139,7 +139,7 @@ test('原有 help/version/rules 命令不受新增 plan 子命令影响', () => 
 
   const version = runCli(['version']);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), '1.5.0');
+  assert.equal(version.stdout.trim(), '1.5.1');
 
   const rules = runCli(['rules']);
   assert.equal(rules.status, 0);

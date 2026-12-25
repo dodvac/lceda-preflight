@@ -718,9 +718,10 @@
         if (tipsBox) {
           var bodyEl = tipsBox.querySelector('[class*="lc-tips-modal-content-body"]');
           var bodyText = bodyEl ? String(bodyEl.innerText || '').trim() : '';
-          if (!bodyText) {
+          if (!bodyText && tipsBox.getBoundingClientRect().width > 0) {
             var tBtns = Array.prototype.slice.call(tipsBox.querySelectorAll('button')).filter(function (b) { return b.getBoundingClientRect().width > 0; });
-            if (tBtns.length >= 2) { tBtns[tBtns.length - 1].click(); return true; }
+            // 只清理残留框，不把它冒充为「复制需先保存」弹窗（避免误报原板有未保存修改）
+            if (tBtns.length >= 2) { tBtns[tBtns.length - 1].click(); }
           }
         }
       } catch (e2) {}
@@ -781,13 +782,32 @@
           if (found) { S.copyPcbUuid = found.uuid; break; }
         } catch (e) {}
       }
+      if (!S.copyPcbUuid && !dismissedPrompt) {
+        // 未弹「需先保存」提示但未拿到副本（例如与文档初始化并发偶发超时）：安全重试一次，全程只点【否】绝不点【是】
+        try {
+          setLoading(true, '首次复制响应超时，正在安全重试…', '绝不保存原板，绝不修改原板走线');
+          var retryId = await Promise.race([
+            Promise.resolve(E.dmt_Pcb.copyPcb(S.origPcbUuid)),
+            sleep(10000).then(function () { return null; })
+          ]);
+          if (typeof retryId === 'string' && retryId) S.copyPcbUuid = retryId;
+        } catch (eR) {}
+        for (var w2 = 0; w2 < 20 && !S.copyPcbUuid; w2++) {
+          await sleep(350);
+          if (dismissCopySavePrompt()) dismissedPrompt = true;
+          try {
+            var cur2 = (await E.dmt_Pcb.getAllPcbsInfo()) || [];
+            var found2 = cur2.find(function (p) { return !beforeUuids[p.uuid] && p.uuid !== S.origPcbUuid; });
+            if (found2) { S.copyPcbUuid = found2.uuid; break; }
+          } catch (e2) {}
+        }
+      }
       if (!S.copyPcbUuid) {
-        // 最后再兜底扫一次残留提示并安全点「否」
         if (dismissCopySavePrompt()) dismissedPrompt = true;
         if (dismissedPrompt) {
           throw new Error('原板当前有未保存的修改，嘉立创EDA 规定在线复制图页前必须先保存。为保护您的工程，本工具绝不替您 Ctrl+S 保存原板，已自动帮您点击【否】关闭提示。请您自己先按一次 Ctrl+S 保存原板，再点上方「重新读取」后重试副本即可（保存后再复制就不会再弹窗）。');
         }
-        throw new Error('复制副本 PCB 未成功（已等待 7 秒无新文档生成，且未保存原板）。请确认原板已正常打开，点「重新读取」后再试。');
+        throw new Error('复制副本 PCB 未成功（已自动重试 1 次，累计等待约 40 秒仍无新文档生成，且全程未保存原板）。请确认原板已正常打开并完成初始化，点「重新读取」后再试。');
       }
 
       // 先打开新副本并就绪，再确保名称含「规划副本」
@@ -1452,9 +1472,9 @@
         '<button class="btn warn-btn small" id="btnUndoRules"' + (S.ruleBackup ? '' : ' disabled') + '>还原写入前规则' + (S.ruleBackup ? '（' + esc(S.ruleBackup.time) + ' 备份' + (S.ruleBackup.pcbName && S.ruleBackup.pcbUuid !== S.doc.uuid ? '·来自 ' + esc(S.ruleBackup.pcbName) : '') + '）' : '') + '</button>' +
         '<button class="btn small" id="btnExportRuleBackup" title="只读导出当前 EDA 规则配置与网络规则 JSON">下载当前规则备份</button>' +
       '</div>' +
-      '<div class="rule-preview" style="color:#cbd5e1">目标会话文档：<b>' + esc(S.doc.name) + '</b>（' + (S.doc.isCopy ? '规划副本' : '原 PCB') + '）· 当前 EDA 规则配置：<b>' + esc(S.ruleConfigName || '当前默认配置') + '</b><span class="hint">（写规则只改规则参数与网络绑定、不改任何走线；若原激活的是内置 JLCPCB 工艺表，EDA 会自动另存一张临时自定义表承接修改，点「还原写入前规则」会自动切回原表名、清理该临时表并保存落库）</span></div>' +
+      '<div class="rule-preview" style="color:#cbd5e1">目标会话文档：<b>' + esc(S.doc.name) + '</b>（' + (S.doc.isCopy ? '规划副本' : '原 PCB') + '）· 当前 EDA 规则配置：<b>' + esc(S.ruleConfigName || '当前默认配置') + '</b><span class="hint">（写规则只改规则参数与网络绑定、不改任何走线；若原激活的是内置 JLCPCB 工艺表，EDA 会自动另存一张临时自定义表承接修改，点「还原写入前规则」会自动切回原表名并清理该临时表，全程不替你按 Ctrl+S 保存工程）</span></div>' +
       '<div class="rule-preview" id="rulePreviewSummary">当前范围（' + scopeLabel + '）将生成 <b>' + plan.tracks.length + '</b> 条导线规则、<b>' + plan.diffs.length + '</b> 条差分规则，绑定 <b>' + netCnt + '</b> 个网络' +
-        (plan.tracks.length ? '。相同线宽自动合并成一条规则，不会改任何走线；若只想临时试算请勿手动 Ctrl+S，点下方「还原写入前规则」可自动恢复写入前快照并落库。' : '。请先在上面给网络设定目标阻抗，或点「阻抗预设」按钮。') +
+        (plan.tracks.length ? '。相同线宽自动合并成一条规则，不会改任何走线；若只想临时试算请勿手动 Ctrl+S，点下方「还原写入前规则」可自动恢复写入前快照（不自动保存整个工程，如需落库请自行确认后按 Ctrl+S）。' : '。请先在上面给网络设定目标阻抗，或点「阻抗预设」按钮。') +
       '</div>' +
       (prevRows ? '<div class="table-scroll" style="margin-top:6px"><table class="data-table"><thead><tr><th>规则名</th><th>类型</th><th class="num">参数</th><th>将绑定的网络</th></tr></thead><tbody>' + prevRows + '</tbody></table></div>' : '') +
       (S.ruleLastMsg ? '<div class="plan-notes" style="margin-top:6px"><div class="ok">' + esc(S.ruleLastMsg) + '</div></div>' : '') +
@@ -2141,7 +2161,7 @@
   // 1) 切回原规则表名并写回备份规则定义（嘉立创规定内置工艺表不可直接改，写入时会被自动另存为「自定义配置N」，此处一并切回）
   // 2) 写回网络绑定并做读回收敛重试
   // 3) 清理本次试算新增的非激活规则模板（严格不碰用户原有模板与当前激活模板）
-  // 4) 显式调用官方 save 将已恢复的原始状态落库（确保全在线异步上传送达服务器后再返回）
+  // 4) 安全红线：还原规则只恢复规则与网络绑定，绝不调用 pcb_Document.save() 替用户 Ctrl+S 保存整个 PCB 文档（避免连带保存用户画布未保存改动）
   async function restoreRulesCore(b, E) {
     var busOk = await restoreRuleConfigWithName(b.config, b.name);
     if (!busOk) {
@@ -2187,18 +2207,8 @@
       }
     }
 
-    var savedToCloud = null;
-    if (E.pcb_Document && typeof E.pcb_Document.save === 'function') {
-      try {
-        var sv = await Promise.race([
-          E.pcb_Document.save(),
-          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('save timeout')); }, 45000); })
-        ]);
-        savedToCloud = sv !== false;
-      } catch (eS) { savedToCloud = false; }
-    }
-    await sleep(2000);
-    return { savedToCloud: savedToCloud, deletedTrialTpls: deletedTrialTpls };
+    await sleep(500);
+    return { cloudDocSaved: false, deletedTrialTpls: deletedTrialTpls };
   }
 
   async function applyRulesToEda(scope, updateDefaultDiff) {
@@ -2325,11 +2335,11 @@
         missingNets: payload.missingNets || [], updatedDefaultDiffKey: payload.updatedDefaultDiffKey, rows: rows
       };
       S.ruleLastMsg = allOk
-        ? ('已列出的导线/差分规则数值与网络 Track 绑定均已读回核对一致' + (expClassCount ? '（含 ' + expClassCount + ' 项 netClass Track 同步）' : '') + '。未修改任何走线图元；点「还原写入前规则」恢复原规则并自动保存落库。')
+        ? ('已列出的导线/差分规则数值与网络 Track 绑定均已读回核对一致' + (expClassCount ? '（含 ' + expClassCount + ' 项 netClass Track 同步）' : '') + '。未修改任何走线图元；点「还原写入前规则」可恢复原规则（不自动保存工程文档）。')
         : '部分规则数值或绑定未通过 EDA 读回核对（详见下方逐项读回表），请勿当作全部生效；可点「还原写入前规则」恢复。';
       S.notice = {
         type: allOk ? 'ok' : 'warn',
-        text: '已写入 EDA 规则配置「' + (vObj.name || '') + '」并逐项读回：导线数值一致 ' + verifiedTracks + '/' + plan.tracks.length + '、差分数值一致 ' + verifiedDiffs + '/' + plan.diffs.length + '、网络 Track 绑定 ' + verifiedBindings + '/' + expBindCount + (expClassCount ? '、netClass Track ' + verifiedClassTracks + '/' + expClassCount : '') + '。未改动任何走线；本工具不会替你保存试算中的规则，测完点「还原写入前规则」会自动恢复原规则、切回原规则表名（' + (S.ruleBackup.name || '') + '）并保存落库（未还原前请勿手动 Ctrl+S 保存工程）。' +
+        text: '已写入 EDA 规则配置「' + (vObj.name || '') + '」并逐项读回：导线数值一致 ' + verifiedTracks + '/' + plan.tracks.length + '、差分数值一致 ' + verifiedDiffs + '/' + plan.diffs.length + '、网络 Track 绑定 ' + verifiedBindings + '/' + expBindCount + (expClassCount ? '、netClass Track ' + verifiedClassTracks + '/' + expClassCount : '') + '。未改动任何走线；本工具不会替你保存试算中的规则，测完点「还原写入前规则」会自动恢复原规则并切回原规则表名（' + (S.ruleBackup.name || '') + '），全程不替你按 Ctrl+S 保存工程；如需把还原后的规则长期固化到云端，请确认画布无误后自行按 Ctrl+S。' +
           (/^JLCPCB Capability\(/.test(S.ruleBackup.name || '') ? '注意：因当前原规则表为嘉立创内置工艺表，EDA 按其保护机制自动将试算修改另存为自定义规则表「' + (vObj.name || '') + '」，还原时会自动切回原内置表并清理这张临时表。' : '') +
           '差分对→差分规则绑定 API 未开放，差分间距对特定差分对的绑定请在规则管理确认。'
       };
@@ -2394,9 +2404,9 @@
       S.ruleResult = null;
       var coreAllSame = trackRulesSame && trackMismatchNets.length === 0 && tplNameSame;
       var fullAllSame = cfgSame && nrSame && tplNameSame;
-      var saveTip = coreRes.savedToCloud === true ? '已保存落库' : (coreRes.savedToCloud === false ? '保存接口未确认成功（内存已还原）' : '');
+      var saveTip = '按安全约定本工具未替你按 Ctrl+S 保存工程，如需固化到云端请确认画布无误后自行按 Ctrl+S';
       S.ruleLastMsg = fullAllSame
-        ? '已 100% 还原到写入前规则（规则定义、网络绑定与规则表名「' + (nowObj.name || '') + '」均已读回核对一致' + (saveTip ? '，' + saveTip : '') + (coreRes.deletedTrialTpls && coreRes.deletedTrialTpls.length ? '，已清理试算自动生成的临时模板 ' + coreRes.deletedTrialTpls.map(function (x) { return x.name; }).join('、') : '') + '）。'
+        ? '已 100% 还原到写入前规则（规则定义、网络绑定与规则表名「' + (nowObj.name || '') + '」均已读回核对一致；' + saveTip + (coreRes.deletedTrialTpls && coreRes.deletedTrialTpls.length ? '；已清理试算自动生成的临时模板 ' + coreRes.deletedTrialTpls.map(function (x) { return x.name; }).join('、') : '') + '）。'
         : '已执行还原并逐项读回：导线/差分规则定义一致：' + (trackRulesSame ? '是' : '否') + '，当前规则表名一致：' + (tplNameSame ? '是' : '否') + '，叶子网络 Track 绑定一致 ' + trackSameCnt + '/' + allNetKeys.length +
           (trackMismatchNets.length ? '（差异网络：' + trackMismatchNets.slice(0, 6).join('、') + (trackMismatchNets.length > 6 ? ' 等' : '') + '）' : '') +
           (coreAllSame ? '。核心导线/差分规则、表名与全部网络绑定已恢复，仅安全间距矩阵类级默认值经 EDA 规范化补齐；本工具不虚报整体 JSON 100%。' : '。存在未恢复字段，可再点一次还原或在「设计 → 规则管理」核对；本工具不虚报 100%。');
@@ -2630,7 +2640,7 @@
               '当前规则配置：' + (S.ruleConfigName || '默认配置'),
               '动作：生成 Plan_ 导线规则并绑定到网络 Track，同时写入差分规则数值（不改走线图元）。',
               '安全保护：写入前自动快照备份，可点「还原写入前规则」恢复；写后会逐项从 EDA 读回核对，失败自动回滚配置。',
-              '注意：规则配置写入后立即作用于当前规则表。试算期间请勿手动 Ctrl+S 保存；点「还原写入前规则」会自动恢复原始快照并保存落库，防止云端规则残留。'
+              '注意：规则配置写入后立即作用于当前规则表。试算期间请勿手动 Ctrl+S 保存；点「还原写入前规则」可恢复原始快照（本工具全程不替你按 Ctrl+S 保存工程文档）。'
             ],
             confirmText: '确认写入规则',
             timeoutMs: 60000
@@ -2660,7 +2670,7 @@
             title: 'AI 请求还原写入前 EDA 规则',
             lines: [
               '将把规则配置与网络规则恢复为 ' + (S.ruleBackup.time || '上次写入') + ' 的备份快照（来源 PCB：' + (S.ruleBackup.pcbName || '') + '）。',
-              '还原后同样会读回比对并调用 EDA 官方 save 把已恢复的原始规则保存落库；不会修改任何走线图元。'
+              '还原后同样会读回比对并恢复原始规则，全程绝不调用 EDA 官方 save 保存整板文档、不修改任何走线图元；如需固化到云端请在确认画布无误后自行 Ctrl+S。'
             ],
             confirmText: '确认还原规则',
             timeoutMs: 60000

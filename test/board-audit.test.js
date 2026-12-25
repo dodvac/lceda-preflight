@@ -227,7 +227,7 @@ test('v1.5.0-7. 版本号与面板挂载检查：版本一致，面板含板子�
   const ext = JSON.parse(fs.readFileSync(path.join(root, 'extension/extension.json'), 'utf8'));
   const appSrc = fs.readFileSync(path.join(root, 'extension/iframe/app.js'), 'utf8');
   const htmlSrc = fs.readFileSync(path.join(root, 'extension/iframe/index.html'), 'utf8');
-  assert.equal(pkg.version, '1.5.0');
+  assert.equal(pkg.version, '1.5.1');
   assert.equal(pkg.version, ext.version);
   assert.ok(htmlSrc.includes('data-view="audit"'), '面板必须有「板子体检」页签');
   assert.ok(htmlSrc.includes('id="auditWrap"'), '面板必须有体检内容容器');

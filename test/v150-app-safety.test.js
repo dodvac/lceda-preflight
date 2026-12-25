@@ -673,7 +673,7 @@ test('v1.5.0-UI3. AI 走真实 fetch→白名单→内联确认条链路：取�
   }
 });
 
-test('v1.5.0-UI-SAVE. 规则还原显式落库与读回核对：还原时写回快照并调用 pcb_Document.save 落库、不残留 Plan_ 规则、不改走线', async () => {
+test('v1.5.0-UI-SAVE. 规则还原读回核对与安全边界：还原时写回快照且全程绝不调用 pcb_Document.save、不残留 Plan_ 规则、不改走线', async () => {
   const mock = buildMockEda({
     stackup: REAL_STACKUP,
     allLayers: ALL_LAYERS_4L,
@@ -702,15 +702,15 @@ test('v1.5.0-UI-SAVE. 规则还原显式落库与读回核对：还原时写回�
     doc.getElementById('btnUndoRules').click();
     const restored = await until(() => doc.getElementById('globalNotice').innerHTML.includes('已 100% 还原到写入前规则'), 12000, 40);
     assert.ok(restored, '还原后应读回 100% 一致，实际 notice：' + doc.getElementById('globalNotice').innerHTML);
-    assert.ok(saveCalls >= 1, '还原完成后必须显式调用 pcb_Document.save 落库，避免云端残留 Plan_ 规则');
-    assert.ok(doc.getElementById('globalNotice').innerHTML.includes('已保存落库'), '提示中明确告知已保存落库');
+    assert.ok(saveCalls === 0, '还原全程绝不调用 pcb_Document.save 替用户 Ctrl+S 保存工程');
+    assert.ok(doc.getElementById('globalNotice').innerHTML.includes('未替你按 Ctrl+S'), '提示中如实说明未自动保存工程');
     assert.equal(mock.calls.modifyLine.length, 0, '全流程不改动任何走线图元');
   } finally {
     await sleep(80);
   }
 });
 
-test('v1.5.0-UI-BUS. 内置工艺表自动另存后的还原闭环：切回原内置表名、只删本次新增的临时模板、save 落库并云端零残留', async () => {
+test('v1.5.0-UI-BUS. 内置工艺表自动另存后的还原闭环：切回原内置表名、只删本次新增的临时模板、不自动保存整板文档', async () => {
   const mock = buildMockEda({
     stackup: REAL_STACKUP,
     allLayers: ALL_LAYERS_4L,
@@ -789,7 +789,7 @@ test('v1.5.0-UI-BUS. 内置工艺表自动另存后的还原闭环：切回原�
     assert.ok(!libTpls.some(t => t.name === '自定义配置5'), '模板库已无临时模板残留');
     assert.ok(libTpls.some(t => t.name === '自定义配置'), '用户原有自定义配置表保留未动');
     assert.ok(busCalls.some(c => c.configName === BUILTIN), '通过 configName 通道指定切回原内置表名');
-    assert.ok(saveCalls >= 1, '还原后显式 save 落库');
+    assert.ok(saveCalls === 0, '还原后绝不自动调用 save 保存整板文档');
     assert.equal(mock.calls.modifyLine.length, 0, '不改动任何走线');
   } finally {
     await sleep(80);

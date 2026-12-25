@@ -1,57 +1,25 @@
-// 改版工作流测试：需要本机安装嘉立创EDA专业版 4.1.70+ 的 lceda-pro CLI；不可用时自动跳过。
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findLcedaCli } from '../src/cli-client.js';
+import { reviseProject } from '../src/revise.js';
+import { InputError } from '../src/project.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
-const bin = path.join(root, 'bin', 'lceda-preflight.js');
 const fixture = path.join(here, 'fixtures', 'case-05-real-eda', 'PreflightSample');
 
-function cliAvailable() {
-  const exe = findLcedaCli();
-  if (!exe) return false;
-  const res = spawnSync(exe, ['doctor'], { encoding: 'utf8', timeout: 15000, windowsHide: true });
-  if (res.error || res.status !== 0) return false;
-  try {
-    const text = String(res.stdout || '').trim();
-    const parsed = JSON.parse(text.slice(text.indexOf('{')));
-    return parsed.ok === true && parsed.value && parsed.value.versionMatch !== false;
-  } catch {
-    return false;
-  }
-}
-
-const available = cliAvailable();
-
-test('revise：在副本上替换 R1 为 C21190 并复验，原工程不变', { skip: available ? false : '本机没有可用的 lceda-pro CLI' }, () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lceda-preflight-revise-'));
-  const outDir = path.join(tmp, 'revised');
-  const res = spawnSync(
-    process.execPath,
-    [bin, 'revise', fixture, '--ref', 'R1', '--to', 'C21190', '--out', outDir, '--json'],
-    { encoding: 'utf8', timeout: 180000 }
-  );
-  try {
-    assert.equal(res.status, 0, res.stderr || res.stdout);
-    const report = JSON.parse(res.stdout);
-    assert.equal(report.action, 'revise');
-    assert.equal(report.refdes, 'R1');
-    assert.equal(report.target.name, '0603WAF1001T5E');
-    assert.equal(report.target.lcsc, 'C21190');
-    assert.equal(report.plan.pinCompatible, true);
-    assert.equal(report.plan.pinMapping.length, 2);
-    assert.equal(report.original.unchanged, true);
-    assert.notEqual(report.copyDir, fixture);
-    // 副本里的器件确实被替换了
-    const esch = fs.readFileSync(path.join(report.copyDir, 'sch', 'Schematic1', 'P1.esch2'), 'utf8');
-    assert.match(esch, /0603WAF1001T5E\.1/);
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
+// 纯离线单测：只验证 revise 在进入外部 lceda-pro CLI 与联网拉器件之前的本地参数/位号保护，
+// 不 spawn 官方 CLI、不访问商城网络（原联网替换 R1->C21190 集成测试已移至 integration-tests/revise-cli-integration.mjs）
+test('revise：在进入外部 CLI 前拦截缺参与不存在的位号，不联网、不生成副本、不改原工程', () => {
+  assert.throws(() => reviseProject({ projectInput: fixture, refdes: '', target: 'C21190' }),
+    (e) => e instanceof InputError && e.code === 'REFDES_MISSING');
+  assert.throws(() => reviseProject({ projectInput: fixture, refdes: 'R1', target: '' }),
+    (e) => e instanceof InputError && e.code === 'TARGET_MISSING');
+  const tmpOut = path.join(here, '.tmp-revise-should-not-exist-' + process.pid);
+  assert.equal(fs.existsSync(tmpOut), false);
+  assert.throws(() => reviseProject({ projectInput: fixture, refdes: 'R99999_NOT_EXIST', target: 'C21190', outDir: tmpOut }),
+    (e) => e instanceof InputError && e.code === 'REFDES_NOT_FOUND');
+  assert.equal(fs.existsSync(tmpOut), false, '参数拦截在复制工程与调用 CLI 前完成，未生成副本目录');
+  assert.equal(fs.existsSync(fixture + '-revised'), false, '未在默认位置生成任何工程副本目录');
 });

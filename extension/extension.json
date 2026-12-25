@@ -3,7 +3,7 @@
   "uuid": "6f2d9c4a8b7e4f1d9a3c5e7b2d4f6a8c",
   "displayName": "叠层与阻抗规划",
   "description": "结合 PCB 真实叠层与嘉立创官方工艺参数，辅助工程师规划板层结构与走线线宽：目标阻抗反算、板层方案推荐、在规划副本上应用线宽并复验。",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "publisher": "dodvac",
   "engines": {
     "eda": "^4.1.0"

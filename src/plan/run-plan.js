@@ -259,7 +259,7 @@ export function evaluatePlan(input) {
 
   return {
     name: input.name || 'lceda-preflight 叠层与阻抗规划',
-    version: '1.5.0',
+    version: '1.5.1',
     fallbackStack: fallbackStack,
     status: overallFail ? 'FAIL' : overallWarn ? 'WARN' : 'OK',
     summary,
